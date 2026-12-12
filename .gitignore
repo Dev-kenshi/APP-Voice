@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.key
+*.db*
+*.sqlite*
+*.wav
+*.webm
+*.part
+*.tmp
+*.kicad_prl
+.env
+.env.*
+!infrastructure/.env.example
+*.zip
