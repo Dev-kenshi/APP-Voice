@@ -4,7 +4,7 @@ from pathlib import Path
 
 WEB = Path(__file__).resolve().parent / "apps" / "web"
 FILES = ("index.html", "style.css", "app.js", "arte.js", "engine.js",
-         "campaign.js", "clip.jpg", "app.webmanifest", "logo.svg", "sw.js")
+         "campaign.js", "clip.jpg", "app.webmanifest", "logo.svg", "sw.js", "lab.js")
 
 
 def asset(name):
@@ -12,10 +12,13 @@ def asset(name):
     if name == "clip.jpg":
         return data
     text = data.decode()
-    if name == "app.webmanifest":
+    if name == "index.html" and 'src="lab.js"' not in text:
+        text = text.replace("</body>", '<script src="lab.js"></script></body>')
+    elif name == "app.webmanifest":
         text = text.replace('"/', '"./')
     elif name == "sw.js":
-        text = text.replace("'/", "'./").replace("vozilha-offline-v2", "vozilha-public-v3")
+        text = text.replace("'/logo.svg'", "'/logo.svg','/lab.js'")
+        text = text.replace("'/", "'./").replace("vozilha-offline-v2", "vozilha-public-v4")
         text = text.replace("!new URL(ev.request.url).pathname.startsWith('./api/')",
                             "ev.request.url.startsWith(self.registration.scope) && !new URL(ev.request.url).pathname.includes('/api/')")
     elif name == "app.js":
@@ -48,7 +51,7 @@ if __name__ == "__main__" and "--pages" in sys.argv:
 
 from fastapi import FastAPI, HTTPException, Response
 from mimetypes import guess_type
-app = FastAPI(title="Vozilha Web", version="1.0")
+app = FastAPI(title="Vozilha Web", version="1.1")
 
 @app.get("/api/health")
 def health():
@@ -63,3 +66,4 @@ def frontend(name: str = "index.html"):
     return Response(asset(name), media_type=mime, headers={
         "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
         "Cache-Control": "no-cache", "Referrer-Policy": "no-referrer"})
+
