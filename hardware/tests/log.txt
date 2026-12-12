@@ -1,0 +1,5 @@
+{'name': '20261212-teste.wav', 'bytes': 64044, 'sha256': 'b2ed2c60c840dcb30dbf2886e27261e5f43a0dbad801f20fd2ec86f7415d34fd', 'activity_s': 1.0}
+incompleto
+ok
+existente
+SHA-256 coincide True

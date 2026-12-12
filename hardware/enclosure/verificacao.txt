@@ -1,0 +1,6 @@
+base True 28669.089
+tampa True 10737.83
+placa True 3120.0
+base e placa 0.0
+base e tampa 0.0
+placa e tampa 0.0

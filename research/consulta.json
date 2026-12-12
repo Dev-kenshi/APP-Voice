@@ -1,0 +1,370 @@
+[
+ [
+  "Duolingo",
+  "www.duolingo.com",
+  "https://www.duolingo.com/",
+  "Duolingo - The world’s most popular way to learn",
+  false,
+  true
+ ],
+ [
+  "Anki",
+  "apps.ankiweb.net",
+  "https://apps.ankiweb.net/",
+  "Anki - powerful, intelligent flashcards",
+  false,
+  false
+ ],
+ [
+  "Memrise",
+  "www.memrise.com",
+  "https://www.memrise.com/",
+  "Learn a language. Memrise is authentic, useful & personalised.",
+  false,
+  true
+ ],
+ [
+  "Babbel",
+  "www.babbel.com",
+  "https://www.babbel.com/how-babbel-works",
+  "How Babbel Works: A Step-by-Step Guide",
+  false,
+  true
+ ],
+ [
+  "Busuu",
+  "www.busuu.com/en",
+  "https://www.busuu.com/en",
+  "Learn Languages Online: Start for Free - Busuu",
+  false,
+  false
+ ],
+ [
+  "ELSA",
+  "elsaspeak.com/en",
+  "https://elsaspeak.com/en",
+  "The world’s best way to improve your English speaking | ELSA Speak",
+  false,
+  true
+ ],
+ [
+  "Speak",
+  "www.speak.com",
+  "https://www.speak.com/",
+  "Speak - The language learning app that gets you speaking",
+  false,
+  true
+ ],
+ [
+  "Praktika",
+  "praktika.ai",
+  "https://praktika.ai/",
+  "Praktika - Learn and speak new languages with AI tutors",
+  false,
+  true
+ ],
+ [
+  "LingQ",
+  "www.lingq.com/en",
+  "https://www.lingq.com/en",
+  "Learn Languages Online with Real Content | LingQ Language App",
+  false,
+  true
+ ],
+ [
+  "Pimsleur",
+  "www.pimsleur.com",
+  "https://www.pimsleur.com/",
+  "Learn New Languages Online: Effective Programs for Beginners",
+  true,
+  true
+ ],
+ [
+  "RosettaStone",
+  "www.rosettastone.com",
+  "https://www.rosettastone.com/",
+  "Official Rosetta Stone® | Learn a Language for Real",
+  false,
+  false
+ ],
+ [
+  "Quizlet",
+  "quizlet.com",
+  "https://quizlet.com/upgrade?redir=%2Fsettings",
+  "Upgrade Your Account | Quizlet",
+  false,
+  false
+ ],
+ [
+  "RemNote",
+  "www.remnote.com/pricing",
+  "https://www.remnote.com/pricing",
+  "RemNote Pricing - Free, Pro, and EDU Plans",
+  true,
+  true
+ ],
+ [
+  "Brilliant",
+  "brilliant.org",
+  "https://brilliant.org/",
+  "Brilliant | Your Personal Tutor for Math and Coding",
+  false,
+  true
+ ],
+ [
+  "KhanAcademy",
+  "www.khanacademy.org",
+  "https://www.khanacademy.org/schools/pricing?trk=article-ssr-frontend-pulse_x-social-details_comments-action_comment-text",
+  "Pricing | Khan Academy Districts",
+  true,
+  true
+ ],
+ [
+  "Coursera",
+  "www.coursera.org/courseraplus",
+  "https://www.coursera.org/courseraplus",
+  "Coursera Plus | Unlimited Access to 10,000+ Online Courses",
+  false,
+  true
+ ],
+ [
+  "Udemy",
+  "www.udemy.com/personal-plan",
+  "https://www.udemy.com/personal-plan",
+  "Online Courses - Learn Anything, On Your Schedule | Udemy",
+  false,
+  false
+ ],
+ [
+  "edX",
+  "www.edx.org",
+  "https://www.edx.org/",
+  "edX | Online Courses, Certificates & Degrees from Leading Institutions | edX",
+  false,
+  true
+ ],
+ [
+  "NotebookLM",
+  "notebooklm.google",
+  "https://notebooklm.google",
+  "Gemini Notebook | AI Research Tool & Thinking Partner",
+  false,
+  true
+ ],
+ [
+  "ChatGPT",
+  "chatgpt.com/pricing",
+  "https://chatgpt.com/pricing",
+  "Plans and Pricing | ChatGPT",
+  false,
+  true
+ ],
+ [
+  "Gemini",
+  "one.google.com/about/google-ai-plans",
+  "https://one.google.com/about/google-ai-plans",
+  "Google AI plans with Cloud Storage - Google One",
+  false,
+  true
+ ],
+ [
+  "Claude",
+  "claude.com/pricing",
+  "https://claude.com/pricing",
+  "Plans & pricing | Claude by Anthropic",
+  false,
+  true
+ ],
+ [
+  "Perplexity",
+  "www.perplexity.ai/pro",
+  "https://www.perplexity.ai/pt/hub/pricing",
+  "Preços da Perplexity: planos para pessoas físicas e Enterprise",
+  false,
+  true
+ ],
+ [
+  "Notion",
+  "www.notion.com/pricing",
+  "https://www.notion.com/pricing",
+  "Notion Pricing Plans: Free, Plus, Business, & Enterprise.",
+  true,
+  true
+ ],
+ [
+  "Obsidian",
+  "obsidian.md/pricing",
+  "https://obsidian.md/pricing",
+  "Pricing - Obsidian",
+  false,
+  false
+ ],
+ [
+  "Readwise",
+  "readwise.io/pricing",
+  "https://readwise.io/pricing",
+  "Pricing | Readwise",
+  false,
+  true
+ ],
+ [
+  "PLAUD",
+  "www.plaud.ai",
+  "https://www.plaud.ai/",
+  "Plaud.ai - The World's No.1 AI Note-taking Brand",
+  false,
+  true
+ ],
+ [
+  "Limitless",
+  "www.limitless.ai",
+  "https://www.limitless.ai/new",
+  "Limitless",
+  false,
+  true
+ ],
+ [
+  "Omi",
+  "www.omi.me",
+  "https://www.omi.me/",
+  "Omi AI - Wearable Notetaker Pendant That is Always Listening",
+  true,
+  true
+ ],
+ [
+  "SuperMemo",
+  "www.supermemo.com/en",
+  "https://www.supermemo.com/en",
+  "SuperMemo - language courses",
+  true,
+  true
+ ],
+ [
+  "Knowt",
+  "knowt.com/plans",
+  "https://knowt.com/plans",
+  "Subscription Plans And Pricing | Monthly Or Annually | Knowt",
+  false,
+  true
+ ],
+ [
+  "Mochi",
+  "mochi.cards",
+  "https://mochi.cards/",
+  "Mochi - Spaced repetition flashcards",
+  true,
+  true
+ ],
+ [
+  "Forest",
+  "www.forestapp.cc",
+  "https://www.forestapp.cc/",
+  "Forest — The #1 Focus App for Time Well Spent",
+  false,
+  false
+ ],
+ [
+  "Habitica",
+  "habitica.com",
+  "https://habitica.com/static/plans",
+  "Group Plans | Habitica",
+  false,
+  false
+ ],
+ [
+  "Kahoot",
+  "kahoot.com",
+  "https://kahoot.com/",
+  "Kahoot! | Learning games | Make learning awesome!",
+  false,
+  true
+ ],
+ [
+  "Moodle",
+  "moodle.org",
+  "https://moodle.org/",
+  "Home | Moodle.org",
+  false,
+  true
+ ],
+ [
+  "Zotero",
+  "www.zotero.org/storage",
+  "https://www.zotero.org/storage",
+  "Zotero | Storage",
+  false,
+  false
+ ],
+ [
+  "Otter",
+  "otter.ai/pricing",
+  "https://otter.ai/pricing",
+  "Pricing | Otter.ai",
+  false,
+  true
+ ],
+ [
+  "ClozeMaster",
+  "www.clozemaster.com",
+  "https://www.clozemaster.com/",
+  "Learn language in context - Clozemaster",
+  false,
+  false
+ ],
+ [
+  "Codecademy",
+  "www.codecademy.com/pricing",
+  "https://www.codecademy.com/pricing",
+  "Pricing | Codecademy",
+  false,
+  true
+ ],
+ [
+  "freeCodeCamp",
+  "www.freecodecamp.org",
+  "https://www.freecodecamp.org/",
+  "Learn to Code for Free. Coding Courses & Certifications | freeCodeCamp",
+  false,
+  true
+ ],
+ [
+  "PhET",
+  "phet.colorado.edu",
+  "https://phet.colorado.edu/",
+  "PhET: Free online physics, chemistry, biology, earth science and math simulations | PhET Sim",
+  false,
+  false
+ ],
+ [
+  "Khanmigo",
+  "www.khanmigo.ai",
+  "https://www.khanmigo.ai/",
+  "Meet Khanmigo: Khan Academy's AI-powered teaching assistant & tutor",
+  false,
+  true
+ ],
+ [
+  "GoogleTranslate",
+  "translate.google.com",
+  "https://translate.google.com/",
+  "Google Translate",
+  false,
+  false
+ ],
+ [
+  "Joplin",
+  "joplinapp.org",
+  "https://joplinapp.org/",
+  "Joplin",
+  false,
+  false
+ ],
+ [
+  "Audacity",
+  "www.audacityteam.org",
+  "https://www.audacityteam.org/",
+  "Audacity | Free, Open Source Audio Editor and Recorder",
+  false,
+  true
+ ]
+]

@@ -1,0 +1,150 @@
+[
+ [
+  "Início • exibe chamada para jogar",
+  true
+ ],
+ [
+  "Rota map • produz seção",
+  true
+ ],
+ [
+  "Rota study • produz seção",
+  true
+ ],
+ [
+  "Rota deck • produz seção",
+  true
+ ],
+ [
+  "Rota tutor • produz seção",
+  true
+ ],
+ [
+  "Rota audio • produz seção",
+  true
+ ],
+ [
+  "Rota diary • produz seção",
+  true
+ ],
+ [
+  "Rota settings • produz seção",
+  true
+ ],
+ [
+  "Rota plans • produz seção",
+  true
+ ],
+ [
+  "Mapa • onze escolhas",
+  true
+ ],
+ [
+  "Erro não eleva XP",
+  true
+ ],
+ [
+  "33 respostas encerram campanha",
+  true
+ ],
+ [
+  "Pontuação máxima 550",
+  true
+ ],
+ [
+  "Recompensa 22 conchas",
+  true
+ ],
+ [
+  "Compra duplicada bloqueada",
+  true
+ ],
+ [
+  "Persistência após construção",
+  true
+ ],
+ [
+  "Revisão de 33 cartões únicos",
+  true
+ ],
+ [
+  "Normalização de apóstrofo",
+  true
+ ],
+ [
+  "Normalização Unicode",
+  true
+ ],
+ [
+  "Erro agenda dez minutos",
+  true
+ ],
+ [
+  "Primeiro acerto agenda amanhã",
+  true
+ ],
+ [
+  "Confiança reduz intervalo",
+  true
+ ],
+ [
+  "Latência reduz intervalo",
+  true
+ ],
+ [
+  "Intervalo máximo 60 dias",
+  true
+ ],
+ [
+  "Revisão exclui futuros",
+  true
+ ],
+ [
+  "Erros primeiro",
+  true
+ ],
+ [
+  "Filtro de assunto",
+  true
+ ],
+ [
+  "Busca preserva referência",
+  true
+ ],
+ [
+  "Busca sem evidência admite lacuna",
+  true
+ ],
+ [
+  "Dez modos de estudo",
+  true
+ ],
+ [
+  "Busca ignora maiúsculas",
+  true
+ ],
+ [
+  "Busca não inclui trecho irrelevante",
+  true
+ ],
+ [
+  "Pergunta curta gera incerteza",
+  true
+ ],
+ [
+  "Trecho limitado",
+  true
+ ],
+ [
+  "Tutor exige produção",
+  true
+ ],
+ [
+  "Fonte gera lacuna",
+  true
+ ],
+ [
+  "Cartão duplicado evitado",
+  true
+ ]
+]

@@ -1,0 +1,5 @@
+PRAGMA secure_delete=ON;
+CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY, pw TEXT, recovery TEXT, data BLOB);
+CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, name TEXT, until INT);
+CREATE TABLE IF NOT EXISTS contacts(id TEXT PRIMARY KEY, kind TEXT, body BLOB, until INT);
+CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY, plan INT);

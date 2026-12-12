@@ -1,0 +1,2 @@
+# Tutor e voz
+O motor local em services/learning-engine/engine.js ordena frases pela presença de termos da pergunta e identifica o número do trecho. Um termo coincidente não garante relevância. Os dez modos mudam a instrução pedagógica. A rota POST /api/tutor usa o serviço local Ollama, sem ferramentas ou ações externas. Para trocar o modelo configure VOZ_MODEL. O navegador mostra a saída como texto, seguida da evidência. Compare as duas antes de aceitar um cartão. A integração de transcrição é opcional. Consulte a instalação na raiz.
