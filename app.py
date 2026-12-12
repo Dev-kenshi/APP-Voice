@@ -44,21 +44,22 @@ if __name__ == "__main__" and "--pages" in sys.argv:
     output.mkdir(exist_ok=True)
     for name in FILES:
         (output / name).write_bytes(asset(name))
-else:
-    from fastapi import FastAPI, HTTPException, Response
-    from mimetypes import guess_type
-    app = FastAPI(title="Vozilha Web", version="1.0")
+    sys.exit(0)
 
-    @app.get("/api/health")
-    def health():
-        return {"status": "ok", "storage": "browser", "audio_upload": False}
+from fastapi import FastAPI, HTTPException, Response
+from mimetypes import guess_type
+app = FastAPI(title="Vozilha Web", version="1.0")
 
-    @app.get("/", include_in_schema=False)
-    @app.get("/{name}", include_in_schema=False)
-    def frontend(name: str = "index.html"):
-        if name not in FILES:
-            raise HTTPException(404)
-        mime = guess_type(name)[0] or "application/octet-stream"
-        return Response(asset(name), media_type=mime, headers={
-            "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
-            "Cache-Control": "no-cache", "Referrer-Policy": "no-referrer"})
+@app.get("/api/health")
+def health():
+    return {"status": "ok", "storage": "browser", "audio_upload": False}
+
+@app.get("/", include_in_schema=False)
+@app.get("/{name}", include_in_schema=False)
+def frontend(name: str = "index.html"):
+    if name not in FILES:
+        raise HTTPException(404)
+    mime = guess_type(name)[0] or "application/octet-stream"
+    return Response(asset(name), media_type=mime, headers={
+        "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
+        "Cache-Control": "no-cache", "Referrer-Policy": "no-referrer"})
