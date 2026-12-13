@@ -24,7 +24,10 @@ queries.forEach((query,k)=>{
  assert.equal(result.hits[0]??-1,expected[k],query)
  assert.equal(result.related,[5,8,12].includes(k))
 })
+assert.deepEqual(pathFind('power bicicleta').hits,[])
 for(let i=0;i<19;i++){
+ const guided=sprintPlan(i,15).ids
+ assert.ok(guided[0]<6&&guided[1]<6&&guided.some(k=>k>=6))
  go('trilha-'+i)
  for(const [min,count] of [[1,1],[5,3],[15,6],[30,9],[8,6]]){
   const plan=sprintPlan(i,min)
@@ -32,6 +35,7 @@ for(let i=0;i<19;i++){
  }
  go('minuto')
  assert.ok(view().includes(run('e(schoolTopics['+i+'].title)')))
+ assert.ok(view().includes('href="#hoje">← Sair da rodada'))
  nodes.roundSkip.onclick();nodes.roundNext.onclick()
  assert.ok(!schoolRecord(i).session)
 }

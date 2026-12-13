@@ -1504,7 +1504,7 @@ function pathFind(raw,group=''){
  const q=schoolNorm(raw).replace(/[^a-z0-9 ]/g,' ').trim()
  const related=/\b(power bi|quantica|avancad[oa]|intermediario)\b/.test(q)
  const words=q.split(/ +/).filter(w=>w&&!/^(a|o|em|da|de|do|no|na|como|funciona|quero|aprender|para|participar|meu|minha|um|uma|os|as|e|com|perder|medo|melhorar|entender|iniciantes?|zero|basico|avancad[oa]|intermediario|quantica)$/.test(w))
- if(q.includes('power bi'))words.splice(0,words.length,'excel')
+ if(/\bpower bi\b/.test(q))words.splice(0,words.length,'excel')
  if(q&&!words.length)words.push(q)
  const rows=[]
  pathIndex.forEach((set,i)=>{
@@ -1522,8 +1522,10 @@ function sprintPlan(i,m){
  const fresh=Array.from({length:6},(_,k)=>(start*2+k+offset)%6)
  const order=[...new Set([...due.map(x=>x.unit*2+x.part),...fresh])]
  const extra=[0,1,2].map(k=>6+(k+offset)%3)
- const ids=[...order.slice(0,due.length),...(r.done.every(Boolean)||m>=15?[...extra,...order.slice(due.length)]:[...order.slice(due.length),...extra])]
- return {ids:ids.slice(0,sprintSize(m)),reason:due.length?'Sua revisão desta trilha está pronta.':r.done.every(Boolean)?'Você terminou as aulas. Aplique a ideia sem pistas.':m>=15?'Comece com casos novos e depois confira os fundamentos.':'Treino ligado à aula atual, com exemplos que se alternam.'}
+ const guided=m>=15&&!r.done.every(Boolean)
+ const lead=r.done.every(Boolean)?due.length:guided?Math.max(2,due.length):order.length
+ const ids=[...order.slice(0,lead),...extra,...order.slice(lead)]
+ return {ids:ids.slice(0,sprintSize(m)),reason:due.length?'Sua revisão desta trilha está pronta.':r.done.every(Boolean)?'Você terminou as aulas. Aplique a ideia sem pistas.':m>=15?'Comece pelos fundamentos e aplique a ideia em casos novos.':'Treino ligado à aula atual, com exemplos que se alternam.'}
 }
 function validSprint(x){
  return x&&Array.isArray(x.ids)&&x.ids.length>0&&x.ids.length<=9&&x.ids.every(k=>Number.isInteger(k)&&k>=0&&k<9)&&Number.isInteger(x.pos)&&x.pos>=0&&x.pos<x.ids.length&&Array.isArray(x.misses)&&x.misses.every(k=>Number.isInteger(k)&&k>=0&&k<x.pos)&&Number.isSafeInteger(x.seed)&&x.seed>0&&Number.isInteger(x.minutes)&&x.minutes>=1&&x.minutes<=60
@@ -1818,7 +1820,7 @@ function schoolRound(pack,pos=0,wrong=[],reviewing=false){
  const choices=t&&!multiple?touchChoices(c.course,c.unit):null
  const shortcut=choices?touchButtons(choices,'roundTap'):'<p>Responda mentalmente ou no papel.</p><button type="button" class="primary" id="roundReveal">Conferir de memória</button>'
  const prompt=multiple?studioShuffle([3,4,5]).map((n,z)=>'<button class="answer" data-option="'+n+'"><b>'+String.fromCharCode(65+z)+'</b><span>'+e(t[n])+'</span></button>').join(''):shortcut+'<form id="roundForm">'+field('roundAnswer','Ou digite (opcional)')+'<button class="primary">Conferir</button></form>'
- schoolShow('<div class="learn"><div class="topline"><a href="#areas">← Sair da rodada</a><span class="flag">'+(pos+1)+' de '+pack.length+'</span></div><progress aria-label="Progresso" max="'+pack.length+'" value="'+pos+'"></progress><h2>'+e(c.topic)+'</h2>'+(pack.sprint?'<p class="mini">Nilo · '+pack.sprint.minutes+' min · '+e(pack.sprint.reason)+'</p>':'')+'<section><p dir="auto" class="prompt">'+e(c.q)+'</p><div id="roundAction">'+prompt+'<button class="soft" id="roundSkip">Não sei ainda</button></div><div class="feedback" id="roundFeedback" role="status" tabindex="-1"></div></section></div>')
+ schoolShow('<div class="learn"><div class="topline"><a href="#'+(pack.sprint?'hoje':'areas')+'">← Sair da rodada</a><span class="flag">'+(pos+1)+' de '+pack.length+'</span></div><progress aria-label="Progresso" max="'+pack.length+'" value="'+pos+'"></progress><h2>'+e(c.topic)+'</h2>'+(pack.sprint?'<p class="mini">Nilo · '+pack.sprint.minutes+' min · '+e(pack.sprint.reason)+'</p>':'')+'<section><p dir="auto" class="prompt">'+e(c.q)+'</p><div id="roundAction">'+prompt+'<button class="soft" id="roundSkip">Não sei ainda</button></div><div class="feedback" id="roundFeedback" role="status" tabindex="-1"></div></section></div>')
  let checked=false
  function check(text,self=false){
   if(checked)return

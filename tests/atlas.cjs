@@ -255,7 +255,7 @@ async function main(){
   await fresh.reload()
   await fresh.getByText('2 de 6',{exact:true}).waitFor()
   await fresh.screenshot({path:'evidence/ritmo.png',fullPage:true})
-  await fresh.goto(root+'#hoje')
+  await fresh.getByText('← Sair da rodada',{exact:true}).click()
   await fresh.getByRole('link',{name:'Continuar de onde parei'}).waitFor()
   await fresh.screenshot({path:'evidence/continuar.png',fullPage:true})
   await fresh.goto(root+'#plans')
