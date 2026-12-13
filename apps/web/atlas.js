@@ -319,6 +319,22 @@ nav svg{width:22px;height:22px;flex-shrink:0}body{padding-left:180px}#status:not
 @media(max-width:599px){body{padding-left:0}header{padding:8px 16px}.brand{font-size:1.25rem}main{padding:8px 16px calc(132px + env(safe-area-inset-bottom))}nav#nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));top:auto;bottom:0;left:0;right:0;width:100%;height:auto;max-height:35dvh;gap:0;padding:4px 0 calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-right:0}nav#nav a:last-child{grid-column:auto}nav#nav a{font-size:.78rem;line-height:1.25;gap:4px;padding:8px 0;justify-content:center;overflow-wrap:anywhere}#status:not(:empty){left:12px;bottom:90px}.atlasToday{gap:12px}.atlasToday .lead{padding:16px}.atlasScene svg{max-height:25svh}.atlasHead{margin-bottom:8px}.atlasToday .row>*{font-size:.9rem;padding:10px 4px;flex:1 1 110px}body:has(input:focus,textarea:focus) nav#nav{display:none}.panel .btn,main button{margin-block:3px}.row button{margin:0}#hero #pitch p{max-width:100%}}
 @media(max-height:580px){.atlasScene svg{max-height:110px}.atlasToday{gap:8px}nav#nav{padding-top:4px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* O tema do aplicativo é independente da página institucional. */
+body.light{--bg:#fcfbff;--panel:#fff;--soft:#f0edff;--ink:#201b43;--dim:#554f71;--accent:#5841ae;--actionInk:#fff;--focus:#4730a2;--gold:#854700;--line:#dfdbef;--danger:#ac2042;color-scheme:light}
+body:not(.light){--bg:#11102a;--panel:#211e42;--soft:#332e59;--ink:#faf6ff;--dim:#d0cce2;--accent:#80e6d2;--actionInk:#15132f;--focus:#c1b5ff;--line:#514975}
+body.light #nav a.current{color:#48309b;background:#eee9ff;box-shadow:inset 0 0 0 1px #d8cdfc}
+body.light .school :is(.feature,.topic,.skill,.routeCard),body.light .school .learn>section{box-shadow:0 3px 0 #eeeaf8}
+body.light .school .feature{background:linear-gradient(120deg,#fff 42%,#fff5e0)}
+body.light .school .flag{color:#006d64}
+body.light .school .learn .example{background:#e8faf6;border-color:#148875}
+body.light main :is(.btn.primary,button.primary,.feature .btn:not(.soft),.feature button:not(.soft)){background:#ffd071;color:#211b41;box-shadow:0 3px 0 #df983a}
+body.light main :is(input,textarea,select){background:#fff;color:var(--ink);border-color:#827c9e}
+body.light .school .watch{background:#211e42}
+body.light .school .watch small{color:#9aefda}
+body.light .school .watch video{align-self:center}
+body.light progress{accent-color:#5942af}
+body.light .school .topic:hover,body.light .school .routeCard:hover{border-color:#846bdc}
+@media (prefers-reduced-motion:reduce){.school .topic:hover{transform:none}}
 `
 document.head.append(atlasCSS)
 const atlasBird='<svg id="bird" viewBox="0 0 60 48" aria-hidden="true"><path fill="#ef7c4b" d="M9 24Q12 6 30 8Q49 8 48 28L57 40 32 37Q13 44 9 24"/><path fill="#fff1d4" d="M14 21Q19 12 25 23Q31 13 38 23Q34 40 19 36Z"/><path fill="#143946" d="M27 27Q39 10 48 32L55 37Q37 37 27 27"/><circle cx="18" cy="19" r="3"/><path fill="#ffc452" d="M12 19L0 24 13 26Z"/></svg>'
@@ -534,10 +550,11 @@ function atlasWorld(){
  el('view').insertAdjacentHTML('beforeend','<details><summary>Ilhas em lista</summary>'+islands.map((x,i)=>'<p>'+btn(e(x[0]),'quest('+i+')')+'</p>').join('')+'</details>')
 }
 // Keep the original illustrated marketing page independent of the app shell.
-let appLight=document.body.classList?.contains?.('light')||false,landingLight=false
+let appLight=true,landingLight=false
+try{appLight=localStorage.theme!=='dark'}catch{}
 theme=()=>{
  if(route==='home'){landingLight=!landingLight;document.body.classList.toggle('light',landingLight)}
- else {appLight=!appLight;document.body.classList.toggle('light',appLight);try{localStorage.theme=appLight?'light':''}catch{}}
+ else {appLight=!appLight;document.body.classList.toggle('light',appLight);try{localStorage.theme=appLight?'light':'dark'}catch{}}
 }
 const landingHome=home
 home=function(){

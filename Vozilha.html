@@ -2316,32 +2316,63 @@ function farolFilm(i,j){
  const lines=farolScript(i,j)
  const record=i>=0?schoolRecord(i):null
  const stats=record?'<p class="mini">Prática sem ajuda nesta '+(j===undefined?'trilha':'aula')+' · '+(j===undefined?record.scores.reduce((a,b)=>a+b,0)+'/6':record.scores[j]+'/2')+' acertos nas aulas concluídas. Compare com sua próxima tentativa.</p>':''
- return stats+'<div class="watch"><video id="voyage" playsinline preload="metadata" muted controls aria-label="Introdução animada com texto sincronizado"></video><div aria-live="polite" id="sceneCopy"></div></div><details><summary>Ler o roteiro completo</summary>'+lines.map(([title,body])=>'<p><b>'+e(title)+'</b><br>'+e(body)+'</p>').join('')+'</details>'
+ return stats+'<div class="watch"><video id="voyage" playsinline preload="metadata" controls aria-label="Introdução animada com texto sincronizado"></video><div aria-live="polite" id="sceneCopy"></div></div><details><summary>Ler o roteiro completo</summary>'+lines.map(([title,body])=>'<p><b>'+e(title)+'</b><br>'+e(body)+'</p>').join('')+'</details>'
 }
+let stopFox=()=>{}
 function farolPlay(i,j){
+ stopFox()
  const vid=el('voyage')
  if(!vid||typeof vid.play!=='function')return
- const lines=farolScript(i,j)
- let prev=-1,reading=false
+ const lines=farolScript(i,j),copy=el('sceneCopy'),synth=window.speechSynthesis
+ let local=i<0||location.protocol==='file:',prev=-1,reading=true,speech=null
+ const cancel=()=>{if(speech){speech=null;synth?.cancel()}}
+ const stop=()=>{cancel();vid.pause();window.removeEventListener('hashchange',stop)}
+ stopFox=stop
+ window.addEventListener('hashchange',stop,{once:true})
+ const say=()=>{
+  cancel()
+  if(!local||!reading||vid.paused||!vid.isConnected)return
+  if(!synth||!window.SpeechSynthesisUtterance){note('Voz indisponível neste aparelho. Abra o roteiro.');return}
+  const u=new SpeechSynthesisUtterance(lines[prev][1])
+  speech=u;u.lang='pt-BR';u.pitch=[1.45,1.32,1.4][prev];u.rate=1.07
+  const voice=synth.getVoices().find(v=>v.lang.replace('_','-')==='pt-BR'&&v.localService)
+  if(voice)u.voice=voice
+  u.onerror=()=>{if(speech===u)note('A voz do aparelho falhou. Consulte o roteiro abaixo.')}
+  synth.cancel();synth.resume();synth.speak(u)
+ }
  const sync=()=>{
-  const k=Math.min(2,Math.floor(vid.currentTime/10))
+  if(!vid.isConnected)return
+  const k=Math.min(2,Math.floor(vid.currentTime*3/(vid.duration||30)))
   if(prev===k)return
   prev=k
   const [title,body]=lines[k]
-  el('sceneCopy').innerHTML='<b>0'+(k+1)+' / 03 · '+e(title)+'</b><p>'+e(body)+'</p><button id="listenIntro">'+(reading?'Desativar voz':'Ouvir narração')+'</button>'
-  if(reading&&!vid.paused)speak(body,'pt-BR')
-  el('listenIntro').onclick=()=>{
-   reading=!reading
-   if(!reading){window.speechSynthesis?.cancel();el('listenIntro').textContent='Ouvir narração';return}
-   el('listenIntro').textContent='Desativar voz'
-   if(vid.paused)vid.play().catch(()=>note('Use o controle do vídeo.'))
-   else speak(body,'pt-BR')
+  copy.innerHTML='<b>0'+(k+1)+' / 03 · '+e(title)+'</b><p>'+e(body)+'</p><small>'+(local?'Voz do aparelho':'Voz da raposa')+'</small><br><button id="listenIntro"></button>'
+  const b=el('listenIntro')
+  const label=()=>{b.textContent=!reading?'Ativar som':vid.paused?'Ouvir a raposa':'Silenciar'}
+  b.onclick=async()=>{
+   if(vid.paused||!reading){
+    reading=true;vid.muted=false;if(!vid.volume)vid.volume=1
+    if(vid.paused){try{await vid.play()}catch{note('Use o botão de reprodução do vídeo.')}}else say()
+   }else{reading=false;vid.muted=true;cancel()}
+   label()
   }
+  label();say()
  }
- vid.src=farolMovie
- vid.ontimeupdate=()=>{if(vid.isConnected)sync()}
- vid.onplay=()=>{if(reading)speak(lines[Math.max(0,prev)][1],'pt-BR')}
- vid.onpause=()=>{if(reading)window.speechSynthesis?.cancel()}
+ const refresh=()=>{prev=-1;sync()}
+ vid.onvolumechange=()=>{reading=!vid.muted&&vid.volume>0;refresh()}
+ vid.onplay=refresh
+ vid.onpause=()=>{cancel();refresh()}
+ vid.onseeked=refresh
+ vid.ontimeupdate=sync
+ vid.onerror=()=>{
+  if(!vid.isConnected)return
+  if(local){note('Falha ao abrir o vídeo. Consulte o roteiro.');return}
+  const resume=!vid.paused
+  local=true;vid.src=farolMovie;refresh()
+  if(resume)vid.play().catch(()=>note('Toque em Ouvir a raposa.'))
+ }
+ const path='filmes/'+i+'-'+(j===undefined?0:j+1)+'.mp4'
+ vid.src=local?farolMovie:(location.hostname.endsWith('.vercel.app')?'https://dev-kenshi.github.io/APP-Voice/':'./')+path
  sync()
 }
 function farolState(){
@@ -2924,6 +2955,22 @@ nav svg{width:22px;height:22px;flex-shrink:0}body{padding-left:180px}#status:not
 @media(max-width:599px){body{padding-left:0}header{padding:8px 16px}.brand{font-size:1.25rem}main{padding:8px 16px calc(132px + env(safe-area-inset-bottom))}nav#nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));top:auto;bottom:0;left:0;right:0;width:100%;height:auto;max-height:35dvh;gap:0;padding:4px 0 calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-right:0}nav#nav a:last-child{grid-column:auto}nav#nav a{font-size:.78rem;line-height:1.25;gap:4px;padding:8px 0;justify-content:center;overflow-wrap:anywhere}#status:not(:empty){left:12px;bottom:90px}.atlasToday{gap:12px}.atlasToday .lead{padding:16px}.atlasScene svg{max-height:25svh}.atlasHead{margin-bottom:8px}.atlasToday .row>*{font-size:.9rem;padding:10px 4px;flex:1 1 110px}body:has(input:focus,textarea:focus) nav#nav{display:none}.panel .btn,main button{margin-block:3px}.row button{margin:0}#hero #pitch p{max-width:100%}}
 @media(max-height:580px){.atlasScene svg{max-height:110px}.atlasToday{gap:8px}nav#nav{padding-top:4px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* O tema do aplicativo é independente da página institucional. */
+body.light{--bg:#fcfbff;--panel:#fff;--soft:#f0edff;--ink:#201b43;--dim:#554f71;--accent:#5841ae;--actionInk:#fff;--focus:#4730a2;--gold:#854700;--line:#dfdbef;--danger:#ac2042;color-scheme:light}
+body:not(.light){--bg:#11102a;--panel:#211e42;--soft:#332e59;--ink:#faf6ff;--dim:#d0cce2;--accent:#80e6d2;--actionInk:#15132f;--focus:#c1b5ff;--line:#514975}
+body.light #nav a.current{color:#48309b;background:#eee9ff;box-shadow:inset 0 0 0 1px #d8cdfc}
+body.light .school :is(.feature,.topic,.skill,.routeCard),body.light .school .learn>section{box-shadow:0 3px 0 #eeeaf8}
+body.light .school .feature{background:linear-gradient(120deg,#fff 42%,#fff5e0)}
+body.light .school .flag{color:#006d64}
+body.light .school .learn .example{background:#e8faf6;border-color:#148875}
+body.light main :is(.btn.primary,button.primary,.feature .btn:not(.soft),.feature button:not(.soft)){background:#ffd071;color:#211b41;box-shadow:0 3px 0 #df983a}
+body.light main :is(input,textarea,select){background:#fff;color:var(--ink);border-color:#827c9e}
+body.light .school .watch{background:#211e42}
+body.light .school .watch small{color:#9aefda}
+body.light .school .watch video{align-self:center}
+body.light progress{accent-color:#5942af}
+body.light .school .topic:hover,body.light .school .routeCard:hover{border-color:#846bdc}
+@media (prefers-reduced-motion:reduce){.school .topic:hover{transform:none}}
 `
 document.head.append(atlasCSS)
 const atlasBird='<svg id="bird" viewBox="0 0 60 48" aria-hidden="true"><path fill="#ef7c4b" d="M9 24Q12 6 30 8Q49 8 48 28L57 40 32 37Q13 44 9 24"/><path fill="#fff1d4" d="M14 21Q19 12 25 23Q31 13 38 23Q34 40 19 36Z"/><path fill="#143946" d="M27 27Q39 10 48 32L55 37Q37 37 27 27"/><circle cx="18" cy="19" r="3"/><path fill="#ffc452" d="M12 19L0 24 13 26Z"/></svg>'
@@ -3139,10 +3186,11 @@ function atlasWorld(){
  el('view').insertAdjacentHTML('beforeend','<details><summary>Ilhas em lista</summary>'+islands.map((x,i)=>'<p>'+btn(e(x[0]),'quest('+i+')')+'</p>').join('')+'</details>')
 }
 // Keep the original illustrated marketing page independent of the app shell.
-let appLight=document.body.classList?.contains?.('light')||false,landingLight=false
+let appLight=true,landingLight=false
+try{appLight=localStorage.theme!=='dark'}catch{}
 theme=()=>{
  if(route==='home'){landingLight=!landingLight;document.body.classList.toggle('light',landingLight)}
- else {appLight=!appLight;document.body.classList.toggle('light',appLight);try{localStorage.theme=appLight?'light':''}catch{}}
+ else {appLight=!appLight;document.body.classList.toggle('light',appLight);try{localStorage.theme=appLight?'light':'dark'}catch{}}
 }
 const landingHome=home
 home=function(){

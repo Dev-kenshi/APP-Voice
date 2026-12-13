@@ -53,32 +53,63 @@ function farolFilm(i,j){
  const lines=farolScript(i,j)
  const record=i>=0?schoolRecord(i):null
  const stats=record?'<p class="mini">Prática sem ajuda nesta '+(j===undefined?'trilha':'aula')+' · '+(j===undefined?record.scores.reduce((a,b)=>a+b,0)+'/6':record.scores[j]+'/2')+' acertos nas aulas concluídas. Compare com sua próxima tentativa.</p>':''
- return stats+'<div class="watch"><video id="voyage" playsinline preload="metadata" muted controls aria-label="Introdução animada com texto sincronizado"></video><div aria-live="polite" id="sceneCopy"></div></div><details><summary>Ler o roteiro completo</summary>'+lines.map(([title,body])=>'<p><b>'+e(title)+'</b><br>'+e(body)+'</p>').join('')+'</details>'
+ return stats+'<div class="watch"><video id="voyage" playsinline preload="metadata" controls aria-label="Introdução animada com texto sincronizado"></video><div aria-live="polite" id="sceneCopy"></div></div><details><summary>Ler o roteiro completo</summary>'+lines.map(([title,body])=>'<p><b>'+e(title)+'</b><br>'+e(body)+'</p>').join('')+'</details>'
 }
+let stopFox=()=>{}
 function farolPlay(i,j){
+ stopFox()
  const vid=el('voyage')
  if(!vid||typeof vid.play!=='function')return
- const lines=farolScript(i,j)
- let prev=-1,reading=false
+ const lines=farolScript(i,j),copy=el('sceneCopy'),synth=window.speechSynthesis
+ let local=i<0||location.protocol==='file:',prev=-1,reading=true,speech=null
+ const cancel=()=>{if(speech){speech=null;synth?.cancel()}}
+ const stop=()=>{cancel();vid.pause();window.removeEventListener('hashchange',stop)}
+ stopFox=stop
+ window.addEventListener('hashchange',stop,{once:true})
+ const say=()=>{
+  cancel()
+  if(!local||!reading||vid.paused||!vid.isConnected)return
+  if(!synth||!window.SpeechSynthesisUtterance){note('Voz indisponível neste aparelho. Abra o roteiro.');return}
+  const u=new SpeechSynthesisUtterance(lines[prev][1])
+  speech=u;u.lang='pt-BR';u.pitch=[1.45,1.32,1.4][prev];u.rate=1.07
+  const voice=synth.getVoices().find(v=>v.lang.replace('_','-')==='pt-BR'&&v.localService)
+  if(voice)u.voice=voice
+  u.onerror=()=>{if(speech===u)note('A voz do aparelho falhou. Consulte o roteiro abaixo.')}
+  synth.cancel();synth.resume();synth.speak(u)
+ }
  const sync=()=>{
-  const k=Math.min(2,Math.floor(vid.currentTime/10))
+  if(!vid.isConnected)return
+  const k=Math.min(2,Math.floor(vid.currentTime*3/(vid.duration||30)))
   if(prev===k)return
   prev=k
   const [title,body]=lines[k]
-  el('sceneCopy').innerHTML='<b>0'+(k+1)+' / 03 · '+e(title)+'</b><p>'+e(body)+'</p><button id="listenIntro">'+(reading?'Desativar voz':'Ouvir narração')+'</button>'
-  if(reading&&!vid.paused)speak(body,'pt-BR')
-  el('listenIntro').onclick=()=>{
-   reading=!reading
-   if(!reading){window.speechSynthesis?.cancel();el('listenIntro').textContent='Ouvir narração';return}
-   el('listenIntro').textContent='Desativar voz'
-   if(vid.paused)vid.play().catch(()=>note('Use o controle do vídeo.'))
-   else speak(body,'pt-BR')
+  copy.innerHTML='<b>0'+(k+1)+' / 03 · '+e(title)+'</b><p>'+e(body)+'</p><small>'+(local?'Voz do aparelho':'Voz da raposa')+'</small><br><button id="listenIntro"></button>'
+  const b=el('listenIntro')
+  const label=()=>{b.textContent=!reading?'Ativar som':vid.paused?'Ouvir a raposa':'Silenciar'}
+  b.onclick=async()=>{
+   if(vid.paused||!reading){
+    reading=true;vid.muted=false;if(!vid.volume)vid.volume=1
+    if(vid.paused){try{await vid.play()}catch{note('Use o botão de reprodução do vídeo.')}}else say()
+   }else{reading=false;vid.muted=true;cancel()}
+   label()
   }
+  label();say()
  }
- vid.src=farolMovie
- vid.ontimeupdate=()=>{if(vid.isConnected)sync()}
- vid.onplay=()=>{if(reading)speak(lines[Math.max(0,prev)][1],'pt-BR')}
- vid.onpause=()=>{if(reading)window.speechSynthesis?.cancel()}
+ const refresh=()=>{prev=-1;sync()}
+ vid.onvolumechange=()=>{reading=!vid.muted&&vid.volume>0;refresh()}
+ vid.onplay=refresh
+ vid.onpause=()=>{cancel();refresh()}
+ vid.onseeked=refresh
+ vid.ontimeupdate=sync
+ vid.onerror=()=>{
+  if(!vid.isConnected)return
+  if(local){note('Falha ao abrir o vídeo. Consulte o roteiro.');return}
+  const resume=!vid.paused
+  local=true;vid.src=farolMovie;refresh()
+  if(resume)vid.play().catch(()=>note('Toque em Ouvir a raposa.'))
+ }
+ const path='filmes/'+i+'-'+(j===undefined?0:j+1)+'.mp4'
+ vid.src=local?farolMovie:(location.hostname.endsWith('.vercel.app')?'https://dev-kenshi.github.io/APP-Voice/':'./')+path
  sync()
 }
 function farolState(){

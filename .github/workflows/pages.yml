@@ -53,6 +53,15 @@ jobs:
         run: |
           python3 app.py --pages
           for file in _site/*.js; do node --check "$file"; done
+      - name: Renderizar e verificar a voz da raposa nos 76 vídeos
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg espeak-ng fonts-dejavu-core
+          python3 -m venv /tmp/raposa
+          if /tmp/raposa/bin/pip install -q 'piper-tts>=1.5,<2' && /tmp/raposa/bin/python -m piper.download_voices pt_BR-faber-medium; then
+            echo 'Voz neural disponível'
+          fi
+          /tmp/raposa/bin/python scripts/raposa.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
