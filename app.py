@@ -4,7 +4,7 @@ from pathlib import Path
 
 WEB = Path(__file__).resolve().parent / "apps" / "web"
 FILES = ("index.html", "style.css", "app.js", "arte.js", "engine.js",
-         "campaign.js", "clip.jpg", "app.webmanifest", "logo.svg", "sw.js", "lab.js", "atlas.js")
+         "campaign.js", "clip.jpg", "app.webmanifest", "logo.svg", "sw.js", "lab.js", "atlas.js", "trilhas.js")
 
 
 def asset(name):
@@ -12,13 +12,10 @@ def asset(name):
     if name == "clip.jpg":
         return data
     text = data.decode()
-    if name == "index.html" and 'src="lab.js"' not in text:
-        text = text.replace("</body>", '<script src="lab.js"></script><script src="atlas.js"></script></body>')
-    elif name == "app.webmanifest":
+    if name == "app.webmanifest":
         text = text.replace('"/', '"./')
     elif name == "sw.js":
-        text = text.replace("'/logo.svg'", "'/logo.svg','/lab.js','/atlas.js'")
-        text = text.replace("'/", "'./").replace("vozilha-offline-v2", "vozilha-public-v5")
+        text = text.replace("'/", "'./").replace("vozilha-offline-v4", "vozilha-public-v7")
         text = text.replace("!new URL(ev.request.url).pathname.startsWith('./api/')",
                             "ev.request.url.startsWith(self.registration.scope) && !new URL(ev.request.url).pathname.includes('/api/')")
     elif name == "app.js":

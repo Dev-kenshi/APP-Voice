@@ -41,7 +41,7 @@ Código completo|D|ZIP|Arquivo da branch principal. Não inclui chaves, clientes
 function labList(filter='*'){
  const rows=labRows.filter(x=>(filter==='*'||x.status===filter)&&clean(x.name+' '+x.desc).includes(clean(v('labSearch'))))
  el('labCount').textContent=rows.length+' de 35 itens'
- el('labList').innerHTML=rows.map(x=>'<details><summary><b style="color:var(--accent)">'+String(x.id).padStart(2,'0')+'</b> &nbsp; '+e(x.name)+' · '+(x.status==='D'?'Entregue':'Em desenvolvimento')+'</summary><p>'+e(x.desc)+'</p><a target="_blank" rel="noopener" href="'+x.url+'">Abrir material ↗</a></details>').join('')||'<p>Tente outro termo.</p>'
+ el('labList').innerHTML=rows.map(x=>'<details><summary><b style="color:var(--accent)">'+String(x.id).padStart(2,'0')+'</b> &nbsp; '+e(x.name)+' · '+(x.status==='D'?'Entregue':'Em desenvolvimento')+'</summary><p>'+e(x.desc)+'</p><a target="_blank" rel="noopener" href="'+x.url+'">Ver arquivo no GitHub ↗</a></details>').join('')||'<p>Tente outro termo.</p>'
 }
 function labDownload(name,data){
  const link=document.createElement('a')
@@ -61,7 +61,7 @@ function labDev(){
 }
 function labPilot(){
  show('<small>HIPÓTESE COMERCIAL</small><h2>Oficina de sete dias</h2>'+panel('Primeiro cliente','Convide um adulto que precisa apresentar resultados em inglês. Use um relatório fictício, peça uma explicação antes e depois da oficina e avalie clareza, números e autonomia. Teste interesse pelo preço antes de cobrar. Nenhum pagamento está ativo.')+
- panel('Simular uma turma',field('students','Pessoas',10,'number')+field('price','Preço por pessoa em R$',49,'number')+field('minutes','Suporte por pessoa em minutos',45,'number')+field('hour','Custo da hora em R$',40,'number')+field('fixed','Outros custos da turma em R$',0,'number')+'<p id="pilotResult" role="status"></p><a href="'+labRows[24].url+'">Planilha financeira ↗</a>')+a('Voltar','desenvolvimento'))
+ panel('Simular uma turma',field('students','Pessoas',10,'number')+field('price','Preço por pessoa em R$',49,'number')+field('minutes','Suporte por pessoa em minutos',45,'number')+field('hour','Custo da hora em R$',40,'number')+field('fixed','Outros custos da turma em R$',0,'number')+'<p id="pilotResult" role="status"></p><a target="_blank" rel="noopener" href="'+labRows[24].url+'">Planilha financeira ↗</a>')+a('Voltar','desenvolvimento'))
  const ids=['students','price','minutes','hour','fixed']
  function calcPilot(){
   const [n,p,m,h,f]=ids.map(id=>v(id)===''?NaN:Number(v(id)))
@@ -89,8 +89,8 @@ function labWav(buffer){
 }
 function labClip(){
  show('<small>HARDWARE &nbsp; / &nbsp; BANCADA</small><h2>Vozilha Clip</h2>'+panel('Analisar uma amostra','<p>Use um WAV autorizado de até 20 MB. A análise ocorre neste dispositivo. Não guarda o áudio.</p><label>PCM 16 bits • mono • 16 kHz<input id="wavTest" type="file" accept=".wav"></label><p role="status" id="wavOut"></p>')+
- panel('Primeiro protótipo','<p>Estimativa de R$ 1.459,32 com perdas e frete, sem ferramentas nem mão de obra. Antes de comprar, teste uma lapela USB emprestada e confirme a compatibilidade com ALSA.</p><p>Pi Zero 2 W, microSD de 32 GB, lapela USB, adaptador OTG, bateria externa, cabo, conector GPIO, dois botões, LED, resistor de 330 Ω, fios, fixadores e caixa PETG.</p><a href="'+labRows[13].url+'">Lista e quantidades ↗</a>')+
- panel('Montagem e ensaio','<ol><li>Monte os controles conforme o <a href="'+labRows[18].url+'">manual</a>. Confira as ligações antes de energizar.</li><li>Em Raspberry Pi OS com Python 3.11+, copie a pasta <a href="'+labRows[12].url+'">firmware</a>. Verifique a entrada com <code>arecord -l</code>.</li><li>Revise o instalador e execute <code>sudo sh instalar.sh</code> dentro da pasta. Confira o dispositivo em /etc/default/vozilha e o serviço com <code>systemctl status vozilha</code>.</li><li>Teste REC, LED visível, parada, reprodução e desligamento. Faça uma gravação autorizada e confira o arquivo aqui.</li></ol>O teste digital não comprova autonomia, inteligibilidade ou funcionamento físico.')+a('Voltar','desenvolvimento'))
+ panel('Primeiro protótipo','<p>Estimativa de R$ 1.459,32 com perdas e frete, sem ferramentas nem mão de obra. Antes de comprar, teste uma lapela USB emprestada e confirme a compatibilidade com ALSA.</p><p>Pi Zero 2 W, microSD de 32 GB, lapela USB, adaptador OTG, bateria externa, cabo, conector GPIO, dois botões, LED, resistor de 330 Ω, fios, fixadores e caixa PETG.</p><a target="_blank" rel="noopener" href="'+labRows[13].url+'">Lista e quantidades ↗</a>')+
+ panel('Montagem e ensaio','<ol><li>Monte os controles conforme o <a target="_blank" rel="noopener" href="'+labRows[18].url+'">manual no GitHub ↗</a>. Confira as ligações antes de energizar.</li><li>Em Raspberry Pi OS com Python 3.11+, copie a pasta <a target="_blank" rel="noopener" href="'+labRows[12].url+'">firmware no GitHub ↗</a>. Verifique a entrada com <code>arecord -l</code>.</li><li>Revise o instalador e execute <code>sudo sh instalar.sh</code> dentro da pasta. Confira o dispositivo em /etc/default/vozilha e o serviço com <code>systemctl status vozilha</code>.</li><li>Teste REC, LED visível, parada, reprodução e desligamento. Faça uma gravação autorizada e confira o arquivo aqui.</li></ol>O teste digital não comprova autonomia, inteligibilidade ou funcionamento físico.')+a('Voltar','desenvolvimento'))
  const result=el('wavOut')
  el('wavTest').onchange=async ev=>{
   try{const file=ev.target.files[0];if(!file||file.size>20000000)throw Error()
@@ -105,7 +105,9 @@ function labProfile(x){
  if(!Array.isArray(x.stage)||x.stage.length!==islands.length||!x.stage.every(i=>num(i)&&i<=3))throw Error()
  if(!['cards','journal','logs','projects','items','goals'].every(k=>Array.isArray(x[k])))throw Error()
  if(!x.cards.every(c=>str(c.q)&&str(c.a)&&str(c.topic)&&(!c.due||Number.isFinite(c.due))&&(!c.lang||str(c.lang)))||!x.journal.every(str)||!x.items.every(str)||!x.projects.every(p=>Array.isArray(p.vals)&&p.vals.every(str))||!x.logs.every(l=>/^\d{4}-\d{2}-\d{2}$/.test(l.date)&&str(l.kind)&&str(l.detail)))throw Error()
- return Object.fromEntries([...Object.keys(initial()),'duo'].filter(k=>Object.hasOwn(x,k)).map(k=>[k,x[k]]))
+ const valid=Object.fromEntries([...Object.keys(initial()),'duo'].filter(k=>Object.hasOwn(x,k)).map(k=>[k,x[k]]))
+ if(typeof schoolSnapshot==='function'&&x.atlas)valid.atlas={...x.atlas,...schoolSnapshot(x.atlas)}
+ return valid
 }
 async function labCrypt(input,pass,decode=false){
  if(pass.length<12||input.byteLength>6000000||decode&&input.byteLength<48)throw Error()
@@ -122,7 +124,7 @@ async function labCrypt(input,pass,decode=false){
  return new Blob([tag,salt,iv,ciphertext],{type:'application/octet-stream'})
 }
 function labTransfer(){
- show('<h2>Levar meu progresso</h2>'+panel('Cópia protegida','<p>Transfira entre sites ou aparelhos por arquivo. A senha protege a cópia, não os dados no navegador. Use uma frase exclusiva e guarde-a. Não há recuperação. O arquivo inclui textos salvos e histórico, sem áudio.</p>'+field('keyPass','Senha da cópia • mínimo 12 caracteres','','password')+btn('Baixar cópia cifrada','labMove(false)','')+'<label>Escolher cópia do Vozilha<input type="file" id="copyIn" accept=".voz"></label>'+btn('Verificar e restaurar','labMove(true)')+'<p id="copyMsg" role="status"></p>')+a('Meu perfil','settings'))
+ show('<h2>Levar meu progresso</h2>'+panel('Cópia protegida','<p>Transfira entre sites ou aparelhos por arquivo. A senha protege a cópia, não os dados no navegador. Use uma frase exclusiva e guarde-a. Não há recuperação. O arquivo inclui cartões, projetos, histórico, progresso das trilhas e rascunhos de aulas. A cópia também pode incluir fontes e preferências. Ela não inclui o áudio.</p>'+field('keyPass','Senha da cópia • mínimo 12 caracteres','','password')+btn('Baixar cópia cifrada','labMove(false)','')+'<label>Escolher cópia do Vozilha<input type="file" id="copyIn" accept=".voz"></label>'+btn('Verificar e restaurar','labMove(true)')+'<p id="copyMsg" role="status"></p>')+a('Meu perfil','settings'))
 }
 async function labMove(read){
  const pass=el('keyPass').value,msg=el('copyMsg')
@@ -185,7 +187,7 @@ function labRound(cards,i=0,score=0,missed=[]){
   ev.preventDefault()
   const pos=state.cards.indexOf(c)
   if(!v('labAnswer')||pos<0)return
-  const ok=clean(v('labAnswer'))===clean(c.a)
+  const ok=typeof schoolGrade==='function'?schoolGrade(c,v('labAnswer')):clean(v('labAnswer'))===clean(c.a)
   state.cards[pos]=schedule(c,ok,(Date.now()-start)/1000,+v('labConfidence'))
   if(!ok)missed.push(c)
   log('Treino',ok,c.q)

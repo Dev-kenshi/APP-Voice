@@ -1,0 +1,515 @@
+{
+  "name": "Vozilha • Rotas das trilhas e do aplicativo",
+  "nodes": [
+    {
+      "id": "4399415d-8e60-5b54-9d81-62031e5fde6b",
+      "name": "Inventariar a navegação",
+      "position": [
+        0,
+        800
+      ],
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {}
+    },
+    {
+      "id": "b819b785-1e08-5bd0-bdcc-cab97451ba2f",
+      "name": "Entrada e objetivos",
+      "position": [
+        480,
+        0
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Entrada e objetivos\", \"rota\": \"/\", \"tela\": \"Página oficial\", \"acao\": \"Apresentação ilustrada, idiomas e entrada\", \"ambiente\": \"Web\", \"destinos\": [\"#hoje\", \"#areas\", \"#home\"]}, {\"grupo\": \"Entrada e objetivos\", \"rota\": \"#home\", \"tela\": \"Sobre o Vozilha\", \"acao\": \"Retornar à página institucional\", \"ambiente\": \"Web\", \"destinos\": [\"#hoje\", \"#areas\", \"#audio\", \"#plans\", \"#settings\"]}, {\"grupo\": \"Entrada e objetivos\", \"rota\": \"#hoje\", \"tela\": \"Hoje\", \"acao\": \"Retomar aula ou iniciar o próximo desafio\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#mundo\", \"#minuto\", \"#deck\", \"#acervo\", \"#oficina\", \"#trilha-0\", \"#projeto-0\", \"#trilha-1\", \"#projeto-1\", \"#trilha-2\", \"#projeto-2\", \"#trilha-3\", \"#projeto-3\", \"#trilha-4\", \"#projeto-4\", \"#trilha-5\", \"#projeto-5\", \"#trilha-6\", \"#projeto-6\", \"#trilha-7\", \"#projeto-7\", \"#trilha-8\", \"#projeto-8\", \"#trilha-9\", \"#projeto-9\", \"#trilha-10\", \"#projeto-10\", \"#trilha-11\", \"#projeto-11\", \"#trilha-12\", \"#projeto-12\", \"#trilha-13\", \"#projeto-13\", \"#trilha-14\", \"#projeto-14\", \"#trilha-15\", \"#projeto-15\", \"#trilha-16\", \"#projeto-16\", \"#trilha-17\", \"#projeto-17\", \"#trilha-18\", \"#projeto-18\", \"#aula-0-0\", \"#aula-0-1\", \"#aula-0-2\", \"#aula-1-0\", \"#aula-1-1\", \"#aula-1-2\", \"#aula-2-0\", \"#aula-2-1\", \"#aula-2-2\", \"#aula-3-0\", \"#aula-3-1\", \"#aula-3-2\", \"#aula-4-0\", \"#aula-4-1\", \"#aula-4-2\", \"#aula-5-0\", \"#aula-5-1\", \"#aula-5-2\", \"#aula-6-0\", \"#aula-6-1\", \"#aula-6-2\", \"#aula-7-0\", \"#aula-7-1\", \"#aula-7-2\", \"#aula-8-0\", \"#aula-8-1\", \"#aula-8-2\", \"#aula-9-0\", \"#aula-9-1\", \"#aula-9-2\", \"#aula-10-0\", \"#aula-10-1\", \"#aula-10-2\", \"#aula-11-0\", \"#aula-11-1\", \"#aula-11-2\", \"#aula-12-0\", \"#aula-12-1\", \"#aula-12-2\", \"#aula-13-0\", \"#aula-13-1\", \"#aula-13-2\", \"#aula-14-0\", \"#aula-14-1\", \"#aula-14-2\", \"#aula-15-0\", \"#aula-15-1\", \"#aula-15-2\", \"#aula-16-0\", \"#aula-16-1\", \"#aula-16-2\", \"#aula-17-0\", \"#aula-17-1\", \"#aula-17-2\", \"#aula-18-0\", \"#aula-18-1\", \"#aula-18-2\", \"#manual\", \"#agenda\"]}, {\"grupo\": \"Entrada e objetivos\", \"rota\": \"#areas\", \"tela\": \"Trilhas\", \"acao\": \"Buscar um tema e selecionar um curso\", \"ambiente\": \"Web\", \"destinos\": [\"#texto\", \"#livre\", \"#mundo\", \"#study\", \"#trilha-0\", \"#trilha-1\", \"#trilha-2\", \"#trilha-3\", \"#trilha-4\", \"#trilha-5\", \"#trilha-6\", \"#trilha-7\", \"#trilha-8\", \"#trilha-9\", \"#trilha-10\", \"#trilha-11\", \"#trilha-12\", \"#trilha-13\", \"#trilha-14\", \"#trilha-15\", \"#trilha-16\", \"#trilha-17\", \"#trilha-18\", \"#manual\", \"#agenda\"]}, {\"grupo\": \"Entrada e objetivos\", \"rota\": \"#study\", \"tela\": \"Plano de estudo\", \"acao\": \"Definir meta, pré-requisito e prova de autonomia\", \"ambiente\": \"Web\", \"destinos\": [\"#deck\", \"#oficina\", \"#fontes\", \"#autonomia\", \"#texto\", \"#areas\", \"#manual\", \"#agenda\"]}, {\"grupo\": \"Entrada e objetivos\", \"rota\": \"#minuto\", \"tela\": \"Um minuto\", \"acao\": \"Responder a uma pergunta breve\", \"ambiente\": \"Web\", \"destinos\": [\"#missao\"]}, {\"grupo\": \"Entrada e objetivos\", \"rota\": \"#texto\", \"tela\": \"Treino com texto\", \"acao\": \"Gerar, revisar e responder a lacunas\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#treino\", \"#hoje\"]}, {\"grupo\": \"Entrada e objetivos\", \"rota\": \"#agenda\", \"tela\": \"Minha agenda\", \"acao\": \"Escolher sessão e exportar nota ou evento\", \"ambiente\": \"Web\", \"destinos\": [\"#manual\", \"#hoje\", \"#diary\", \"#aula-0-0\", \"#aula-0-1\", \"#aula-0-2\", \"#aula-1-0\", \"#aula-1-1\", \"#aula-1-2\", \"#aula-2-0\", \"#aula-2-1\", \"#aula-2-2\", \"#aula-3-0\", \"#aula-3-1\", \"#aula-3-2\", \"#aula-4-0\", \"#aula-4-1\", \"#aula-4-2\", \"#aula-5-0\", \"#aula-5-1\", \"#aula-5-2\", \"#aula-6-0\", \"#aula-6-1\", \"#aula-6-2\", \"#aula-7-0\", \"#aula-7-1\", \"#aula-7-2\", \"#aula-8-0\", \"#aula-8-1\", \"#aula-8-2\", \"#aula-9-0\", \"#aula-9-1\", \"#aula-9-2\", \"#aula-10-0\", \"#aula-10-1\", \"#aula-10-2\", \"#aula-11-0\", \"#aula-11-1\", \"#aula-11-2\", \"#aula-12-0\", \"#aula-12-1\", \"#aula-12-2\", \"#aula-13-0\", \"#aula-13-1\", \"#aula-13-2\", \"#aula-14-0\", \"#aula-14-1\", \"#aula-14-2\", \"#aula-15-0\", \"#aula-15-1\", \"#aula-15-2\", \"#aula-16-0\", \"#aula-16-1\", \"#aula-16-2\", \"#aula-17-0\", \"#aula-17-1\", \"#aula-17-2\", \"#aula-18-0\", \"#aula-18-1\", \"#aula-18-2\"]}, {\"grupo\": \"Entrada e objetivos\", \"rota\": \"#manual\", \"tela\": \"Manual\", \"acao\": \"Como estudar e organizar revisões\", \"ambiente\": \"Web\", \"destinos\": [\"#hoje\", \"#areas\", \"#trilha-13\", \"#agenda\", \"#texto\", \"#deck\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "2368dd5b-e873-54b3-85c0-cc2f13de3107",
+      "name": "Mundo e prática",
+      "position": [
+        480,
+        200
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Mundo e prática\", \"rota\": \"#mundo\", \"tela\": \"Mundo\", \"acao\": \"Selecionar ilha ou abrir uma investigação\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#missao\", \"#lua\", \"#livre\", \"#treino\"]}, {\"grupo\": \"Mundo e prática\", \"rota\": \"#map\", \"tela\": \"Mapa clássico\", \"acao\": \"Consultar progresso, vila e dupla\", \"ambiente\": \"Web\", \"destinos\": [\"#study\", \"#settings\"]}, {\"grupo\": \"Mundo e prática\", \"rota\": \"#play\", \"tela\": \"Primeira ilha\", \"acao\": \"Iniciar a primeira missão da campanha clássica\", \"ambiente\": \"Web\", \"destinos\": [\"#map\"]}, {\"grupo\": \"Mundo e prática\", \"rota\": \"#missao\", \"tela\": \"Mercado ao Farol\", \"acao\": \"Venda, explicação, novo caso e revisão em sete dias\", \"ambiente\": \"Web\", \"destinos\": [\"#hoje\", \"#mundo\", \"#aula-2-2\"]}, {\"grupo\": \"Mundo e prática\", \"rota\": \"#lua\", \"tela\": \"Observatório\", \"acao\": \"Prever, comparar e criar um projeto\", \"ambiente\": \"Web\", \"destinos\": [\"#acervo\", \"#hoje\", \"#aula-5-1\"]}, {\"grupo\": \"Mundo e prática\", \"rota\": \"#livre\", \"tela\": \"Investigar\", \"acao\": \"Formular pergunta, citar fonte e registrar evidência\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#acervo\", \"#hoje\", \"#texto\"]}, {\"grupo\": \"Mundo e prática\", \"rota\": \"#treino\", \"tela\": \"Treino\", \"acao\": \"Jogar pares de perguntas e respostas\", \"ambiente\": \"Web\", \"destinos\": [\"#deck\", \"#study\", \"#oficina\", \"#fontes\", \"#autonomia\", \"#texto\", \"#areas\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "96467a5f-929f-55ff-841d-5dc1ab576942",
+      "name": "Voz e acervo",
+      "position": [
+        480,
+        400
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Voz e acervo\", \"rota\": \"#audio\", \"tela\": \"Capturar\", \"acao\": \"Gravar com autorização, importar, cortar e criar cartão\", \"ambiente\": \"Web\", \"destinos\": [\"#clip\", \"#livre\", \"#diary\"]}, {\"grupo\": \"Voz e acervo\", \"rota\": \"#clip\", \"tela\": \"Vozilha Clip\", \"acao\": \"Analisar um WAV e consultar a montagem\", \"ambiente\": \"Web\", \"destinos\": [\"#desenvolvimento\"]}, {\"grupo\": \"Voz e acervo\", \"rota\": \"#acervo\", \"tela\": \"Acervo\", \"acao\": \"Pesquisar cartões, projetos e consultas\", \"ambiente\": \"Web\", \"destinos\": [\"#deck\", \"#treino\", \"#tutor\", \"#livre\", \"#diary\", \"#audio\", \"#oficina\", \"#fontes\", \"#autonomia\", \"#manual\", \"#agenda\"]}, {\"grupo\": \"Voz e acervo\", \"rota\": \"#deck\", \"tela\": \"Revisões\", \"acao\": \"Praticar cartões agendados e autoavaliar projetos\", \"ambiente\": \"Web\", \"destinos\": [\"#audio\", \"#oficina\", \"#fontes\", \"#autonomia\"]}, {\"grupo\": \"Voz e acervo\", \"rota\": \"#tutor\", \"tela\": \"Tutor\", \"acao\": \"Usar fonte, busca textual e IA local se disponível\", \"ambiente\": \"Web\", \"destinos\": [\"#deck\", \"#oficina\", \"#fontes\", \"#autonomia\"]}, {\"grupo\": \"Voz e acervo\", \"rota\": \"#diary\", \"tela\": \"Diário\", \"acao\": \"Consultar histórico, revisões e lacunas\", \"ambiente\": \"Web\", \"destinos\": [\"#acervo\", \"#oficina\", \"#fontes\", \"#autonomia\", \"#manual\", \"#agenda\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "133022a7-ad3c-588c-ad64-65e2a3f75f34",
+      "name": "Perfil e operação",
+      "position": [
+        480,
+        600
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Perfil e operação\", \"rota\": \"#perfil\", \"tela\": \"Perfil\", \"acao\": \"Ajustar acessibilidade, tema e preferências\", \"ambiente\": \"Web\", \"destinos\": [\"#settings\", \"#transferir\", \"#clip\", \"#desenvolvimento\", \"#diary\", \"#study\", \"#plans\", \"#home\", \"#manual\", \"#agenda\"]}, {\"grupo\": \"Perfil e operação\", \"rota\": \"#settings\", \"tela\": \"Conta e dados\", \"acao\": \"Gerenciar dados deste navegador\", \"ambiente\": \"Web\", \"destinos\": [\"#transferir\"]}, {\"grupo\": \"Perfil e operação\", \"rota\": \"#transferir\", \"tela\": \"Cópia cifrada\", \"acao\": \"Exportar, verificar e restaurar um perfil\", \"ambiente\": \"Web\", \"destinos\": [\"#settings\"]}, {\"grupo\": \"Perfil e operação\", \"rota\": \"#plans\", \"tela\": \"Planos\", \"acao\": \"Comparar preços hipotéticos, sem cobrança\", \"ambiente\": \"Web\", \"destinos\": [\"#perfil\"]}, {\"grupo\": \"Perfil e operação\", \"rota\": \"#piloto\", \"tela\": \"Oficina\", \"acao\": \"Calcular resultado de uma turma simulada\", \"ambiente\": \"Web\", \"destinos\": [\"#desenvolvimento\"]}, {\"grupo\": \"Perfil e operação\", \"rota\": \"#desenvolvimento\", \"tela\": \"Desenvolvimento\", \"acao\": \"Buscar os 35 itens e consultar evidências\", \"ambiente\": \"Web\", \"destinos\": [\"#hoje\", \"#treino\", \"#clip\", \"#piloto\", \"#transferir\", \"#oficina\", \"#fontes\", \"#autonomia\"]}, {\"grupo\": \"Perfil e operação\", \"rota\": \"#admin\", \"tela\": \"Administração\", \"acao\": \"Acesso privado no servidor próprio, indisponível online\", \"ambiente\": \"Local\", \"destinos\": [\"#settings\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "5a0e325f-2f72-5f7d-a111-ae0e7c67c433",
+      "name": "Oficina autodidata",
+      "position": [
+        480,
+        800
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Oficina autodidata\", \"rota\": \"#oficina\", \"tela\": \"Oficina\", \"acao\": \"Importar CSV e TSV, testar, ouvir e associar pares\", \"ambiente\": \"Web\", \"destinos\": [\"#fontes\", \"#autonomia\", \"#treino\", \"#acervo\", \"#deck\", \"#texto\", \"#areas\"]}, {\"grupo\": \"Oficina autodidata\", \"rota\": \"#fontes\", \"tela\": \"Minhas fontes\", \"acao\": \"Guardar textos, buscar trechos e gerar lacunas\", \"ambiente\": \"Web\", \"destinos\": [\"#oficina\", \"#autonomia\", \"#livre\"]}, {\"grupo\": \"Oficina autodidata\", \"rota\": \"#autonomia\", \"tela\": \"Provar autonomia\", \"acao\": \"Definir evidência e aplicar de novo após sete dias\", \"ambiente\": \"Web\", \"destinos\": [\"#oficina\", \"#fontes\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "ebc072f6-c274-5f76-b70c-b0c63bfd134d",
+      "name": "Vercel e documentação",
+      "position": [
+        480,
+        1000
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Vercel e documentação\", \"rota\": \"/api/health\", \"tela\": \"Saúde\", \"acao\": \"Estado da aplicação pública\", \"ambiente\": \"Vercel\", \"destinos\": []}, {\"grupo\": \"Vercel e documentação\", \"rota\": \"/docs\", \"tela\": \"Swagger UI\", \"acao\": \"Explorar o contrato da API\", \"ambiente\": \"Vercel\", \"destinos\": []}, {\"grupo\": \"Vercel e documentação\", \"rota\": \"/redoc\", \"tela\": \"ReDoc\", \"acao\": \"Ler documentação da API\", \"ambiente\": \"Vercel\", \"destinos\": []}, {\"grupo\": \"Vercel e documentação\", \"rota\": \"/openapi.json\", \"tela\": \"OpenAPI\", \"acao\": \"Intercambiar o contrato da API\", \"ambiente\": \"Vercel\", \"destinos\": []}, {\"grupo\": \"Vercel e documentação\", \"rota\": \"/docs/oauth2-redirect\", \"tela\": \"Retorno Swagger\", \"acao\": \"Rota técnica do FastAPI, sem login público\", \"ambiente\": \"Vercel\", \"destinos\": []}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "a97747a3-37f8-5d72-851c-3bd2404b04bf",
+      "name": "Contas locais",
+      "position": [
+        480,
+        1200
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Contas locais\", \"rota\": \"/api/register\", \"tela\": \"Cadastrar\", \"acao\": \"POST • servidor próprio, sujeito a configuração e acesso\", \"ambiente\": \"Local\", \"destinos\": []}, {\"grupo\": \"Contas locais\", \"rota\": \"/api/login\", \"tela\": \"Entrar\", \"acao\": \"POST • servidor próprio, sujeito a configuração e acesso\", \"ambiente\": \"Local\", \"destinos\": []}, {\"grupo\": \"Contas locais\", \"rota\": \"/api/recover\", \"tela\": \"Recuperar\", \"acao\": \"POST • servidor próprio, sujeito a configuração e acesso\", \"ambiente\": \"Local\", \"destinos\": []}, {\"grupo\": \"Contas locais\", \"rota\": \"/api/save\", \"tela\": \"Salvar perfil\", \"acao\": \"POST • servidor próprio, sujeito a configuração e acesso\", \"ambiente\": \"Local\", \"destinos\": []}, {\"grupo\": \"Contas locais\", \"rota\": \"/api/logout\", \"tela\": \"Sair\", \"acao\": \"POST • servidor próprio, sujeito a configuração e acesso\", \"ambiente\": \"Local\", \"destinos\": []}, {\"grupo\": \"Contas locais\", \"rota\": \"/api/delete\", \"tela\": \"Excluir conta\", \"acao\": \"POST • servidor próprio, sujeito a configuração e acesso\", \"ambiente\": \"Local\", \"destinos\": []}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "1f2d2762-a861-5827-8fef-28a87a94d4e1",
+      "name": "Serviços locais",
+      "position": [
+        480,
+        1400
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Serviços locais\", \"rota\": \"/api/checkout\", \"tela\": \"Simular pedido\", \"acao\": \"POST • servidor próprio, sujeito a configuração e acesso\", \"ambiente\": \"Local\", \"destinos\": []}, {\"grupo\": \"Serviços locais\", \"rota\": \"/api/contact\", \"tela\": \"Contato\", \"acao\": \"POST • servidor próprio, sujeito a configuração e acesso\", \"ambiente\": \"Local\", \"destinos\": []}, {\"grupo\": \"Serviços locais\", \"rota\": \"/api/revoke\", \"tela\": \"Remover contato\", \"acao\": \"POST • servidor próprio, sujeito a configuração e acesso\", \"ambiente\": \"Local\", \"destinos\": []}, {\"grupo\": \"Serviços locais\", \"rota\": \"/api/admin\", \"tela\": \"Administrar\", \"acao\": \"GET • servidor próprio, sujeito a configuração e acesso\", \"ambiente\": \"Local\", \"destinos\": []}, {\"grupo\": \"Serviços locais\", \"rota\": \"/api/tutor\", \"tela\": \"Tutor local\", \"acao\": \"POST • servidor próprio, sujeito a configuração e acesso\", \"ambiente\": \"Local\", \"destinos\": []}, {\"grupo\": \"Serviços locais\", \"rota\": \"/api/asr\", \"tela\": \"Transcrever\", \"acao\": \"POST • servidor próprio, sujeito a configuração e acesso\", \"ambiente\": \"Local\", \"destinos\": []}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "2838369a-e465-55ac-8dd1-dcee2f45dbf9",
+      "name": "Trilha 01 • Inglês no trabalho",
+      "position": [
+        480,
+        1600
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Trilha 01 • Inglês no trabalho\", \"rota\": \"#trilha-0\", \"tela\": \"Inglês no trabalho\", \"acao\": \"Sequência com progresso e casos sem opções\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#aula-0-0\", \"#aula-0-1\", \"#aula-0-2\", \"#projeto-0\", \"#deck\"]}, {\"grupo\": \"Trilha 01 • Inglês no trabalho\", \"rota\": \"#aula-0-0\", \"tela\": \"Antes ou até?\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-0\", \"#aula-0-1\"]}, {\"grupo\": \"Trilha 01 • Inglês no trabalho\", \"rota\": \"#aula-0-1\", \"tela\": \"Pedidos educados\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-0\", \"#aula-0-2\"]}, {\"grupo\": \"Trilha 01 • Inglês no trabalho\", \"rota\": \"#aula-0-2\", \"tela\": \"Explicar mudanças\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-0\", \"#projeto-0\"]}, {\"grupo\": \"Trilha 01 • Inglês no trabalho\", \"rota\": \"#projeto-0\", \"tela\": \"Desafio • Inglês no trabalho\", \"acao\": \"Resolver, comparar e agendar revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-0\", \"#acervo\", \"#areas\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "4d262055-e606-5e17-b744-1da0e3625fb8",
+      "name": "Trilha 02 • Matemática do dia a dia",
+      "position": [
+        480,
+        1800
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Trilha 02 • Matemática do dia a dia\", \"rota\": \"#trilha-1\", \"tela\": \"Matemática do dia a dia\", \"acao\": \"Sequência com progresso e casos sem opções\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#aula-1-0\", \"#aula-1-1\", \"#aula-1-2\", \"#projeto-1\", \"#deck\"]}, {\"grupo\": \"Trilha 02 • Matemática do dia a dia\", \"rota\": \"#aula-1-0\", \"tela\": \"Calcular uma parte\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-1\", \"#aula-1-1\"]}, {\"grupo\": \"Trilha 02 • Matemática do dia a dia\", \"rota\": \"#aula-1-1\", \"tela\": \"Comparar frações\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-1\", \"#aula-1-2\"]}, {\"grupo\": \"Trilha 02 • Matemática do dia a dia\", \"rota\": \"#aula-1-2\", \"tela\": \"Usar proporções\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-1\", \"#projeto-1\"]}, {\"grupo\": \"Trilha 02 • Matemática do dia a dia\", \"rota\": \"#projeto-1\", \"tela\": \"Desafio • Matemática do dia a dia\", \"acao\": \"Resolver, comparar e agendar revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-1\", \"#acervo\", \"#areas\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "4e16d398-47d7-5208-a5bc-49eb12faebef",
+      "name": "Trilha 03 • Contabilidade do zero",
+      "position": [
+        480,
+        2000
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Trilha 03 • Contabilidade do zero\", \"rota\": \"#trilha-2\", \"tela\": \"Contabilidade do zero\", \"acao\": \"Sequência com progresso e casos sem opções\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#aula-2-0\", \"#aula-2-1\", \"#aula-2-2\", \"#projeto-2\", \"#deck\", \"#missao\"]}, {\"grupo\": \"Trilha 03 • Contabilidade do zero\", \"rota\": \"#aula-2-0\", \"tela\": \"Equação patrimonial\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-2\", \"#aula-2-1\"]}, {\"grupo\": \"Trilha 03 • Contabilidade do zero\", \"rota\": \"#aula-2-1\", \"tela\": \"Apurar lucro bruto\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-2\", \"#aula-2-2\"]}, {\"grupo\": \"Trilha 03 • Contabilidade do zero\", \"rota\": \"#aula-2-2\", \"tela\": \"Distinguir caixa e resultado\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-2\", \"#projeto-2\"]}, {\"grupo\": \"Trilha 03 • Contabilidade do zero\", \"rota\": \"#projeto-2\", \"tela\": \"Desafio • Contabilidade do zero\", \"acao\": \"Resolver, comparar e agendar revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-2\", \"#acervo\", \"#areas\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "684df181-aa31-583e-b5e5-7ceb16e66a61",
+      "name": "Trilha 04 • Excel e análise de dados",
+      "position": [
+        480,
+        2200
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Trilha 04 • Excel e análise de dados\", \"rota\": \"#trilha-3\", \"tela\": \"Excel e análise de dados\", \"acao\": \"Sequência com progresso e casos sem opções\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#aula-3-0\", \"#aula-3-1\", \"#aula-3-2\", \"#projeto-3\", \"#deck\"]}, {\"grupo\": \"Trilha 04 • Excel e análise de dados\", \"rota\": \"#aula-3-0\", \"tela\": \"Referência absoluta\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-3\", \"#aula-3-1\"]}, {\"grupo\": \"Trilha 04 • Excel e análise de dados\", \"rota\": \"#aula-3-1\", \"tela\": \"Somar ou contar\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-3\", \"#aula-3-2\"]}, {\"grupo\": \"Trilha 04 • Excel e análise de dados\", \"rota\": \"#aula-3-2\", \"tela\": \"Construir o indicador\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-3\", \"#projeto-3\"]}, {\"grupo\": \"Trilha 04 • Excel e análise de dados\", \"rota\": \"#projeto-3\", \"tela\": \"Desafio • Excel e análise de dados\", \"acao\": \"Resolver, comparar e agendar revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-3\", \"#acervo\", \"#areas\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "78478b8f-22b1-5170-918d-b472e42668bc",
+      "name": "Trilha 05 • Programação em Python",
+      "position": [
+        480,
+        2400
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Trilha 05 • Programação em Python\", \"rota\": \"#trilha-4\", \"tela\": \"Programação em Python\", \"acao\": \"Sequência com progresso e casos sem opções\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#aula-4-0\", \"#aula-4-1\", \"#aula-4-2\", \"#projeto-4\", \"#deck\"]}, {\"grupo\": \"Trilha 05 • Programação em Python\", \"rota\": \"#aula-4-0\", \"tela\": \"Atualizar valores\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-4\", \"#aula-4-1\"]}, {\"grupo\": \"Trilha 05 • Programação em Python\", \"rota\": \"#aula-4-1\", \"tela\": \"Comparar condições\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-4\", \"#aula-4-2\"]}, {\"grupo\": \"Trilha 05 • Programação em Python\", \"rota\": \"#aula-4-2\", \"tela\": \"Ler uma sequência\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-4\", \"#projeto-4\"]}, {\"grupo\": \"Trilha 05 • Programação em Python\", \"rota\": \"#projeto-4\", \"tela\": \"Desafio • Programação em Python\", \"acao\": \"Resolver, comparar e agendar revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-4\", \"#acervo\", \"#areas\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "1ae212b0-8749-5595-b1c2-74bbb8be8b2b",
+      "name": "Trilha 06 • Ciências e astronomia",
+      "position": [
+        480,
+        2600
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Trilha 06 • Ciências e astronomia\", \"rota\": \"#trilha-5\", \"tela\": \"Ciências e astronomia\", \"acao\": \"Sequência com progresso e casos sem opções\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#aula-5-0\", \"#aula-5-1\", \"#aula-5-2\", \"#projeto-5\", \"#deck\", \"#lua\"]}, {\"grupo\": \"Trilha 06 • Ciências e astronomia\", \"rota\": \"#aula-5-0\", \"tela\": \"Rapidez média\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-5\", \"#aula-5-1\"]}, {\"grupo\": \"Trilha 06 • Ciências e astronomia\", \"rota\": \"#aula-5-1\", \"tela\": \"Por que a Lua muda?\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-5\", \"#aula-5-2\"]}, {\"grupo\": \"Trilha 06 • Ciências e astronomia\", \"rota\": \"#aula-5-2\", \"tela\": \"Comparação justa\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-5\", \"#projeto-5\"]}, {\"grupo\": \"Trilha 06 • Ciências e astronomia\", \"rota\": \"#projeto-5\", \"tela\": \"Desafio • Ciências e astronomia\", \"acao\": \"Resolver, comparar e agendar revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-5\", \"#acervo\", \"#areas\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "8f4fa2a4-0f07-5daf-bfce-d283879f3d94",
+      "name": "Trilha 07 • Negócios e logística",
+      "position": [
+        480,
+        2800
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Trilha 07 • Negócios e logística\", \"rota\": \"#trilha-6\", \"tela\": \"Negócios e logística\", \"acao\": \"Sequência com progresso e casos sem opções\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#aula-6-0\", \"#aula-6-1\", \"#aula-6-2\", \"#projeto-6\", \"#deck\"]}, {\"grupo\": \"Trilha 07 • Negócios e logística\", \"rota\": \"#aula-6-0\", \"tela\": \"Margem de contribuição\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-6\", \"#aula-6-1\"]}, {\"grupo\": \"Trilha 07 • Negócios e logística\", \"rota\": \"#aula-6-1\", \"tela\": \"Ponto de equilíbrio\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-6\", \"#aula-6-2\"]}, {\"grupo\": \"Trilha 07 • Negócios e logística\", \"rota\": \"#aula-6-2\", \"tela\": \"Medir entregas\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-6\", \"#projeto-6\"]}, {\"grupo\": \"Trilha 07 • Negócios e logística\", \"rota\": \"#projeto-6\", \"tela\": \"Desafio • Negócios e logística\", \"acao\": \"Resolver, comparar e agendar revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-6\", \"#acervo\", \"#areas\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "de72bbdf-af9b-5c49-9abe-0614a1c69214",
+      "name": "Trilha 08 • História e sociedade",
+      "position": [
+        480,
+        3000
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Trilha 08 • História e sociedade\", \"rota\": \"#trilha-7\", \"tela\": \"História e sociedade\", \"acao\": \"Sequência com progresso e casos sem opções\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#aula-7-0\", \"#aula-7-1\", \"#aula-7-2\", \"#projeto-7\", \"#deck\"]}, {\"grupo\": \"Trilha 08 • História e sociedade\", \"rota\": \"#aula-7-0\", \"tela\": \"Ler uma fonte\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-7\", \"#aula-7-1\"]}, {\"grupo\": \"Trilha 08 • História e sociedade\", \"rota\": \"#aula-7-1\", \"tela\": \"Séculos\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-7\", \"#aula-7-2\"]}, {\"grupo\": \"Trilha 08 • História e sociedade\", \"rota\": \"#aula-7-2\", \"tela\": \"Separar observação de hipótese\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-7\", \"#projeto-7\"]}, {\"grupo\": \"Trilha 08 • História e sociedade\", \"rota\": \"#projeto-7\", \"tela\": \"Desafio • História e sociedade\", \"acao\": \"Resolver, comparar e agendar revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-7\", \"#acervo\", \"#areas\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "67c2c3d3-77a6-5a09-b685-ddf75993e634",
+      "name": "Trilha 09 • Arte e design",
+      "position": [
+        480,
+        3200
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Trilha 09 • Arte e design\", \"rota\": \"#trilha-8\", \"tela\": \"Arte e design\", \"acao\": \"Sequência com progresso e casos sem opções\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#aula-8-0\", \"#aula-8-1\", \"#aula-8-2\", \"#projeto-8\", \"#deck\"]}, {\"grupo\": \"Trilha 09 • Arte e design\", \"rota\": \"#aula-8-0\", \"tela\": \"Misturar luz\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-8\", \"#aula-8-1\"]}, {\"grupo\": \"Trilha 09 • Arte e design\", \"rota\": \"#aula-8-1\", \"tela\": \"Guiar o olhar\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-8\", \"#aula-8-2\"]}, {\"grupo\": \"Trilha 09 • Arte e design\", \"rota\": \"#aula-8-2\", \"tela\": \"Espaço negativo\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-8\", \"#projeto-8\"]}, {\"grupo\": \"Trilha 09 • Arte e design\", \"rota\": \"#projeto-8\", \"tela\": \"Desafio • Arte e design\", \"acao\": \"Resolver, comparar e agendar revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-8\", \"#acervo\", \"#areas\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "e0c3f24b-d763-5126-a4b5-177ad2353c0f",
+      "name": "Trilha 10 • Engenharia e desenho técnico",
+      "position": [
+        480,
+        3400
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Trilha 10 • Engenharia e desenho técnico\", \"rota\": \"#trilha-9\", \"tela\": \"Engenharia e desenho técnico\", \"acao\": \"Sequência com progresso e casos sem opções\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#aula-9-0\", \"#aula-9-1\", \"#aula-9-2\", \"#projeto-9\", \"#deck\"]}, {\"grupo\": \"Trilha 10 • Engenharia e desenho técnico\", \"rota\": \"#aula-9-0\", \"tela\": \"Trocar unidades\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-9\", \"#aula-9-1\"]}, {\"grupo\": \"Trilha 10 • Engenharia e desenho técnico\", \"rota\": \"#aula-9-1\", \"tela\": \"Interpretar uma escala\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-9\", \"#aula-9-2\"]}, {\"grupo\": \"Trilha 10 • Engenharia e desenho técnico\", \"rota\": \"#aula-9-2\", \"tela\": \"Área e perímetro\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-9\", \"#projeto-9\"]}, {\"grupo\": \"Trilha 10 • Engenharia e desenho técnico\", \"rota\": \"#projeto-9\", \"tela\": \"Desafio • Engenharia e desenho técnico\", \"acao\": \"Resolver, comparar e agendar revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-9\", \"#acervo\", \"#areas\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "84555260-6d08-5ff9-aafd-15cf2b2d7df4",
+      "name": "Trilha 11 • Direito e cidadania",
+      "position": [
+        480,
+        3600
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Trilha 11 • Direito e cidadania\", \"rota\": \"#trilha-10\", \"tela\": \"Direito e cidadania\", \"acao\": \"Sequência com progresso e casos sem opções\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#aula-10-0\", \"#aula-10-1\", \"#aula-10-2\", \"#projeto-10\", \"#deck\"]}, {\"grupo\": \"Trilha 11 • Direito e cidadania\", \"rota\": \"#aula-10-0\", \"tela\": \"Localizar o destinatário\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-10\", \"#aula-10-1\"]}, {\"grupo\": \"Trilha 11 • Direito e cidadania\", \"rota\": \"#aula-10-1\", \"tela\": \"Distinguir permissão e obrigação\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-10\", \"#aula-10-2\"]}, {\"grupo\": \"Trilha 11 • Direito e cidadania\", \"rota\": \"#aula-10-2\", \"tela\": \"Verificar exceções\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-10\", \"#projeto-10\"]}, {\"grupo\": \"Trilha 11 • Direito e cidadania\", \"rota\": \"#projeto-10\", \"tela\": \"Desafio • Direito e cidadania\", \"acao\": \"Resolver, comparar e agendar revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-10\", \"#acervo\", \"#areas\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "0c4b592d-82ba-56b7-a47a-5d817b813071",
+      "name": "Trilha 12 • Saúde e movimento",
+      "position": [
+        480,
+        3800
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Trilha 12 • Saúde e movimento\", \"rota\": \"#trilha-11\", \"tela\": \"Saúde e movimento\", \"acao\": \"Sequência com progresso e casos sem opções\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#aula-11-0\", \"#aula-11-1\", \"#aula-11-2\", \"#projeto-11\", \"#deck\"]}, {\"grupo\": \"Trilha 12 • Saúde e movimento\", \"rota\": \"#aula-11-0\", \"tela\": \"Ler uma tabela\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-11\", \"#aula-11-1\"]}, {\"grupo\": \"Trilha 12 • Saúde e movimento\", \"rota\": \"#aula-11-1\", \"tela\": \"Identificar um viés\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-11\", \"#aula-11-2\"]}, {\"grupo\": \"Trilha 12 • Saúde e movimento\", \"rota\": \"#aula-11-2\", \"tela\": \"Mudança absoluta e relativa\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-11\", \"#projeto-11\"]}, {\"grupo\": \"Trilha 12 • Saúde e movimento\", \"rota\": \"#projeto-11\", \"tela\": \"Desafio • Saúde e movimento\", \"acao\": \"Resolver, comparar e agendar revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-11\", \"#acervo\", \"#areas\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "becddd36-b45a-5261-b534-8ed2dd9f0122",
+      "name": "Trilha 13 • Música e palco",
+      "position": [
+        480,
+        4000
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Trilha 13 • Música e palco\", \"rota\": \"#trilha-12\", \"tela\": \"Música e palco\", \"acao\": \"Sequência com progresso e casos sem opções\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#aula-12-0\", \"#aula-12-1\", \"#aula-12-2\", \"#projeto-12\", \"#deck\"]}, {\"grupo\": \"Trilha 13 • Música e palco\", \"rota\": \"#aula-12-0\", \"tela\": \"Encontrar o pulso\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-12\", \"#aula-12-1\"]}, {\"grupo\": \"Trilha 13 • Música e palco\", \"rota\": \"#aula-12-1\", \"tela\": \"Contar compassos\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-12\", \"#aula-12-2\"]}, {\"grupo\": \"Trilha 13 • Música e palco\", \"rota\": \"#aula-12-2\", \"tela\": \"Reconhecer uma forma\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-12\", \"#projeto-12\"]}, {\"grupo\": \"Trilha 13 • Música e palco\", \"rota\": \"#projeto-12\", \"tela\": \"Desafio • Música e palco\", \"acao\": \"Resolver, comparar e agendar revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-12\", \"#acervo\", \"#areas\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "96c3ac47-701a-5723-b91f-29ef1a88ab7e",
+      "name": "Trilha 14 • Aprender a aprender",
+      "position": [
+        480,
+        4200
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Trilha 14 • Aprender a aprender\", \"rota\": \"#trilha-13\", \"tela\": \"Aprender a aprender\", \"acao\": \"Sequência com progresso e casos sem opções\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#aula-13-0\", \"#aula-13-1\", \"#aula-13-2\", \"#projeto-13\", \"#deck\"]}, {\"grupo\": \"Trilha 14 • Aprender a aprender\", \"rota\": \"#aula-13-0\", \"tela\": \"Recuperar sem olhar\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-13\", \"#aula-13-1\"]}, {\"grupo\": \"Trilha 14 • Aprender a aprender\", \"rota\": \"#aula-13-1\", \"tela\": \"Examinar fontes\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-13\", \"#aula-13-2\"]}, {\"grupo\": \"Trilha 14 • Aprender a aprender\", \"rota\": \"#aula-13-2\", \"tela\": \"Testar transferência\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-13\", \"#projeto-13\"]}, {\"grupo\": \"Trilha 14 • Aprender a aprender\", \"rota\": \"#projeto-13\", \"tela\": \"Desafio • Aprender a aprender\", \"acao\": \"Resolver, comparar e agendar revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-13\", \"#acervo\", \"#areas\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "8be53468-f7b4-54d9-8ea0-cb510e0c97cd",
+      "name": "Trilha 15 • Natureza e produção",
+      "position": [
+        480,
+        4400
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Trilha 15 • Natureza e produção\", \"rota\": \"#trilha-14\", \"tela\": \"Natureza e produção\", \"acao\": \"Sequência com progresso e casos sem opções\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#aula-14-0\", \"#aula-14-1\", \"#aula-14-2\", \"#projeto-14\", \"#deck\"]}, {\"grupo\": \"Trilha 15 • Natureza e produção\", \"rota\": \"#aula-14-0\", \"tela\": \"Medir chuva\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-14\", \"#aula-14-1\"]}, {\"grupo\": \"Trilha 15 • Natureza e produção\", \"rota\": \"#aula-14-1\", \"tela\": \"Amostragem\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-14\", \"#aula-14-2\"]}, {\"grupo\": \"Trilha 15 • Natureza e produção\", \"rota\": \"#aula-14-2\", \"tela\": \"Comparar períodos\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-14\", \"#projeto-14\"]}, {\"grupo\": \"Trilha 15 • Natureza e produção\", \"rota\": \"#projeto-14\", \"tela\": \"Desafio • Natureza e produção\", \"acao\": \"Resolver, comparar e agendar revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-14\", \"#acervo\", \"#areas\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "93124f6f-43d4-51aa-8174-85463bb857b1",
+      "name": "Trilha 16 • Vida prática",
+      "position": [
+        480,
+        4600
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Trilha 16 • Vida prática\", \"rota\": \"#trilha-15\", \"tela\": \"Vida prática\", \"acao\": \"Sequência com progresso e casos sem opções\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#aula-15-0\", \"#aula-15-1\", \"#aula-15-2\", \"#projeto-15\", \"#deck\"]}, {\"grupo\": \"Trilha 16 • Vida prática\", \"rota\": \"#aula-15-0\", \"tela\": \"Ajustar porções\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-15\", \"#aula-15-1\"]}, {\"grupo\": \"Trilha 16 • Vida prática\", \"rota\": \"#aula-15-1\", \"tela\": \"Planejar de trás para a frente\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-15\", \"#aula-15-2\"]}, {\"grupo\": \"Trilha 16 • Vida prática\", \"rota\": \"#aula-15-2\", \"tela\": \"Preço por unidade\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-15\", \"#projeto-15\"]}, {\"grupo\": \"Trilha 16 • Vida prática\", \"rota\": \"#projeto-15\", \"tela\": \"Desafio • Vida prática\", \"acao\": \"Resolver, comparar e agendar revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-15\", \"#acervo\", \"#areas\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "253ad917-668a-5a2d-b66d-17122521ff92",
+      "name": "Trilha 17 • Carreira e pesquisa",
+      "position": [
+        480,
+        4800
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Trilha 17 • Carreira e pesquisa\", \"rota\": \"#trilha-16\", \"tela\": \"Carreira e pesquisa\", \"acao\": \"Sequência com progresso e casos sem opções\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#aula-16-0\", \"#aula-16-1\", \"#aula-16-2\", \"#projeto-16\", \"#deck\"]}, {\"grupo\": \"Trilha 17 • Carreira e pesquisa\", \"rota\": \"#aula-16-0\", \"tela\": \"Mostrar resultados\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-16\", \"#aula-16-1\"]}, {\"grupo\": \"Trilha 17 • Carreira e pesquisa\", \"rota\": \"#aula-16-1\", \"tela\": \"Criar uma hipótese\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-16\", \"#aula-16-2\"]}, {\"grupo\": \"Trilha 17 • Carreira e pesquisa\", \"rota\": \"#aula-16-2\", \"tela\": \"Resumir com precisão\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-16\", \"#projeto-16\"]}, {\"grupo\": \"Trilha 17 • Carreira e pesquisa\", \"rota\": \"#projeto-16\", \"tela\": \"Desafio • Carreira e pesquisa\", \"acao\": \"Resolver, comparar e agendar revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-16\", \"#acervo\", \"#areas\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "f39aabc2-0d14-5850-9f1e-52467c14fbf8",
+      "name": "Trilha 18 • Espanhol básico",
+      "position": [
+        480,
+        5000
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Trilha 18 • Espanhol básico\", \"rota\": \"#trilha-17\", \"tela\": \"Espanhol básico\", \"acao\": \"Sequência com progresso e casos sem opções\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#aula-17-0\", \"#aula-17-1\", \"#aula-17-2\", \"#projeto-17\", \"#deck\"]}, {\"grupo\": \"Trilha 18 • Espanhol básico\", \"rota\": \"#aula-17-0\", \"tela\": \"Apresentar-se\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-17\", \"#aula-17-1\"]}, {\"grupo\": \"Trilha 18 • Espanhol básico\", \"rota\": \"#aula-17-1\", \"tela\": \"Localizar objetos\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-17\", \"#aula-17-2\"]}, {\"grupo\": \"Trilha 18 • Espanhol básico\", \"rota\": \"#aula-17-2\", \"tela\": \"Perguntar o preço\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-17\", \"#projeto-17\"]}, {\"grupo\": \"Trilha 18 • Espanhol básico\", \"rota\": \"#projeto-17\", \"tela\": \"Desafio • Espanhol básico\", \"acao\": \"Resolver, comparar e agendar revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-17\", \"#acervo\", \"#areas\"]}].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "6d393f82-d137-5185-92f0-383238928fe8",
+      "name": "Trilha 19 • Comunicação e escrita",
+      "position": [
+        480,
+        5200
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{\"grupo\": \"Trilha 19 • Comunicação e escrita\", \"rota\": \"#trilha-18\", \"tela\": \"Comunicação e escrita\", \"acao\": \"Sequência com progresso e casos sem opções\", \"ambiente\": \"Web\", \"destinos\": [\"#areas\", \"#aula-18-0\", \"#aula-18-1\", \"#aula-18-2\", \"#projeto-18\", \"#deck\"]}, {\"grupo\": \"Trilha 19 • Comunicação e escrita\", \"rota\": \"#aula-18-0\", \"tela\": \"Indicar o responsável\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-18\", \"#aula-18-1\"]}, {\"grupo\": \"Trilha 19 • Comunicação e escrita\", \"rota\": \"#aula-18-1\", \"tela\": \"Eliminar ambiguidade\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-18\", \"#aula-18-2\"]}, {\"grupo\": \"Trilha 19 • Comunicação e escrita\", \"rota\": \"#aula-18-2\", \"tela\": \"Especificar prazos\", \"acao\": \"Exemplo, prática, explicação e revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-18\", \"#projeto-18\"]}, {\"grupo\": \"Trilha 19 • Comunicação e escrita\", \"rota\": \"#projeto-18\", \"tela\": \"Desafio • Comunicação e escrita\", \"acao\": \"Resolver, comparar e agendar revisão\", \"ambiente\": \"Web\", \"destinos\": [\"#trilha-18\", \"#acervo\", \"#areas\"]}].map(json => ({json}));"
+      }
+    }
+  ],
+  "connections": {
+    "Inventariar a navegação": {
+      "main": [
+        [
+          {
+            "node": "Entrada e objetivos",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Mundo e prática",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Voz e acervo",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Perfil e operação",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Oficina autodidata",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Vercel e documentação",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Contas locais",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Serviços locais",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Trilha 01 • Inglês no trabalho",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Trilha 02 • Matemática do dia a dia",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Trilha 03 • Contabilidade do zero",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Trilha 04 • Excel e análise de dados",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Trilha 05 • Programação em Python",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Trilha 06 • Ciências e astronomia",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Trilha 07 • Negócios e logística",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Trilha 08 • História e sociedade",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Trilha 09 • Arte e design",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Trilha 10 • Engenharia e desenho técnico",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Trilha 11 • Direito e cidadania",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Trilha 12 • Saúde e movimento",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Trilha 13 • Música e palco",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Trilha 14 • Aprender a aprender",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Trilha 15 • Natureza e produção",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Trilha 16 • Vida prática",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Trilha 17 • Carreira e pesquisa",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Trilha 18 • Espanhol básico",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Trilha 19 • Comunicação e escrita",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

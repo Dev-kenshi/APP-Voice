@@ -363,13 +363,14 @@ function atlasMission(){
  '<button class="primary">Enviar resposta</button></form><div id="marketFeedback" role="status"></div>'+
  (i===4?'':'<div id="atlasHelp" class="row">'+btn(atlasBird+' Quero uma pista','atlasHint(false)')+btn('Não sei ainda','atlasHint(true)')+btn('Ver fonte','atlasHint(false,true)')+'</div><p id="atlasTip" tabindex="-1"></p>')+'<details><summary>Rever ou contestar correção</summary><p>O critério numérico usa venda menos custo e entrada menos saída. A justificativa aberta depende da sua avaliação.</p>'+atlasInput('dispute','Minha ressalva • salva só aqui')+'</details></div>')
  atlasDraft()
+ if(typeof touchMarket==="function")touchMarket()
  el('marketForm').onsubmit=ev=>{ev.preventDefault();atlasCheck(i)}
 }
 function atlasReset(){const s=atlasState();s.step=0;s.draft={};s.help=false;save();atlasMission()}
 function atlasHint(solution,source=false){
  const s=atlasState(),i=s.step||0;s.help=true;save()
  const tip=el('atlasTip')
- tip.innerHTML=source?'<a target="_blank" rel="noopener" href="https://www.ifrs.org/issued-standards/list-of-standards/ias-7-statement-of-cash-flows/">IAS 7 • fluxos de caixa ↗</a>':solution?['100 − 60 = 40 de lucro. Hoje entraram 0 e saíram 60.','O cliente paga depois. O recebimento vem no pagamento.','150 − 90 = 60 de lucro. 50 − 90 = −40 de caixa.','Exemplo • venda de 50, entrada de 10 e custo de 20. Lucro 30, caixa −10.'][i]:atlasMarket[i][2]
+ tip.innerHTML=source?'IAS 7 • Fluxos de caixa. A venda a prazo só gera entrada de caixa ao receber o dinheiro. <a href="#aula-2-2">Praticar com outro exemplo</a>':solution?['100 − 60 = 40 de lucro. Hoje entraram 0 e saíram 60.','O cliente paga depois. O recebimento vem no pagamento.','150 − 90 = 60 de lucro. 50 − 90 = −40 de caixa.','Exemplo • venda de 50, entrada de 10 e custo de 20. Lucro 30, caixa −10.'][i]:atlasMarket[i][2]
  tip.focus()
 }
 function atlasCheck(i){
@@ -402,7 +403,7 @@ function atlasCheck(i){
 function atlasFree(moon=false){
  const s=atlasState()
  const track=atlasFields[s.field]||atlasFields.at(-1)
- show((moon?'':panel(e(s.goal||track[0]),'<p>1 · Leia uma fonte e faça uma previsão.</p><p>2 · '+e(track[2])+'</p><p>3 · '+e(track[3])+'</p>'+a('Outra área','areas')))+'<h2>'+(moon?'Por que vemos fases da Lua?':'Sua investigação')+'</h2>'+panel(moon?'Experimento de luz':'O que quer demonstrar?',(moon?'<p>Uma lanterna representa o Sol. Mantenha-a fixa e mova uma bola ao redor de você, fora da sombra do seu corpo. Preveja o que verá quando a bola estiver de lado. Compare duas posições.</p><a href="https://science.nasa.gov/moon/moon-phases/" target="_blank" rel="noopener">NASA • Moon phases ↗</a>':'')+
+ show((moon?'':panel(e(s.goal||track[0]),'<p>1 · Leia uma fonte e faça uma previsão.</p><p>2 · '+e(track[2])+'</p><p>3 · '+e(track[3])+'</p>'+a('Outra área','areas')))+'<h2>'+(moon?'Por que vemos fases da Lua?':'Sua investigação')+'</h2>'+panel(moon?'Experimento de luz':'O que quer demonstrar?',(moon?'<p>Uma lanterna representa o Sol. Mantenha-a fixa e mova uma bola ao redor de você, fora da sombra do seu corpo. Preveja o que verá quando a bola estiver de lado. Compare duas posições.</p><a href="#aula-5-1">Estudar as fases da Lua</a>':'')+
  atlasInput('inquiry','Pergunta')+atlasInput('reference','Fonte e autoria')+atlasInput('hypothesis','Minha previsão')+atlasInput('proofText','Evidência que posso apresentar')+atlasInput('resultText','O que aconteceu?')+
  '<details><summary>Conferir critério e explicação</summary><p>'+(moon?'Metade da esfera recebe luz. A fração iluminada que vemos muda com a posição relativa do Sol, da Terra e da Lua. De lado vemos aproximadamente metade do disco iluminado. A sombra da Terra explica eclipses lunares.':'Sua evidência permite testar a hipótese? Explique com suas palavras, aponte uma limitação e proponha outro caso.')+'</p></details><p>Autoavaliação. O sistema não verifica a validade da fonte.</p>'+btn('Salvar projeto e agendar revisão','atlasSaveProject()',''))+a('Salvar e sair','hoje'))
  atlasDraft(moon?'lunarDraft':'draft')
@@ -543,22 +544,25 @@ function atlasRoute(){
   if(learn)learn.href='#areas'
   return
  }
- const pages={oficina:studio,fontes:studioSources,autonomia:studioProof,areas:atlasAreas,hoje:atlasToday,mundo:atlasWorld,missao:atlasMission,lua:()=>atlasFree(true),livre:()=>atlasFree(false),minuto:atlasMinute,acervo:atlasShelf,perfil:atlasProfile,audio:atlasCapture}
+ const pages={...(typeof schoolPages==='function'?schoolPages(h):{}),oficina:studio,fontes:studioSources,autonomia:studioProof,areas:atlasAreas,hoje:atlasToday,mundo:atlasWorld,missao:atlasMission,lua:()=>atlasFree(true),livre:()=>atlasFree(false),minuto:atlasMinute,acervo:atlasShelf,perfil:atlasProfile,audio:atlasCapture}
  document.body.classList.toggle('focusMode',!!atlasState().focus)
- document.body.classList.toggle('task',h==='missao')
+ document.body.classList.toggle('task',h==='missao'||/^(?:aula|projeto)-[0-9]/.test(h))
  if(Object.hasOwn(pages,h)){
   stop();voice?.abort();if(url)URL.revokeObjectURL(url);blob=null;window.speechSynthesis?.cancel()
   el('hero').hidden=true;route=h;pages[h]()
  }else if(Object.hasOwn(Object.prototype,h))location.hash='hoje'
  else labRoute()
- const group=[['hoje','home','minuto','study','areas'],['mundo','map','play','missao','lua','livre','treino'],['audio','clip'],['acervo','deck','tutor','diary','oficina','fontes','autonomia'],['perfil','settings','desenvolvimento','transferir','piloto','plans']]
- const labels=atlasLabels[state.lang]||atlasLabels.pt
+ const group=[['hoje','home','minuto'],['areas','texto','study','mundo','map','play','missao','lua','livre','treino'],['audio','clip'],['acervo','deck','tutor','diary','oficina','fontes','autonomia'],['perfil','settings','desenvolvimento','transferir','piloto','plans']]
+ const labels=[...(atlasLabels[state.lang]||atlasLabels.pt)]
+ labels[1]=({pt:'Trilhas',en:'Paths',es:'Rutas'})[state.lang]||'Trilhas'
+ if(/^(?:trilha|aula|projeto)-/.test(h))group[1].push(h)
  el('nav').innerHTML=group.map((list,i)=>'<a '+(list.includes(h)?'class="current" aria-current="page" ':'')+'href="#'+list[0]+'"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="'+atlasIcons[i]+'"/></svg>'+labels[i]+'</a>').join('')
  if(['acervo','deck','treino','tutor','study','diary'].includes(h))el('view').insertAdjacentHTML('afterbegin',studioLinks())
- if(h==='hoje')el('view').insertAdjacentHTML('beforeend','<br>'+studioLinks())
+ if(typeof schoolExtras==='function')schoolExtras(h)
  if(h==='desenvolvimento')el('view').insertAdjacentHTML('afterbegin','<details><summary>Recursos de estudo e limites</summary><p>Oficina • cartões reversíveis, associação, escuta, testes, erros, metas e importação CSV ou TSV. Fontes • busca literal com trechos e criação de lacunas. Autonomia • uma segunda tarefa após sete dias.</p><p>Em desenvolvimento • pronúncia avaliada por modelo, colaboração online, transcrição em nuvem, importação de PDF e pacotes APKG, tutoria multimodal, aulas de especialistas, sincronização e cobrança. O catálogo orienta o estudo de qualquer tema. Não oferece curso pronto para cada assunto.</p>'+studioLinks()+'</details>')
  if(h==='desenvolvimento')el('view').insertAdjacentHTML('afterbegin','<details><summary>Atualização • Atlas de aprendizagem</summary><p>Mercado, Porto, Ponte, Farol e observação da Lua. Use o Perfil para comparar as três direções visuais. Em desenvolvimento • pareamento físico, sincronização online, traduções completas e testes com leitores de tela.</p>'+a('Começar','hoje')+'</details>')
 }
 document.querySelector('.brand').href='#home'
+if(typeof schoolInit==='function')schoolInit()
 onhashchange=atlasRoute
 atlasRoute()
