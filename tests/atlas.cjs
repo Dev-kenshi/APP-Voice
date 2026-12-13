@@ -55,6 +55,7 @@ async function main(){
   await p.locator('#srcBody').fill('O instrumento tem cordas. O som depende da tensão.')
   assert.equal(await p.locator('#srcTitle').inputValue(),'Referência de teste')
   assert.match(await p.locator('#srcBody').inputValue(),/cordas/)
+  await p.getByRole('button',{name:'Guardar fonte'}).evaluate(b=>b.scrollIntoView({block:'center'}))
   await p.getByRole('button',{name:'Guardar fonte'}).click()
   await shot('fontes-salvas')
   assert.match(await p.locator('main').innerText(),/Referência de teste/,await p.locator('body').innerText())

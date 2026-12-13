@@ -2477,7 +2477,7 @@ function studioPairs(pack){
 }
 function studioSources(){
  const s=studioState()
- show('<small>INVESTIGAÇÃO</small><h2>Minhas fontes</h2>'+studioLinks()+panel('Nova referência','<p>Use material autorizado. Salvar mantém o trecho no navegador e nas cópias que você exportar.</p>'+field('srcTitle','Título, autor, data ou link')+area('srcBody','Trecho ou transcrição revisada')+btn('Guardar fonte','studioStore()',''))+
+ show('<small>INVESTIGAÇÃO</small><h2>Minhas fontes</h2>'+studioLinks()+panel('Nova referência','<p>Use material autorizado. Salvar mantém o trecho no navegador e nas cópias que você exportar.</p>'+field('srcTitle','Título, autor, data ou link')+area('srcBody','Trecho ou transcrição revisada')+'<div class="row"><button type="button" class="primary" onclick="studioStore()">Guardar fonte</button><button type="button" id="newSource" class="soft">Usar meu material</button></div>')+
  panel('Comparar evidências',field('srcQuery','O que você quer investigar?')+btn('Buscar trechos','studioSearch()','')+'<div id="srcResult" role="status"></div>')+
  panel('Biblioteca • '+s.sources.length,s.sources.map((x,i)=>'<details><summary>'+e(x.title)+'</summary><p dir="auto">'+e(x.text)+'</p>'+btn('Ler em voz alta','studioListen('+i+')')+' '+btn('Criar lacunas','studioGaps('+i+')')+' '+btn('Excluir','studioDelete('+i+')')+'</details>').join('')||'Comece com um trecho de um livro, uma nota de aula ou sua explicação.'))
 
@@ -2486,7 +2486,6 @@ function studioSources(){
   el('srcTitle').value='Vozilha • '+c.title+' • '+lesson[0]
   el('srcBody').value=lesson[1]
   el('srcQuery').placeholder=lesson[0]
-  el('srcBody').parentElement?.insertAdjacentHTML('beforebegin','<button type="button" id="newSource" class="soft">Usar meu material</button>')
   el('newSource').onclick=()=>{el('srcTitle').value='';el('srcBody').value='';el('srcTitle').focus()}
  }
 }
@@ -2535,6 +2534,13 @@ function studioFinish(i){
 
 const atlasCSS=document.createElement('style')
 atlasCSS.textContent=`
+#status{pointer-events:none}
+@media(max-width:599px){
+ html{scroll-padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+ main :is(button,input,textarea,select,a){scroll-margin-block:16px}
+ main button:hover,main .btn:hover,main button:active{transform:none}
+}
+
 :root{--bg:#0b1720;--panel:#122732;--soft:#203a46;--ink:#f1f8f6;--dim:#b6ced1;--accent:#70e4c8;--actionInk:#08231d;--focus:#a7bcff;--gold:#ffd27e;--line:#48636e;--danger:#ff9daa}
 .light{--bg:#f6f8f4;--panel:#fff;--soft:#e5efeb;--ink:#102733;--dim:#425d65;--accent:#00665d;--actionInk:white;--focus:#344bcc;--gold:#875100;--line:#bccfca;--danger:#ad203a}
 body{font:1.0625rem/1.5 "Segoe UI",system-ui,sans-serif}*{min-width:0}
