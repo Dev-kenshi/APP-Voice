@@ -15,7 +15,7 @@ def asset(name):
     if name == "app.webmanifest":
         text = text.replace('"/', '"./')
     elif name == "sw.js":
-        text = text.replace("'/", "'./").replace("vozilha-offline-v6", "vozilha-public-v10")
+        text = text.replace("'/", "'./").replace("vozilha-offline-v7", "vozilha-public-v11")
         text = text.replace("!new URL(ev.request.url).pathname.startsWith('./api/')",
                             "ev.request.url.startsWith(self.registration.scope) && !new URL(ev.request.url).pathname.includes('/api/')")
     elif name == "app.js":

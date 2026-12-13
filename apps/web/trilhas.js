@@ -1330,6 +1330,7 @@ function schoolRound(pack,pos=0,wrong=[],reviewing=false){
 function schoolExtras(h){
  if(['hoje','areas','perfil','mundo','acervo'].includes(h))el('view').insertAdjacentHTML('afterbegin','<div class="school"><div class="quickRow">'+a('Perfil e jogos','laboratorio','')+a('Importar material','importar')+'</div></div>')
  if(['audio','fontes','texto','livre','oficina'].includes(h))el('view').insertAdjacentHTML('afterbegin',a('Importar foto, voz ou WhatsApp','importar','primary'))
+ if(h==='livre'){el('view').insertAdjacentHTML('afterbegin','<div class="school">'+farolFilm(-1)+'</div>');farolPlay(-1)}
  if(h.startsWith('trilha-')||h.startsWith('aula-')){const parts=h.split('-');if(schoolTopics[+parts[1]]&&el('voyage')?.tagName==='VIDEO')farolPlay(+parts[1],parts[2]===undefined?undefined:+parts[2])}
 
  if(h==='hoje')el('view').querySelector?.('.feature')?.insertAdjacentHTML?.('afterend',niloSummary())
