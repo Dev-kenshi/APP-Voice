@@ -11,7 +11,36 @@ concurrency:
   group: vozilha-pages
   cancel-in-progress: false
 jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check learning and backup
+        run: |
+          python3 app.py --pages
+          node tests/lab.cjs
+      - name: Chrome layout and journey checks
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          python3 -m http.server 8081 --bind 127.0.0.1 --directory _site >/dev/null 2>&1 &
+          trap 'kill $!' EXIT
+          node tests/atlas.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Vozilha-Chrome
+          path: evidence/
+          retention-days: 14
   publish:
+    needs: verify
     runs-on: ubuntu-latest
     environment:
       name: github-pages
