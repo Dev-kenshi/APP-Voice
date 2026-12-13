@@ -1,4 +1,72 @@
 // Vozilha • atlas of independent learning
+const atlasFields=`Idiomas e comunicação|Inglês, espanhol, russo, Libras, escrita, oratória|Grave ou escreva uma apresentação e adapte para outro público.|Um colega compreende a mensagem e consegue resumir duas ideias.
+Matemática e lógica|Álgebra, cálculo, geometria, probabilidade, estatística|Resolva um exercício sem consultar e altere os valores.|Justifique cada operação e confira o resultado por outro método.
+Ciências naturais|Física, química, biologia, geologia, astronomia|Faça uma previsão sobre um fenômeno e compare com uma observação segura.|Explique a diferença entre previsão e resultado com uma fonte confiável.
+Computação e dados|Programação, IA, Power BI, Excel, SQL, redes|Crie um exemplo pequeno com dados fictícios e teste dois casos extremos.|Outra pessoa reproduz a saída com novas entradas.
+Contabilidade e finanças|Custos, tributação, auditoria, CFC, investimentos|Concilie um demonstrativo fictício e explique as premissas.|O saldo fecha e você identifica o efeito de uma mudança.
+Negócios e operações|Empreendedorismo, gestão, logística, vendas, marketing|Mapeie um processo e proponha uma melhoria mensurável.|Defina uma métrica, uma linha de base e uma limitação.
+Engenharia e ofícios|Mecânica, eletrônica, arquitetura, marcenaria, CAD|Modele uma peça ou um processo no papel e explicite as restrições.|Confira medidas e identifique o que requer supervisão profissional.
+Ciências humanas|História, geografia, filosofia, política, sociologia|Compare duas interpretações da mesma pergunta.|Separe evidência, contexto e opinião.
+Direito e cidadania|Legislação, administração pública, concursos, direitos sociais|Localize uma fonte oficial datada e resuma um caso hipotético.|Identifique alcance, exceção e informação que exige revisão profissional.
+Saúde e movimento|Anatomia, saúde pública, esportes, nutrição, fisiologia|Explique um princípio geral em um diagrama com fonte institucional.|Aponte limites e identifique quando consultar um profissional.
+Arte e criação|Desenho, fotografia, design, cinema, literatura|Crie duas versões autorais mudando só um elemento.|Compare intenção e efeito usando duas características observáveis.
+Música e palco|Instrumentos, canto, teoria musical, teatro, dança|Pratique um trecho curto e anote duas mudanças entre tentativas.|Reproduza em outro ritmo ou contexto sem perder a estrutura.
+Educação e comportamento|Pedagogia, psicologia, memória, atenção, aprendizagem|Ensine um conceito e peça que alguém o aplique em outro exemplo.|Verifique se a explicação funciona sem sua ajuda.
+Natureza e produção|Agronomia, meio ambiente, clima, ecologia, sustentabilidade|Organize dados de observação e formule uma hipótese.|Diferencie tendências, variação e incerteza.
+Vida prática|Culinária, organização, costura, jardinagem, autonomia|Descreva os passos de uma tarefa segura e execute uma variação.|Registre o que mudou e o que pode ser melhorado.
+Carreira e pesquisa|Entrevistas, redação científica, produtividade, provas|Prepare uma resposta ou resumo com exemplos verificáveis.|Compare o resultado com uma rubrica e refaça o ponto mais fraco.
+Tema livre ou interdisciplinar|Qualquer área, habilidade ou combinação|Escolha uma ação observável, tente sem ajuda e repita em outro contexto.|Defina como outra pessoa poderia verificar o resultado.`.split('\n').map(l=>l.split('|'))
+function atlasAreas(){
+ const s=atlasState()
+ show('<small>TRILHAS ABERTAS</small><h2>O que quer aprender?</h2><p>Escolha uma área ou escreva qualquer assunto. A trilha propõe prática e evidência. Você escolhe as fontes e avalia a resposta.</p>'+field('topicText','Assunto ou habilidade',s.goal||'')+field('topicLanguage','Idioma de estudo',s.lang||'pt-BR')+btn('Começar com meu tema','atlasBegin(-1)','')+' '+a('Diagnóstico','study')+'<br><br><div id="domainCards" class="grid"></div>'+a('Hoje','hoje'))
+ const list=()=>{
+  const norm=x=>clean(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+  const q=norm(v('topicText'))
+  el('domainCards').innerHTML=atlasFields.map(([title,examples,task],i)=>i===atlasFields.length-1||norm(title+' '+examples).includes(q)?panel(title,'<p>'+examples+'</p><p>'+task+'</p>'+btn('Escolher • '+title,'atlasBegin('+i+')')):'').join('')
+ }
+ el('topicText').oninput=list;list()
+}
+function atlasBegin(index){
+ const s=atlasState(),text=v('topicText')
+ if(index<0&&!text)return note('Digite um tema ou escolha uma área.')
+ const i=index<0?atlasFields.findIndex(row=>clean(row[0]+' '+row[1]).includes(clean(text))):index
+ const area=atlasFields[i]||atlasFields.at(-1),topic=text||area[0]
+ if(s.draft?.inquiry&&s.goal!==topic&&!confirm('Substituir o rascunho da pergunta anterior? O acervo será preservado.'))return
+ s.goal=topic;s.topic=2;s.lang=v('topicLanguage')||'pt-BR';s.field=atlasFields.indexOf(area);s.draft??={}
+ for(const k of ['reference','hypothesis','proofText','resultText'])delete s.draft[k]
+ s.draft.inquiry='Como posso demonstrar o que aprendi sobre '+topic+' em uma situação nova?'
+ save();location.hash='livre'
+}
+function atlasTrim(){
+ const player=el('player').querySelector('audio')
+ if(!player||!blob)return note('Grave ou importe um arquivo primeiro.')
+ if(!el('consent').checked)return note('Confirme que tem autorização para editar.')
+ if(blob.size>20000000)return note('Use uma amostra de até 20 MB.')
+ const from=atlasMoney('audioFrom'),to=atlasMoney('audioTo')
+ if(!Number.isFinite(from)||!Number.isFinite(to)||from<0||to<=from||to-from>120)return note('Defina início e fim em segundos para até 120 s.')
+ const original=blob
+ async function crop(){
+  let ctx
+  try{
+   ctx=new AudioContext({sampleRate:16000})
+   const track=await ctx.decodeAudioData(await original.arrayBuffer())
+   if(track.duration+0.001<to||track.sampleRate!==16000)throw Error()
+   const start=Math.round(from*16000),end=Math.min(track.length,Math.round(to*16000)),n=end-start
+   if(n<1600)throw Error()
+   const raw=new ArrayBuffer(44+n*2),d=new DataView(raw)
+   const chars=(k,str)=>[...str].forEach((x,i)=>d.setUint8(k+i,x.charCodeAt(0)))
+   chars(0,'RIFF');d.setUint32(4,36+n*2,true);chars(8,'WAVEfmt ');d.setUint32(16,16,true)
+   d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,16000,true);d.setUint32(28,32000,true);d.setUint16(32,2,true);d.setUint16(34,16,true);chars(36,'data');d.setUint32(40,n*2,true)
+   const channels=Array.from({length:track.numberOfChannels},(_,i)=>track.getChannelData(i))
+   for(let i=0;i<n;i++){let sum=0;for(const ch of channels)sum+=ch[i+start];d.setInt16(44+i*2,Math.max(-32768,Math.min(32767,Math.round(sum/channels.length*32767))),true)}
+   labWav(raw)
+   if(player.isConnected&&blob===original){playBlob(new Blob([raw],{type:'audio/wav'}));note('Trecho WAV pronto. Ouça e baixe antes de sair.')}
+  }catch{note('Verifique o formato e os tempos. O corte precisa de pelo menos 0,1 s.')}
+  finally{if(ctx)await ctx.close()}
+ }
+ return crop()
+}
+
 const atlasCSS=document.createElement('style')
 atlasCSS.textContent=`
 :root{--bg:#0b1720;--panel:#122732;--soft:#203a46;--ink:#f1f8f6;--dim:#b6ced1;--accent:#70e4c8;--actionInk:#08231d;--focus:#a7bcff;--gold:#ffd27e;--line:#48636e;--danger:#ff9daa}
@@ -44,20 +112,27 @@ function atlasArt(bridge,beacon,look='atlas'){
 }
 const atlasInitial=initial
 initial=()=>({...atlasInitial(),atlas:{}})
-const atlasState=()=>state.atlas??={}
+function atlasState(){
+ if(!state.atlas||typeof state.atlas!=='object'||Array.isArray(state.atlas))state.atlas={}
+ const s=state.atlas
+ if(![0,1,2].includes(s.topic))s.topic=0
+ if(![0,1,2,3,4,5].includes(s.step))s.step=0
+ if(!Number.isInteger(s.field))s.field=atlasFields.length-1
+ return s
+}
 const atlasTopics=['Mercado • Finanças','Observatório • Lua','Minha pergunta']
 function atlasChoose(i){atlasState().topic=i;save();atlasToday()}
 function atlasToday(){
  const s=atlasState(),t=s.topic||0
  const title=['Por que vender mais pode deixar menos dinheiro no caixa?','Por que a Lua muda de forma?','O que você quer conseguir fazer?'][t]
  const visit=s.reviewed?'Farol aceso • revisão independente registrada.':s.bridge?'Ponte construída. Retome o desafio após sete dias.':'Uma venda pode gerar lucro antes de o cliente pagar.'
- show('<div class="atlasHead"><select aria-label="Escolher objetivo" id="atlasTrack">'+atlasTopics.map((x,i)=>'<option '+(t===i?'selected':'')+'>'+x+'</option>').join('')+'</select>'+a(e(state.avatar),'settings')+'</div><div class="atlasToday">'+atlasArt(s.bridge,s.reviewed,s.look==='workshop'?'workshop':s.look==='book'?'book':'atlas')+'<div class="lead"><small>4 MIN · SEM ÁUDIO</small><h2>'+title+'</h2><p>'+[visit,'Teste a luz do Sol com uma bola e uma lanterna.','Escolha uma fonte, faça uma tentativa e registre o resultado.'][t]+'</p>'+a('Continuar missão →',['missao','lua','livre'][t],'primary')+'<div class="row">'+a('Só tenho 1 minuto','minuto')+btn('Trocar assunto','el(&quot;atlasTrack&quot;).focus()')+'</div></div></div><br><div class="row">'+a('Revisar • '+pick(state.cards).length,'deck')+a('Plano de estudo','study')+a('Treino','treino')+a('Desenvolvimento','desenvolvimento')+'</div><br>'+
+ show('<div class="atlasHead"><select aria-label="Escolher objetivo" id="atlasTrack">'+atlasTopics.map((x,i)=>'<option '+(t===i?'selected':'')+'>'+x+'</option>').join('')+'</select>'+a(e(state.avatar),'settings')+'</div><div class="atlasToday">'+atlasArt(s.bridge,s.reviewed,s.look==='workshop'?'workshop':s.look==='book'?'book':'atlas')+'<div class="lead"><small>4 MIN · SEM ÁUDIO</small><h2>'+title+'</h2><p>'+[visit,'Teste a luz do Sol com uma bola e uma lanterna.','Escolha uma fonte, faça uma tentativa e registre o resultado.'][t]+'</p>'+a('Continuar missão →',['missao','lua','livre'][t],'primary')+'<div class="row">'+a('Só tenho 1 minuto','minuto')+a('Trocar assunto','areas')+'</div></div></div><br><div class="row">'+a('Revisar • '+pick(state.cards).length,'deck')+a('Todas as áreas','areas')+' '+a('Plano de estudo','study')+a('Treino','treino')+a('Desenvolvimento','desenvolvimento')+'</div><br>'+
  '<details '+(!s.goal?'open':'')+'><summary>O que você quer conseguir fazer?</summary>'+field('atlasGoal','Objetivo livre',s.goal||'')+field('atlasLang','Idioma de estudo',s.lang||'pt-BR')+sel('atlasTime','Minutos disponíveis',[1,4,15,30],s.time??1)+sel('atlasUI','Idioma de navegação',['Português','English','Español'],['pt','en','es'].indexOf(state.lang))+btn('Salvar objetivo','atlasGoalSave()','')+' '+a('Ainda não sei por onde começar','minuto')+'</details>'+a('Conhecer o Vozilha','home'))
  el('atlasTrack').onchange=ev=>atlasChoose(ev.target.selectedIndex)
 }
 function atlasGoalSave(){
  const s=atlasState();s.goal=v('atlasGoal');s.lang=v('atlasLang');s.time=el('atlasTime').selectedIndex;state.lang=['pt','en','es'][el('atlasUI').selectedIndex]
- if(s.goal)s.topic=2
+ if(s.goal){s.topic=2;s.field=atlasFields.length-1}
  save();atlasRoute();note('Objetivo salvo neste navegador.')
 }
 const atlasMarket=[
@@ -67,11 +142,11 @@ const atlasMarket=[
  ['Farol','Invente uma venda a prazo com pagamento parcial. Calcule os resultados antes de conferir.','O recebimento de hoje precisa ser menor que a venda.'],
  ['Revisita','Uma loja vende R$ 240, recebe R$ 80 e paga R$ 140 de custo. O que mudou no lucro e no caixa?','',100,-60]
 ]
-function atlasDraft(){
- const s=atlasState();s.draft??={}
+function atlasDraft(namespace='draft'){
+ const s=atlasState();s[namespace]??={}
  for(const input of el('view').querySelectorAll('[data-draft]')){
-  input.value=s.draft[input.id]||''
-  input.oninput=()=>{s.draft[input.id]=input.value;save()}
+  input.value=s[namespace][input.id]||''
+  input.oninput=()=>{s[namespace][input.id]=input.value;save()}
  }
 }
 function atlasInput(id,title){return '<label>'+title+'<input data-draft id="'+id+'" dir="auto" autocomplete="off"></label>'}
@@ -126,10 +201,11 @@ function atlasCheck(i){
 }
 function atlasFree(moon=false){
  const s=atlasState()
- show('<h2>'+(moon?'Por que vemos fases da Lua?':'Sua investigação')+'</h2>'+panel(moon?'Experimento de luz':'O que quer demonstrar?',(moon?'<p>Uma lanterna representa o Sol. Mantenha-a fixa e mova uma bola ao redor de você, fora da sombra do seu corpo. Preveja o que verá quando a bola estiver de lado. Compare duas posições.</p><a href="https://science.nasa.gov/moon/moon-phases/" target="_blank" rel="noopener">NASA • Moon phases ↗</a>':'')+
+ const track=atlasFields[s.field]||atlasFields.at(-1)
+ show((moon?'':panel(e(s.goal||track[0]),'<p>1 · Leia uma fonte e faça uma previsão.</p><p>2 · '+e(track[2])+'</p><p>3 · '+e(track[3])+'</p>'+a('Outra área','areas')))+'<h2>'+(moon?'Por que vemos fases da Lua?':'Sua investigação')+'</h2>'+panel(moon?'Experimento de luz':'O que quer demonstrar?',(moon?'<p>Uma lanterna representa o Sol. Mantenha-a fixa e mova uma bola ao redor de você, fora da sombra do seu corpo. Preveja o que verá quando a bola estiver de lado. Compare duas posições.</p><a href="https://science.nasa.gov/moon/moon-phases/" target="_blank" rel="noopener">NASA • Moon phases ↗</a>':'')+
  atlasInput('inquiry','Pergunta')+atlasInput('reference','Fonte e autoria')+atlasInput('hypothesis','Minha previsão')+atlasInput('proofText','Evidência que posso apresentar')+atlasInput('resultText','O que aconteceu?')+
  '<details><summary>Conferir critério e explicação</summary><p>'+(moon?'Metade da esfera recebe luz. A fração iluminada que vemos muda com a posição relativa do Sol, da Terra e da Lua. De lado vemos aproximadamente metade do disco iluminado. A sombra da Terra explica eclipses lunares.':'Sua evidência permite testar a hipótese? Explique com suas palavras, aponte uma limitação e proponha outro caso.')+'</p></details><p>Autoavaliação. O sistema não verifica a validade da fonte.</p>'+btn('Salvar projeto e agendar revisão','atlasSaveProject()',''))+a('Salvar e sair','hoje'))
- atlasDraft()
+ atlasDraft(moon?'lunarDraft':'draft')
  if(!el('inquiry').value)el('inquiry').value=moon?'Como varia a parte iluminada visível da Lua?':s.goal||''
  if(moon&&!el('reference').value)el('reference').value='NASA • Moon phases'
 }
@@ -138,7 +214,7 @@ function atlasSaveProject(){
  if(vals.some(x=>!x))return note('Complete a hipótese, a fonte e a evidência.')
  state.projects.push({date:today(),vals})
  state.cards.push({q:vals[0],a:vals[4],topic:'Projeto',lang:atlasState().lang||'pt-BR',due:Date.now()+7*day,open:true})
- for(const id of ids)delete atlasState().draft[id]
+ for(const id of ids)delete atlasState()[route==='lua'?'lunarDraft':'draft'][id]
  save();location.hash='acervo'
 }
 function atlasMinute(){
@@ -218,7 +294,7 @@ function atlasDiscard(){
 function atlasCapture(){
  audio()
  el('view').insertAdjacentHTML('afterbegin','<div id="voiceBand" hidden><span id="voiceInfo"></span><button id="voicePause">Pausar</button> '+btn('Parar','stop()')+' '+btn('Descartar','atlasDiscard()')+'</div><div class="row">'+a('Clip e arquivos','clip')+' '+a('Escrever pergunta','livre')+' '+a('Histórico','diary')+'</div><br>')
- el('player').insertAdjacentHTML('afterend','<br>'+btn('Descartar','atlasDiscard()')+' '+btn('Ouvir mais devagar','atlasSpeed()'))
+ el('player').insertAdjacentHTML('afterend','<details><summary>Recortar áudio localmente</summary><p>O corte substitui a prévia. Baixe antes o original se quiser mantê-lo.</p>'+field('audioFrom','Início em segundos',0)+field('audioTo','Fim em segundos')+btn('Aplicar corte','atlasTrim()')+'</details><br>'+btn('Descartar','atlasDiscard()')+' '+btn('Ouvir mais devagar','atlasSpeed()'))
  el('q').parentElement.insertAdjacentHTML('afterend','<p>Revise a transcrição. Selecione uma parte para ocultar ou usar em uma pergunta.</p>'+btn('Ocultar seleção','atlasSelect(true)')+' '+btn('Criar pergunta','atlasSelect(false)'))
 }
 function atlasSpeed(){
@@ -236,12 +312,32 @@ const atlasLabels={pt:['Hoje','Mundo','Capturar','Acervo','Perfil'],en:['Today',
 const atlasIcons=['M3 11L12 3 21 11V21H15V14H9V21H3Z','M3 6L9 3 15 6 21 3V18L15 21 9 18 3 21ZM9 3V18M15 6V21','M8 7A4 4 0 0 1 16 7V11A4 4 0 0 1 8 11ZM5 11A7 7 0 0 0 19 11M12 18V22','M3 4H9L12 6 15 4H21V20H15L12 22 9 20H3ZM12 6V22','M8 7A4 4 0 1 0 16 7A4 4 0 1 0 8 7M4 21A8 7 0 0 1 20 21Z']
 function atlasWorld(){
  map()
- el('view').insertAdjacentHTML('afterbegin','<div class="row">'+a('Mercado','missao','')+a('Lua','lua')+a('Minha pergunta','livre')+a('Treino','treino')+'</div><br>')
+ el('view').insertAdjacentHTML('afterbegin','<div class="row">'+a('Todas as áreas','areas')+' '+a('Mercado','missao','')+a('Lua','lua')+a('Minha pergunta','livre')+a('Treino','treino')+'</div><br>')
  el('view').insertAdjacentHTML('beforeend','<details><summary>Ilhas em lista</summary>'+islands.map((x,i)=>'<p>'+btn(e(x[0]),'quest('+i+')')+'</p>').join('')+'</details>')
 }
+// Keep the original illustrated marketing page independent of the app shell.
+const landingHome=home
+home=function(){
+ landingHome()
+ const playLink=el('pitch').querySelector?.('a[href="#play"]')
+ const createLink=el('pitch').querySelector?.('a[href="#study"]')
+ if(playLink)playLink.href='#hoje'
+ if(createLink)createLink.href='#areas'
+}
 function atlasRoute(){
- const h=location.hash.slice(1)||'hoje'
- const pages={hoje:atlasToday,mundo:atlasWorld,missao:atlasMission,lua:()=>atlasFree(true),livre:()=>atlasFree(false),minuto:atlasMinute,acervo:atlasShelf,perfil:atlasProfile,audio:atlasCapture}
+ const h=location.hash.slice(1)||'home'
+ const landing=h==='home'
+ atlasCSS.media=labStyle.media=landing?'not all':'all'
+ if(landing){
+  document.body.classList.remove('task','focusMode')
+  labOriginal()
+  const play=el('nav').querySelector('a[href="#map"]')
+  if(play)play.href='#hoje'
+  const learn=el('nav').querySelector('a[href="#study"]')
+  if(learn)learn.href='#areas'
+  return
+ }
+ const pages={areas:atlasAreas,hoje:atlasToday,mundo:atlasWorld,missao:atlasMission,lua:()=>atlasFree(true),livre:()=>atlasFree(false),minuto:atlasMinute,acervo:atlasShelf,perfil:atlasProfile,audio:atlasCapture}
  document.body.classList.toggle('focusMode',!!atlasState().focus)
  document.body.classList.toggle('task',h==='missao')
  if(Object.hasOwn(pages,h)){
@@ -249,11 +345,11 @@ function atlasRoute(){
   el('hero').hidden=true;route=h;pages[h]()
  }else if(Object.hasOwn(Object.prototype,h))location.hash='hoje'
  else labRoute()
- const group=[['hoje','home','minuto','study'],['mundo','map','play','missao','lua','livre','treino'],['audio','clip'],['acervo','deck','tutor','diary'],['perfil','settings','desenvolvimento','transferir','piloto','plans']]
+ const group=[['hoje','home','minuto','study','areas'],['mundo','map','play','missao','lua','livre','treino'],['audio','clip'],['acervo','deck','tutor','diary'],['perfil','settings','desenvolvimento','transferir','piloto','plans']]
  const labels=atlasLabels[state.lang]||atlasLabels.pt
  el('nav').innerHTML=group.map((list,i)=>'<a '+(list.includes(h)?'class="current" aria-current="page" ':'')+'href="#'+list[0]+'"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="'+atlasIcons[i]+'"/></svg>'+labels[i]+'</a>').join('')
- if(h==='desenvolvimento')el('view').insertAdjacentHTML('afterbegin','<details><summary>Atualização • Atlas de aprendizagem</summary><p>Mercado, Porto, Ponte, Farol e observação da Lua. Use o Perfil para comparar as três direções visuais. Em desenvolvimento • pareamento físico, edição de áudio, sincronização online, traduções completas e testes com leitores de tela.</p>'+a('Começar','hoje')+'</details>')
+ if(h==='desenvolvimento')el('view').insertAdjacentHTML('afterbegin','<details><summary>Atualização • Atlas de aprendizagem</summary><p>Mercado, Porto, Ponte, Farol e observação da Lua. Use o Perfil para comparar as três direções visuais. Em desenvolvimento • pareamento físico, sincronização online, traduções completas e testes com leitores de tela.</p>'+a('Começar','hoje')+'</details>')
 }
-document.querySelector('.brand').href='#hoje'
+document.querySelector('.brand').href='#home'
 onhashchange=atlasRoute
 atlasRoute()
