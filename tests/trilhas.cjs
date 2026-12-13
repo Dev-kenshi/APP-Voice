@@ -165,3 +165,48 @@ for(let i=0;i<data.length;i++){
  assert.match(nodes.roundFeedback.innerHTML,/Autoavaliação/)
 }
 console.log('OK • 57 respostas por toque, 19 projetos sem teclado, rodadas, manual, agenda, nota e evento.')
+async function testNilo(){
+ for(let i=0;i<19;i++)for(let j=0;j<3;j++){
+  const draft=niloProof(i,j)
+  assert.ok(draft.every(Boolean))
+  assert.ok(draft[0].includes(data[i].lessons[j][0]))
+ }
+ visit('autonomia')
+ assert.match(view(),/Usei uma pista/)
+ nodes.niloCourse.onchange({target:{selectedIndex:1}})
+ assert.match(nodes.proofSkill.value,/Matemática/)
+ visit('lembretes')
+ assert.match(view(),/Baixar lembrete/)
+ visit('nilo')
+ await niloSend(0)
+ assert.match(nodes.niloMessages.innerHTML,/material da aula/)
+ const original=global.fetch
+ global.history={replaceState(){}}
+ global.sessionStorage={getItem:()=>JSON.stringify({verifier:'test',at:Date.now()}),removeItem(){}}
+ location.search='?code=mock'
+ global.fetch=async(url,opts)=>{
+  assert.equal(url,'https://openrouter.ai/api/v1/auth/keys')
+  assert.equal(JSON.parse(opts.body).code_challenge_method,'S256')
+  return {ok:true,json:async()=>({key:'test-only'})}
+ }
+ await niloReturn()
+ assert.equal(run('niloKey'),'test-only')
+ global.fetch=async(url,opts)=>{
+  const req=JSON.parse(opts.body)
+  assert.equal(req.model,'openrouter/free')
+  assert.equal(opts.headers.Authorization,'Bearer test-only')
+  assert.equal(req.messages.length,2)
+  return {ok:true,json:async()=>({model:'Teste',choices:[{message:{content:'<b>Explicação</b>'}}]})}
+ }
+ await niloSend(1)
+ assert.match(nodes.niloMessages.innerHTML,/&lt;b&gt;Explicação/)
+ global.fetch=async()=>({ok:false,status:429})
+ await niloSend(3)
+ assert.match(nodes.niloMessages.innerHTML,/cota atingida/)
+ niloOff()
+ assert.equal(run('niloKey'),'')
+ assert.ok(!JSON.stringify(cache).includes('test-only'))
+ global.fetch=original
+ console.log('OK • Nilo, OAuth simulado, modo gratuito, cota, lembretes e 57 sugestões.')
+}
+testNilo().catch(e=>{console.error(e);process.exitCode=1})

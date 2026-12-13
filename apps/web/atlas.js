@@ -221,9 +221,12 @@ function studioPairs(pack){
  })
 }
 function studioSources(){
+ const course=typeof schoolData==='function'?schoolTopics[schoolData().current]:null
+ const lesson=course?.lessons[touchPlan(schoolData().current).lesson]
+
  const s=studioState()
- show('<small>INVESTIGAÇÃO</small><h2>Minhas fontes</h2>'+studioLinks()+panel('Nova referência','<p>Use material autorizado. Salvar mantém o trecho no navegador e nas cópias que você exportar.</p>'+field('srcTitle','Título, autor, data ou link')+area('srcBody','Trecho ou transcrição revisada')+btn('Guardar fonte','studioStore()',''))+
- panel('Comparar evidências',field('srcQuery','O que você quer investigar?')+btn('Buscar trechos','studioSearch()','')+'<div id="srcResult" role="status"></div>')+
+ show('<small>INVESTIGAÇÃO</small><h2>Minhas fontes</h2>'+studioLinks()+panel('Nova referência','<p>Use material autorizado. Salvar mantém o trecho no navegador e nas cópias que você exportar.</p>'+field('srcTitle','Título, autor, data ou link',lesson?'Vozilha • '+course.title+' • '+lesson[0]:'')+area('srcBody','Trecho ou transcrição revisada',lesson?.[1]||'')+btn('Usar meu próprio material',"el('srcTitle').value=el('srcBody').value='';el('srcTitle').focus()")+btn('Guardar fonte','studioStore()',''))+
+ panel('Comparar evidências',field('srcQuery','O que você quer investigar?',lesson?.[0]||'')+btn('Buscar trechos','studioSearch()','')+'<div id="srcResult" role="status"></div>')+
  panel('Biblioteca • '+s.sources.length,s.sources.map((x,i)=>'<details><summary>'+e(x.title)+'</summary><p dir="auto">'+e(x.text)+'</p>'+btn('Ler em voz alta','studioListen('+i+')')+' '+btn('Criar lacunas','studioGaps('+i+')')+' '+btn('Excluir','studioDelete('+i+')')+'</details>').join('')||'Comece com um trecho de um livro, uma nota de aula ou sua explicação.'))
 }
 function studioStore(){
@@ -253,8 +256,9 @@ function studioSearch(){
 function studioProof(){
  const s=studioState()
  show('<small>APLICAÇÃO SEM PISTAS</small><h2>Provar autonomia</h2>'+studioLinks()+
- panel('O que você consegue fazer sozinho?','<p>Escolha algo que possa repetir em sete dias com novos dados. Defina o critério antes de tentar. Esta é uma autoavaliação.</p>'+field('proofSkill','Habilidade',s.goal||'')+field('proofCriteria','Como saber que funcionou?')+area('proofToday','Descreva o que fez e o resultado')+btn('Marcar nova tentativa em 7 dias','studioSchedule()',''))+
- panel('Revisitas',s.proofs.map((p,i)=>'<details><summary>'+e(p.skill)+' • '+(p.result?e(p.result):p.due>Date.now()?new Date(p.due).toLocaleDateString():'Hoje')+'</summary><p>'+e(p.criteria)+'</p>'+(p.result?'<p>Primeira • '+e(p.first)+'\nNova • '+e(p.second)+'</p>':p.due>Date.now()?'<p>Aguarde a data para testar sem reler sua primeira tentativa.</p>':area('again'+i,'Aplique agora em um caso diferente')+sel('help'+i,'Resultado',['Sem ajuda','Com ajuda','Ainda não consegui'])+btn('Registrar evidência','studioFinish('+i+')'))+'</details>').join('')||'Sem revisitas agendadas.'))
+ panel('O que você consegue fazer sozinho?','<p>Escolha algo que possa repetir em sete dias com novos dados. Defina o critério antes de tentar. Esta é uma autoavaliação.</p>'+(typeof niloProofUI==='function'?niloProofUI():field('proofSkill','Habilidade',s.goal||'')+field('proofCriteria','Como saber que funcionou?')+area('proofToday','Descreva o que fez e o resultado'))+btn('Marcar nova tentativa em 7 dias','studioSchedule()',''))+
+ panel('Revisitas',s.proofs.map((p,i)=>'<details><summary>'+e(p.skill)+' • '+(p.result?e(p.result):p.due>Date.now()?new Date(p.due).toLocaleDateString():'Hoje')+'</summary><p>'+e(p.criteria)+'</p>'+(p.result?'<p>Primeira • '+e(p.first)+'\nNova • '+e(p.second)+'</p>':p.due>Date.now()?'<p>Aguarde a data para testar sem reler sua primeira tentativa.</p>':area('again'+i,'Aplique agora em um caso diferente','Novo caso sobre '+p.skill+'. Resultado indicado abaixo.')+sel('help'+i,'Resultado',['Escolha o resultado','Sem ajuda','Com ajuda','Ainda não consegui'])+btn('Registrar evidência','studioFinish('+i+')'))+'</details>').join('')||'Sem revisitas agendadas.'))
+ if(typeof niloBindProof==='function')niloBindProof()
 }
 function studioSchedule(){
  const [skill,criteria,first]=['proofSkill','proofCriteria','proofToday'].map(v)
@@ -263,7 +267,7 @@ function studioSchedule(){
 }
 function studioFinish(i){
  const p=studioState().proofs[i]
- if(p.result||p.due>Date.now()||!v('again'+i))return note('Registre a nova tentativa.')
+ if(p.result||p.due>Date.now()||!el('help'+i).selectedIndex||!v('again'+i))return note('Registre a nova tentativa.')
  p.second=v('again'+i);p.result=v('help'+i);log('Transferência',p.result==='Sem ajuda',p.skill);studioProof()
 }
 

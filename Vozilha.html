@@ -1630,7 +1630,7 @@ function schoolFinish(i){
 // Route resolution validates the lesson and course before reading any saved state.
 function schoolRoute(){atlasRoute()}
 function schoolPages(h){
- const routes={texto:schoolText,agenda:touchAgenda,manual:touchManual}
+ const routes={nilo:niloScreen,lembretes:niloSettings,texto:schoolText,agenda:touchAgenda,manual:touchManual}
  const match=/^(trilha|aula|projeto)-(\d{1,2})(?:-([012]))?$/.exec(h)
  if(match){
   const [,type,idx,unit]=match,i=Number(idx)
@@ -1764,6 +1764,9 @@ function schoolRound(pack,pos=0,wrong=[],reviewing=false){
  }
 }
 function schoolExtras(h){
+ if(h==='hoje')el('view').querySelector?.('.feature')?.insertAdjacentHTML?.('afterend',niloSummary())
+ if(['perfil','tutor','acervo','agenda','autonomia','deck'].includes(h))el('view').insertAdjacentHTML('afterbegin','<div class="school"><div class="quickRow">'+a('Assistente Nilo','nilo','')+a('Meta e lembretes','lembretes')+'</div></div>')
+
  if(h==='diary'&&touchHistory())el('view').insertAdjacentHTML('afterbegin',panel('Minha agenda recente',touchHistory()))
  if(['hoje','perfil','acervo','diary','study','areas'].includes(h))el('view').insertAdjacentHTML('afterbegin',touchLinks())
  if(h==='study')el('view').insertAdjacentHTML('afterbegin',panel('Plano sem digitar','<p>Escolha a aula, o tempo de estudo e a data da revisão.</p>'+a('Planejar por opções','agenda','')))
@@ -2044,6 +2047,8 @@ function touchAgenda(){
  touchRefresh(i)
 }
 const manualItems=[
+ ['Como conversar com o Nilo','Escolha uma aula e toque em um pedido pronto. Para conversar com IA, selecione Conectar OpenRouter e autorize o acesso. Não envie dados pessoais. Revise as respostas. O auxílio local funciona sem conta.','nilo','Conversar'],
+ ['Como ativar lembretes','Em Meu ritmo, escolha a meta e o horário local. Os avisos exigem permissão e o app aberto. Para receber com ele fechado, importe o evento diário no calendário.','lembretes','Definir meu ritmo'],
  ['Como começar em cinco minutos','Abra Hoje e escolha uma trilha. Leia a ideia por um minuto. Use dois para resolver as questões, um para comparar a explicação e um para marcar a revisão. Se estiver em dúvida, comece por Aprender a aprender.','hoje','Escolher aula'],
  ['Como estudar sem digitar','Toque em uma resposta. Se errar, leia o motivo e tente novamente. Na segunda questão, pense antes de abrir as alternativas. A opção de digitar continua disponível. Em uma rodada livre, responda mentalmente, revele a solução e marque se lembrou.','areas','Ver trilhas'],
  ['Como aprender por conta própria','Escolha uma pergunta que consiga testar. Faça uma previsão, consulte uma fonte confiável e tente um exemplo diferente. No desafio final, resolva no papel ou em voz alta. Compare com a solução e marque só os critérios que demonstrou.','trilha-13','Aprender a aprender'],
@@ -2089,6 +2094,162 @@ function touchFill(id,button){
  input.value=button.textContent
  input.dispatchEvent(new Event('input',{bubbles:true}))
  for(const b of button.parentElement.children){b.classList.toggle('soft',b!==button);b.setAttribute('aria-pressed',String(b===button))}
+}
+
+// Nilo • one-tap guidance. Only the temporary PKCE challenge survives the redirect.
+const niloResults=['Ainda não tentei. Vou resolver o caso sem consultar a aula.','Resolvi sem ajuda e conferi o resultado.','Usei uma pista e quero repetir sem ajuda.','Ainda não consegui. Vou rever o exemplo e tentar de novo.']
+function niloProof(i,j){
+ const c=schoolTopics[i],t=c.lessons[j],r=schoolRecord(i)
+ return [c.title+' • '+t[0],'Resolver “'+t[7]+'” sem ajuda e explicar o motivo em outro exemplo.',r.done[j]?'Última tentativa da aula • '+r.scores[j]+' de 2 questões sem ajuda. Próximo passo • testar outro exemplo.':niloResults[0]]
+}
+function niloProofUI(){
+ const i=schoolData().current,c=schoolTopics[i],j=touchPlan(i).lesson
+ const [skill,criteria,first]=niloProof(i,j)
+ return '<div class="school">'+sel('niloCourse','Trilha',schoolTopics.map(x=>x.title),i)+sel('niloLesson','Aula',c.lessons.map(t=>t[0]),j)+field('proofSkill','Habilidade',skill)+field('proofCriteria','Como saber que funcionou?',criteria)+'<strong>Como foi a tentativa?</strong>'+['Ainda vou tentar','Consegui sozinho','Usei uma pista','Preciso revisar'].map((x,k)=>touchTick(x,'niloResult'+k,first===niloResults[k],"el(&quot;proofToday&quot;).value=niloResults["+k+"]",'radio','niloResult')).join('')+area('proofToday','Registro sugerido · ajuste se quiser',first)+'</div>'
+}
+function niloBindProof(){
+ const setLesson=(i,j)=>{
+  const values=niloProof(i,j)
+  ;['proofSkill','proofCriteria','proofToday'].forEach((id,k)=>el(id).value=values[k])
+  niloResults.forEach((x,k)=>el('niloResult'+k).checked=x===values[2])
+ }
+ el('niloCourse').onchange=ev=>{
+  const i=ev.target.selectedIndex
+  el('niloLesson').innerHTML=schoolTopics[i].lessons.map(t=>'<option>'+e(t[0])+'</option>').join('')
+  el('niloLesson').selectedIndex=0;setLesson(i,0)
+ }
+ el('niloLesson').onchange=ev=>setLesson(el('niloCourse').selectedIndex,ev.target.selectedIndex)
+}
+function niloStats(){
+ const days=new Set(state.logs.filter(x=>!['Autoavaliação','Transferência'].includes(x.kind)).map(x=>x.date))
+ const n=state.logs.filter(x=>x.date===today()&&!['Autoavaliação','Transferência'].includes(x.kind)).length
+ let streak=0,offset=days.has(today())?0:1
+ while(days.has(touchDate(-offset-streak)))streak++
+ const due=pick(state.cards).length,proof=studioState().proofs.filter(x=>!x.result&&x.due<=Date.now()).length
+ const goal=studioState().target
+ const message=proof?'Você tem um desafio de autonomia para repetir.':due?'Há '+due+' cartões para rever.':n>=goal?'Meta de hoje cumprida. Amanhã, tente outro exemplo.':n?'Faltam '+(goal-n)+' tentativas para a meta de hoje.':'Vamos começar com uma questão de um minuto?'
+ return {n,goal,streak,due,proof,message,path:proof?'autonomia':due?'deck':n>=goal?'agenda':'minuto'}
+}
+function niloSummary(){
+ const x=niloStats()
+ return '<section class="panel"><div class="flag">Nilo · '+x.streak+' dia'+(x.streak===1?'':'s')+' em sequência</div><p>'+e(x.message)+'</p><progress aria-label="Meta de tentativas" value="'+Math.min(x.n,x.goal)+'" max="'+x.goal+'"></progress><b>'+x.n+' de '+x.goal+' tentativas hoje</b><div class="quickRow">'+a('Próximo passo',x.path,'')+a('Perguntar ao Nilo','nilo')+a('Lembretes','lembretes')+'</div></section>'
+}
+let niloKey='',niloBusy=false,niloAbort,niloThread=[],niloNotice=''
+let niloContext=''
+function niloScreen(){
+ const context=schoolData().current+'-'+touchPlan(schoolData().current).lesson
+ if(context!==niloContext){niloAbort?.abort();niloThread=[];niloBusy=false;niloContext=context}
+
+ const i=schoolData().current,c=schoolTopics[i],j=touchPlan(i).lesson
+ schoolShow('<div class="learn"><div class="agendaHead"><a href="#hoje">← Hoje</a><a href="#lembretes">Lembretes</a></div><div class="flag">Assistente de estudo</div><h2>Converse com Nilo</h2><section>'+sel('niloSubject','Trilha',schoolTopics.map(x=>x.title),i)+sel('niloUnit','Aula',c.lessons.map(t=>t[0]),j)+'<div id="niloMessages" aria-live="polite" style="white-space:pre-wrap"></div><div class="quickRow">'+['Explicar de outro jeito','Dar uma pista','Simular uma conversa','Criar um desafio'].map((x,k)=>btn(x,'niloSend('+k+')')).join('')+'</div>'+area('niloAsk','Pergunta ou resposta opcional')+'<div class="quickRow">'+btn('Enviar pergunta','niloSend(4)','')+btn('Limpar conversa','niloClear()')+'</div>'+a('Treinar a aula','aula-'+i+'-'+j)+'</section><section><h3>'+ (niloKey?'IA em nuvem conectada':'Ajuda local ativa')+'</h3><p>'+e(niloNotice)+'</p><p>O modo local usa as aulas e exemplos do Vozilha. Para conversar com IA, autorize o OpenRouter. Só usamos a rota gratuita, sujeita a limites. O modelo pode variar e errar.</p><p>Ao enviar na nuvem, o OpenRouter e o provedor recebem a aula, a pergunta e até quatro mensagens recentes. Não inclua dados pessoais. Áudio, agenda e notas privadas não são anexados. A conexão dura até sair ou recarregar a página.</p>'+ (niloKey?btn('Desconectar nesta página','niloOff()'):btn('Conectar OpenRouter ↗','niloConnect()',''))+'<p class="mini">Você pode revogar a autorização na conta do OpenRouter.</p></section></div>')
+ el('niloSubject').onchange=ev=>{schoolData().current=ev.target.selectedIndex;save();niloClear()}
+ el('niloUnit').onchange=ev=>{touchPlan(i).lesson=ev.target.selectedIndex;save();niloClear()}
+ niloPaint()
+}
+function niloPaint(){
+ const box=el('niloMessages')
+ if(!box)return
+ box.innerHTML=niloThread.map(m=>'<div class="example"><strong>'+e(m.label)+'</strong><p>'+e(m.content)+'</p></div>').join('')+(niloBusy?'<p>Preparando uma resposta…</p>':'')
+}
+function niloClear(){niloAbort?.abort();niloThread=[];niloBusy=false;niloScreen()}
+function niloOff(){niloKey='';niloNotice='Conexão encerrada nesta página.';niloClear()}
+function niloBase64(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')}
+async function niloConnect(){
+ if(location.protocol!=='https:')return note('Abra o Vozilha publicado em HTTPS para conectar a IA.')
+ try{
+  const verifier=niloBase64(crypto.getRandomValues(new Uint8Array(40)))
+  const challenge=niloBase64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)))
+  sessionStorage.setItem('nilo-pkce',JSON.stringify({verifier,at:Date.now()}))
+  location.assign('https://openrouter.ai/auth?'+new URLSearchParams({callback_url:location.origin+location.pathname,code_challenge:challenge,code_challenge_method:'S256',key_label:'Vozilha Nilo'}))
+ }catch{note('Não foi possível iniciar a autorização. Confira o armazenamento da aba.')}
+}
+async function niloReturn(){
+ const code=new URLSearchParams(location.search).get('code')
+ if(!code)return
+ history.replaceState(null,'',location.pathname+'#nilo')
+ try{
+  const flow=JSON.parse(sessionStorage.getItem('nilo-pkce'));sessionStorage.removeItem('nilo-pkce')
+  if(!flow?.verifier||Date.now()-flow.at>900000)throw Error()
+  niloNotice='Finalizando a conexão…';niloScreen()
+  const res=await fetch('https://openrouter.ai/api/v1/auth/keys',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,code_verifier:flow.verifier,code_challenge_method:'S256'}),signal:AbortSignal.timeout(20000)})
+  if(!res.ok)throw Error()
+  const data=await res.json()
+  if(!data.key||typeof data.key!=='string')throw Error()
+  niloKey=data.key;niloNotice='Pronto. Escolha uma das perguntas acima.';niloThread=[]
+ }catch{niloNotice='A autorização não foi concluída. Tente conectar de novo.'}
+ if(location.hash==='#nilo')atlasRoute()
+}
+function niloLocal(t,k){
+ return [t[1]+'\nExemplo • '+t[2]+'\n'+t[6],t[1]+'\nTente agora • '+t[7],'Nilo • Como você explicaria “'+t[0]+'” a um colega? Responda em voz alta. Depois, compare com a aula.','Sem consultar • '+t[7],'Posso mostrar a referência da aula. Para interpretar perguntas livres, conecte a IA.\n'+t[1]][k]
+}
+async function niloSend(k){
+ if(niloBusy)return
+ const i=schoolData().current,c=schoolTopics[i],t=c.lessons[touchPlan(i).lesson]
+ const prompt=['Explique de outra forma com um exemplo diferente.','Dê uma pista sem revelar a resposta.','Inicie uma simulação sobre a aula. Faça uma pergunta por vez e aguarde minha resposta.','Crie um exercício novo. Aguarde minha tentativa antes de corrigir.',v('niloAsk')][k]
+ if(!prompt)return note('Escolha um botão ou escreva uma pergunta.')
+ if(prompt.length>900)return note('Use uma pergunta de até 900 caracteres.')
+ if(k===4)el('niloAsk').value=''
+ const session=niloThread,controller=new AbortController()
+ niloAbort=controller
+ const history=session.filter(m=>m.cloud).slice(-4).map(({role,content})=>({role,content}))
+ session.push({role:'user',label:'Você',content:prompt,cloud:!!niloKey});niloBusy=true;niloPaint()
+ let content=niloLocal(t,k),label='Nilo · material da aula',cloud=false
+ if(niloKey){
+  const timer=setTimeout(()=>controller.abort(),28000)
+  try{
+   const req={model:'openrouter/free',max_tokens:650,messages:[{role:'system',content:'Você é Nilo, tutor socrático. Responda em português brasileiro em até 110 palavras, salvo prática de idioma. Não peça dados pessoais. Não invente resultados. Conduza uma etapa por vez, corrija tentativas com gentileza e proponha um passo prático. Aula: '+c.title+' / '+t[0]+'. '+t[1]+' Exercício: '+t[7]},...history,{role:'user',content:prompt}]}
+   const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',credentials:'omit',redirect:'error',headers:{Authorization:'Bearer '+niloKey,'Content-Type':'application/json'},body:JSON.stringify(req),signal:controller.signal})
+   if(!res.ok)throw Error()
+   const data=await res.json(),answer=data.choices?.[0]?.message?.content
+   if(typeof answer!=='string'||!answer.trim())throw Error()
+   content=answer.slice(0,5000);label='Nilo · '+(data.model||'IA');cloud=true
+  }catch{label='Nuvem indisponível ou cota atingida · ajuda local';session[session.length-1].cloud=false}finally{clearTimeout(timer)}
+ }
+ if(niloThread!==session)return
+ session.push({role:'assistant',label,content,cloud});if(session.length>12)session.splice(0,2)
+ niloBusy=false;niloPaint()
+ el('niloMessages')?.lastElementChild?.scrollIntoView?.({block:'nearest'})
+}
+function niloReminder(){
+ const s=schoolData()
+ if(!schoolObj(s.reminder))s.reminder={hour:19,enabled:false}
+ return s.reminder
+}
+function niloSettings(){
+ const r=niloReminder(),hours=Array.from({length:24},(_,n)=>String(n).padStart(2,'0')+'h')
+ schoolShow('<div class="learn"><div class="agendaHead"><a href="#hoje">← Hoje</a><a href="#nilo">Nilo</a></div><h2>Meu ritmo</h2>'+niloSummary()+'<section>'+sel('dailyGoal','Tentativas por dia',[3,5,10,20],[3,5,10,20].indexOf(studioState().target))+sel('dailyHour','Horário local',hours,r.hour)+'<p>Com o app aberto, receba um aviso diário se faltar treino ou revisão. O navegador pode suspender abas em segundo plano.</p>'+btn(r.enabled?'Desativar avisos':'Ativar notificações','niloToggle()','primary')+btn('Testar aviso','niloNotify(true)')+'<p id="niloStatus" role="status"></p></section><section><h3>Mesmo com o app fechado</h3><p>Importe o evento diário no calendário e confira o alerta. Se mudar de horário, exclua o evento anterior no calendário. Desativar aqui não apaga eventos importados.</p>'+btn('Baixar lembrete diário (.ics)','niloDaily()','primary')+'</section></div>')
+ el('dailyGoal').onchange=()=>{studioState().target=Number(v('dailyGoal'));save();niloSettings()}
+ el('dailyHour').onchange=ev=>{r.hour=ev.target.selectedIndex;save()}
+}
+function niloDaily(){
+ const h=niloReminder().hour,d=touchDate(new Date().getHours()>=h?1:0).replaceAll('-','')
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Vozilha//Nilo//PT','BEGIN:VEVENT','UID:nilo-diario@vozilha.local','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z/,'Z'),'DTSTART:'+d+'T'+String(h).padStart(2,'0')+'0000','DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:Praticar no Vozilha','URL:https://app-voice.vercel.app/#hoje','BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Hora da sua aula','END:VALARM','END:VEVENT','END:VCALENDAR','']
+ labDownload('Nilo-diario.ics',new Blob([lines.join('\r\n')],{type:'text/calendar'}))
+}
+async function niloToggle(){
+ const r=niloReminder()
+ if(r.enabled){r.enabled=false;save();return niloSettings()}
+ try{
+  if(!window.Notification||!navigator.serviceWorker||await Notification.requestPermission()!=='granted')throw Error()
+  r.enabled=true;save();niloSettings();await niloNotify(true)
+ }catch{note('Avisos indisponíveis. Use o lembrete do calendário ou confira as permissões.')}
+}
+async function niloNotify(test=false){
+ const r=niloReminder()
+ if(!r.enabled){if(test)note('Ative as notificações primeiro.');return}
+ if(!window.Notification||Notification.permission!=='granted'){r.enabled=false;save();if(test)note('Confira as permissões do navegador.');return}
+ const x=niloStats(),now=new Date()
+ if(!test&&(r.last===today()||now.getHours()!==r.hour||(!x.proof&&!x.due&&x.n>=x.goal)))return
+ try{
+  const reg=await navigator.serviceWorker.getRegistration()
+  if(!reg?.active||!r.enabled)throw Error()
+  await reg.showNotification('Vozilha • Nilo',{body:test?'Avisos ativados.':x.message,tag:'vozilha-diario',data:{route:x.path}})
+  if(!test){r.last=today();save()}
+ }catch{if(test)note('Aviso indisponível neste navegador. Experimente o calendário.')}
+}
+if(location.protocol==='https:'){
+ window.addEventListener('load',()=>{niloReturn();niloNotify()})
+ setInterval(()=>niloNotify(),60000)
 }
 
 </script><script>
@@ -2315,9 +2476,12 @@ function studioPairs(pack){
  })
 }
 function studioSources(){
+ const course=typeof schoolData==='function'?schoolTopics[schoolData().current]:null
+ const lesson=course?.lessons[touchPlan(schoolData().current).lesson]
+
  const s=studioState()
- show('<small>INVESTIGAÇÃO</small><h2>Minhas fontes</h2>'+studioLinks()+panel('Nova referência','<p>Use material autorizado. Salvar mantém o trecho no navegador e nas cópias que você exportar.</p>'+field('srcTitle','Título, autor, data ou link')+area('srcBody','Trecho ou transcrição revisada')+btn('Guardar fonte','studioStore()',''))+
- panel('Comparar evidências',field('srcQuery','O que você quer investigar?')+btn('Buscar trechos','studioSearch()','')+'<div id="srcResult" role="status"></div>')+
+ show('<small>INVESTIGAÇÃO</small><h2>Minhas fontes</h2>'+studioLinks()+panel('Nova referência','<p>Use material autorizado. Salvar mantém o trecho no navegador e nas cópias que você exportar.</p>'+field('srcTitle','Título, autor, data ou link',lesson?'Vozilha • '+course.title+' • '+lesson[0]:'')+area('srcBody','Trecho ou transcrição revisada',lesson?.[1]||'')+btn('Usar meu próprio material',"el('srcTitle').value=el('srcBody').value='';el('srcTitle').focus()")+btn('Guardar fonte','studioStore()',''))+
+ panel('Comparar evidências',field('srcQuery','O que você quer investigar?',lesson?.[0]||'')+btn('Buscar trechos','studioSearch()','')+'<div id="srcResult" role="status"></div>')+
  panel('Biblioteca • '+s.sources.length,s.sources.map((x,i)=>'<details><summary>'+e(x.title)+'</summary><p dir="auto">'+e(x.text)+'</p>'+btn('Ler em voz alta','studioListen('+i+')')+' '+btn('Criar lacunas','studioGaps('+i+')')+' '+btn('Excluir','studioDelete('+i+')')+'</details>').join('')||'Comece com um trecho de um livro, uma nota de aula ou sua explicação.'))
 }
 function studioStore(){
@@ -2347,8 +2511,9 @@ function studioSearch(){
 function studioProof(){
  const s=studioState()
  show('<small>APLICAÇÃO SEM PISTAS</small><h2>Provar autonomia</h2>'+studioLinks()+
- panel('O que você consegue fazer sozinho?','<p>Escolha algo que possa repetir em sete dias com novos dados. Defina o critério antes de tentar. Esta é uma autoavaliação.</p>'+field('proofSkill','Habilidade',s.goal||'')+field('proofCriteria','Como saber que funcionou?')+area('proofToday','Descreva o que fez e o resultado')+btn('Marcar nova tentativa em 7 dias','studioSchedule()',''))+
- panel('Revisitas',s.proofs.map((p,i)=>'<details><summary>'+e(p.skill)+' • '+(p.result?e(p.result):p.due>Date.now()?new Date(p.due).toLocaleDateString():'Hoje')+'</summary><p>'+e(p.criteria)+'</p>'+(p.result?'<p>Primeira • '+e(p.first)+'\nNova • '+e(p.second)+'</p>':p.due>Date.now()?'<p>Aguarde a data para testar sem reler sua primeira tentativa.</p>':area('again'+i,'Aplique agora em um caso diferente')+sel('help'+i,'Resultado',['Sem ajuda','Com ajuda','Ainda não consegui'])+btn('Registrar evidência','studioFinish('+i+')'))+'</details>').join('')||'Sem revisitas agendadas.'))
+ panel('O que você consegue fazer sozinho?','<p>Escolha algo que possa repetir em sete dias com novos dados. Defina o critério antes de tentar. Esta é uma autoavaliação.</p>'+(typeof niloProofUI==='function'?niloProofUI():field('proofSkill','Habilidade',s.goal||'')+field('proofCriteria','Como saber que funcionou?')+area('proofToday','Descreva o que fez e o resultado'))+btn('Marcar nova tentativa em 7 dias','studioSchedule()',''))+
+ panel('Revisitas',s.proofs.map((p,i)=>'<details><summary>'+e(p.skill)+' • '+(p.result?e(p.result):p.due>Date.now()?new Date(p.due).toLocaleDateString():'Hoje')+'</summary><p>'+e(p.criteria)+'</p>'+(p.result?'<p>Primeira • '+e(p.first)+'\nNova • '+e(p.second)+'</p>':p.due>Date.now()?'<p>Aguarde a data para testar sem reler sua primeira tentativa.</p>':area('again'+i,'Aplique agora em um caso diferente','Novo caso sobre '+p.skill+'. Resultado indicado abaixo.')+sel('help'+i,'Resultado',['Escolha o resultado','Sem ajuda','Com ajuda','Ainda não consegui'])+btn('Registrar evidência','studioFinish('+i+')'))+'</details>').join('')||'Sem revisitas agendadas.'))
+ if(typeof niloBindProof==='function')niloBindProof()
 }
 function studioSchedule(){
  const [skill,criteria,first]=['proofSkill','proofCriteria','proofToday'].map(v)
@@ -2357,7 +2522,7 @@ function studioSchedule(){
 }
 function studioFinish(i){
  const p=studioState().proofs[i]
- if(p.result||p.due>Date.now()||!v('again'+i))return note('Registre a nova tentativa.')
+ if(p.result||p.due>Date.now()||!el('help'+i).selectedIndex||!v('again'+i))return note('Registre a nova tentativa.')
  p.second=v('again'+i);p.result=v('help'+i);log('Transferência',p.result==='Sem ajuda',p.skill);studioProof()
 }
 
