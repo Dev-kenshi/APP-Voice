@@ -1073,7 +1073,7 @@ function schoolOutline(i){
  const s=schoolData(),r=schoolRecord(i),c=schoolTopics[i]
  s.current=i;save()
  schoolShow('<div class="topline"><a href="#areas">← Todas as trilhas</a><span class="flag">'+schoolCount(i)+' de 3 aulas</span></div><h2>'+e(c.title)+'</h2><p>'+e(c.summary)+'. Faça as aulas na ordem que preferir. Volte aos erros antes do desafio final.</p><progress max="3" value="'+schoolCount(i)+'" aria-label="Aulas concluídas"></progress>'+
- c.lessons.map((t,j)=>'<section class="skill"><span class="stamp" style="--stamp:'+schoolTones[i%6]+'">'+(r.done[j]?'✓':'0'+(j+1))+'</span><div class="middle"><strong>'+e(t[0])+'</strong><p>'+(r.done[j]?'Concluída · '+Number(r.scores[j]||0)+'/2 sem ajuda':'Exemplo e duas questões por toque')+'</p></div>'+btn(r.runs?.[j]?'Continuar':r.done[j]?'Refazer':'Começar','schoolGoto(&quot;aula-'+i+'-'+j+'&quot;)','')+'</section>').join('')+
+ farolFilm(i)+c.lessons.map((t,j)=>'<section class="skill"><span class="stamp" style="--stamp:'+schoolTones[i%6]+'">'+(r.done[j]?'✓':'0'+(j+1))+'</span><div class="middle"><strong>'+e(t[0])+'</strong><p>'+(r.done[j]?'Concluída · '+Number(r.scores[j]||0)+'/2 sem ajuda':'Exemplo e duas questões por toque')+'</p></div>'+btn(r.runs?.[j]?'Continuar':r.done[j]?'Refazer':'Começar','schoolGoto(&quot;aula-'+i+'-'+j+'&quot;)','')+'</section>').join('')+
  '<section class="panel"><div class="flag">Desafio final</div><h3>Aplicar sem consultar</h3><p>'+e(c.challenge[0])+'</p>'+a(r.project?'Revisitar projeto':'Iniciar desafio','projeto-'+i,'')+'</section>'+
  '<div class="row">'+btn('Treinar as 6 perguntas','schoolPractice('+i+')')+btn('Resolver 3 casos sem opções','schoolTransfer('+i+')','')+a('Revisões','deck')+(i===2?a('Jogar no Mercado','missao'):i===5?a('Experimento da Lua','lua'):'')+'</div>')
 }
@@ -1106,7 +1106,7 @@ function schoolLesson(i,j){
  const header='<div class="topline"><a href="#trilha-'+i+'">← Salvar e sair</a><span class="flag">'+e(c.title)+'</span></div><div class="steps" aria-hidden="true">'+[0,1,2].map(k=>'<span class="'+(page>=k?'on':'')+'"></span>').join('')+'</div>'
  let body='<div class="flag">Aula '+(j+1)+' de 3 · '+title+'</div><h2>'+e(t[0])+'</h2>'
  if(page===0){
-  body+='<section><p class="prompt">'+e(t[1])+'</p><div class="example"><strong>Antes de responder</strong><p style="margin:8px 0 0">Explique a regra em voz alta ou mentalmente. O próximo exercício vai trocar o exemplo.</p></div>'+btn('Praticar agora →','schoolNext('+i+','+j+',0)','primary')+'</section>'
+  body+=farolFilm(i,j)+'<section><p class="prompt">'+e(t[1])+'</p><div class="example"><strong>Antes de responder</strong><p style="margin:8px 0 0">Explique a regra em voz alta ou mentalmente. O próximo exercício vai trocar o exemplo.</p></div>'+btn('Praticar agora →','schoolNext('+i+','+j+',0)','primary')+'</section>'
  }else if(page<=2){
   const answered=x.answers[part]!==null
   if(!x.options)x.options=studioShuffle([3,4,5])
@@ -1194,7 +1194,7 @@ function schoolFinish(i){
 // Route resolution validates the lesson and course before reading any saved state.
 function schoolRoute(){atlasRoute()}
 function schoolPages(h){
- const routes={nilo:niloScreen,lembretes:niloSettings,texto:schoolText,agenda:touchAgenda,manual:touchManual}
+ const routes={laboratorio:farolLab,'perfil-estudo':farolProfile,jogos:farolGamesView,raciocinio:()=>farolQuiz(),importar:foxImport,nilo:niloScreen,lembretes:niloSettings,texto:schoolText,agenda:touchAgenda,manual:touchManual}
  const match=/^(trilha|aula|projeto)-(\d{1,2})(?:-([012]))?$/.exec(h)
  if(match){
   const [,type,idx,unit]=match,i=Number(idx)
@@ -1328,6 +1328,10 @@ function schoolRound(pack,pos=0,wrong=[],reviewing=false){
  }
 }
 function schoolExtras(h){
+ if(['hoje','areas','perfil','mundo','acervo'].includes(h))el('view').insertAdjacentHTML('afterbegin','<div class="school"><div class="quickRow">'+a('Perfil e jogos','laboratorio','')+a('Importar material','importar')+'</div></div>')
+ if(['audio','fontes','texto','livre','oficina'].includes(h))el('view').insertAdjacentHTML('afterbegin',a('Importar foto, voz ou WhatsApp','importar','primary'))
+ if(h.startsWith('trilha-')||h.startsWith('aula-')){const parts=h.split('-');if(schoolTopics[+parts[1]]&&el('voyage')?.tagName==='VIDEO')farolPlay(+parts[1],parts[2]===undefined?undefined:+parts[2])}
+
  if(h==='hoje')el('view').querySelector?.('.feature')?.insertAdjacentHTML?.('afterend',niloSummary())
  if(['perfil','tutor','acervo','agenda','autonomia','deck'].includes(h))el('view').insertAdjacentHTML('afterbegin','<div class="school"><div class="quickRow">'+a('Assistente Nilo','nilo','')+a('Meta e lembretes','lembretes')+'</div></div>')
 
@@ -1611,6 +1615,9 @@ function touchAgenda(){
  touchRefresh(i)
 }
 const manualItems=[
+ ['Como usar o laboratório','Responda ao perfil de estudo, pratique os jogos e resolva 24 problemas. Use os resultados para escolher tarefas de treino. O desafio não fornece uma medida validada de QI.','laboratorio','Abrir laboratório'],
+ ['Como importar materiais','Em Capturar, escolha Importar. Use imagens impressas nítidas, áudio de até cinco minutos ou uma conversa em TXT. Revise o texto, remova dados pessoais e selecione Criar exercícios.','importar','Importar'],
+
  ['Como conversar com o Nilo','Escolha uma aula e toque em um pedido pronto. Para conversar com IA, selecione Conectar OpenRouter e autorize o acesso. Não envie dados pessoais. Revise as respostas. O auxílio local funciona sem conta.','nilo','Conversar'],
  ['Como ativar lembretes','Em Meu ritmo, escolha a meta e o horário local. Os avisos exigem permissão e o app aberto. Para receber com ele fechado, importe o evento diário no calendário.','lembretes','Definir meu ritmo'],
  ['Como começar em cinco minutos','Abra Hoje e escolha uma trilha. Leia a ideia por um minuto. Use dois para resolver as questões, um para comparar a explicação e um para marcar a revisão. Se estiver em dúvida, comece por Aprender a aprender.','hoje','Escolher aula'],

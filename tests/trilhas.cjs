@@ -210,3 +210,13 @@ async function testNilo(){
  console.log('OK • Nilo, OAuth simulado, modo gratuito, cota, lembretes e 57 sugestões.')
 }
 testNilo().catch(e=>{console.error(e);process.exitCode=1})
+
+assert.equal(run('foxQuestions.length'),24)
+assert.equal(run('farolAxes.length'),4)
+assert.deepEqual(farolScore(Array(24).fill(1)),[6,6,6,6])
+assert.deepEqual(farolScore(Array(24).fill(3)),[0,0,0,0])
+for(const row of run('foxQuestions'))assert.equal(new Set(row.slice(1,5)).size,4)
+for(let i=0;i<19;i++)for(const j of [undefined,0,1,2])assert.ok(farolScript(i,j).every(x=>x[1].length>15))
+for(const h of ['laboratorio','jogos','raciocinio','perfil-estudo','importar'])visit(h)
+assert.equal(foxStrip('13/12/26 12:40 - Someone: Example'),'Example')
+console.log('OK • laboratório, 76 roteiros, WhatsApp e 24 problemas')

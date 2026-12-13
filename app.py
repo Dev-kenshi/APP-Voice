@@ -4,7 +4,7 @@ from pathlib import Path
 
 WEB = Path(__file__).resolve().parent / "apps" / "web"
 FILES = ("index.html", "style.css", "app.js", "arte.js", "engine.js",
-         "campaign.js", "clip.jpg", "app.webmanifest", "logo.svg", "sw.js", "lab.js", "atlas.js", "trilhas.js")
+         "campaign.js", "clip.jpg", "app.webmanifest", "logo.svg", "sw.js", "lab.js", "atlas.js", "trilhas.js", "farol.js")
 
 
 def asset(name):
@@ -15,7 +15,7 @@ def asset(name):
     if name == "app.webmanifest":
         text = text.replace('"/', '"./')
     elif name == "sw.js":
-        text = text.replace("'/", "'./").replace("vozilha-offline-v5", "vozilha-public-v8")
+        text = text.replace("'/", "'./").replace("vozilha-offline-v6", "vozilha-public-v10")
         text = text.replace("!new URL(ev.request.url).pathname.startsWith('./api/')",
                             "ev.request.url.startsWith(self.registration.scope) && !new URL(ev.request.url).pathname.includes('/api/')")
     elif name == "app.js":
