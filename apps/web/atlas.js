@@ -221,13 +221,19 @@ function studioPairs(pack){
  })
 }
 function studioSources(){
- const course=typeof schoolData==='function'?schoolTopics[schoolData().current]:null
- const lesson=course?.lessons[touchPlan(schoolData().current).lesson]
-
  const s=studioState()
- show('<small>INVESTIGAÇÃO</small><h2>Minhas fontes</h2>'+studioLinks()+panel('Nova referência','<p>Use material autorizado. Salvar mantém o trecho no navegador e nas cópias que você exportar.</p>'+field('srcTitle','Título, autor, data ou link',lesson?'Vozilha • '+course.title+' • '+lesson[0]:'')+area('srcBody','Trecho ou transcrição revisada',lesson?.[1]||'')+btn('Usar meu próprio material',"el('srcTitle').value=el('srcBody').value='';el('srcTitle').focus()")+btn('Guardar fonte','studioStore()',''))+
- panel('Comparar evidências',field('srcQuery','O que você quer investigar?',lesson?.[0]||'')+btn('Buscar trechos','studioSearch()','')+'<div id="srcResult" role="status"></div>')+
+ show('<small>INVESTIGAÇÃO</small><h2>Minhas fontes</h2>'+studioLinks()+panel('Nova referência','<p>Use material autorizado. Salvar mantém o trecho no navegador e nas cópias que você exportar.</p>'+field('srcTitle','Título, autor, data ou link')+area('srcBody','Trecho ou transcrição revisada')+btn('Guardar fonte','studioStore()',''))+
+ panel('Comparar evidências',field('srcQuery','O que você quer investigar?')+btn('Buscar trechos','studioSearch()','')+'<div id="srcResult" role="status"></div>')+
  panel('Biblioteca • '+s.sources.length,s.sources.map((x,i)=>'<details><summary>'+e(x.title)+'</summary><p dir="auto">'+e(x.text)+'</p>'+btn('Ler em voz alta','studioListen('+i+')')+' '+btn('Criar lacunas','studioGaps('+i+')')+' '+btn('Excluir','studioDelete('+i+')')+'</details>').join('')||'Comece com um trecho de um livro, uma nota de aula ou sua explicação.'))
+
+ if(typeof schoolData==='function'){
+  const i=schoolData().current,c=schoolTopics[i],lesson=c.lessons[touchPlan(i).lesson]
+  el('srcTitle').value='Vozilha • '+c.title+' • '+lesson[0]
+  el('srcBody').value=lesson[1]
+  el('srcQuery').placeholder=lesson[0]
+  el('srcBody').parentElement?.insertAdjacentHTML('beforebegin','<button type="button" id="newSource" class="soft">Usar meu material</button>')
+  el('newSource').onclick=()=>{el('srcTitle').value='';el('srcBody').value='';el('srcTitle').focus()}
+ }
 }
 function studioStore(){
  const title=v('srcTitle'),text=v('srcBody'),s=studioState()
@@ -237,6 +243,7 @@ function studioStore(){
  s.sources.push({title,text})
  try{localStorage.setItem(key,JSON.stringify(state))}catch{s.sources.pop();return note('Espaço insuficiente. Exporte seu perfil.')}
  studioSources()
+ note('Fonte salva na biblioteca.')
 }
 function studioDelete(i){
  if(confirm('Remover a fonte? Cartões, projetos e cópias anteriores permanecem.')){studioState().sources.splice(i,1);save();studioSources()}
