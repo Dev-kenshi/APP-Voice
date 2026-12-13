@@ -452,6 +452,7 @@ function atlasSaveProject(){
  save();location.hash='acervo'
 }
 function atlasMinute(){
+ if(typeof sprintView==="function")return sprintView()
  show('<h2>Uma decisão em um minuto</h2>'+panel('Caixa de hoje','<p>Uma venda será recebida só amanhã. Quanto dessa venda entrou no caixa hoje?</p><div class="row">'+btn('Nada','atlasQuick(true)')+btn('O valor da venda','atlasQuick(false)')+'</div><p role="status" id="quickResult"></p>')+a('Continuar no Mercado','missao'))
 }
 function atlasQuick(ok){

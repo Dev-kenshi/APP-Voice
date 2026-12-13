@@ -50,7 +50,7 @@ for(let i=0;i<data.length;i++){
   schoolNext(i,j,1)
   nodes.shortReply.oninput({target:{value:'rascunho'}})
   run('state=restoreGuest()');visit('hoje')
-  assert.match(view(),/Continuar aula/)
+  assert.match(view(),/Continuar de onde parei/)
   visit('aula-'+i+'-'+j)
   assert.match(view(),/rascunho/)
   for(const alias of t[8].split('~'))assert.ok(schoolMatch(alias,t[8]))

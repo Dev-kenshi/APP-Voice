@@ -1021,13 +1021,76 @@ function schoolCount(i){return schoolRecord(i).done.filter(Boolean).length}
 function schoolStamp(i){return '<span aria-hidden="true" class="stamp" style="--stamp:'+schoolTones[i%schoolTones.length]+'">'+schoolBadges[i]+'</span>'}
 function schoolStart(i){schoolData().current=i;save();schoolGoto('trilha-'+i)}
 function schoolGoto(path){
- if(location.hash==='#'+path)schoolRoute()
+ if(location.hash==='#'+path)atlasRoute()
  else location.hash=path
 }
 function schoolCard(i){
  const c=schoolTopics[i],n=schoolCount(i),s=schoolRecord(i)
  return '<a href="#trilha-'+i+'" class="topic"><div class="subline">'+schoolStamp(i)+'<span>'+e(c.group)+'</span></div><span class="subject">'+e(c.title)+'</span><span class="hint">'+e(c.summary)+'</span><span class="more"><span>'+(s.project?'Projeto salvo':n?n+' de 3 aulas':'3 aulas · 9 exercícios')+'</span><span aria-hidden="true">→</span></span></a>'
 }
+// Índice local. Assuntos relacionados não são anunciados como cursos prontos.
+const pathAliases=['english reuniao reunioes prazos apresentar resultados ambev trabalhar conversacao falar','desconto descontos percentual porcentagens matematica','contabil contabeis contabilidade iniciante','planilhas formulas excel','programar programacao codigo programador python','fisica ciencia astronomia','empresa empresas negocio empresarial logistica','historia sociedade','desenho cores design','engenharia escala','leis juridico','saude exercicio','musica ritmo','autodidata estudar aprender memoria','natureza ambiente','cozinha receita','curriculo carreira entrevista','espanhol espanhol basico spanish','comunicacao escrita redacao']
+const pathIndex=schoolTopics.map((x,i)=>new Set(schoolNorm([x.title,x.group,x.summary,...x.lessons.map(l=>l[0]),pathAliases[i]].join(' ')).split(/[^a-z0-9]+/)))
+function nearWord(a,b){
+ if(a===b)return true
+ if(a.length<5||Math.abs(a.length-b.length)>1)return false
+ let k=0
+ while(k<a.length&&a[k]===b[k])k++
+ if(a.length!==b.length)return a.length>b.length?a.slice(k+1)===b.slice(k):b.slice(k+1)===a.slice(k)
+ return a.slice(k+1)===b.slice(k+1)||(a[k]===b[k+1]&&a[k+1]===b[k]&&a.slice(k+2)===b.slice(k+2))
+}
+function pathFind(raw,group=''){
+ const q=schoolNorm(raw).replace(/[^a-z0-9 ]/g,' ').trim()
+ const related=/\b(power bi|quantica|avancad[oa]|intermediario)\b/.test(q)
+ const words=q.split(/ +/).filter(w=>w&&!/^(a|o|em|da|de|do|no|na|como|funciona|quero|aprender|para|participar|meu|minha|um|uma|os|as|e|com|perder|medo|melhorar|entender|iniciantes?|zero|basico|avancad[oa]|intermediario|quantica)$/.test(w))
+ if(q.includes('power bi'))words.splice(0,words.length,'excel')
+ if(q&&!words.length)words.push(q)
+ const rows=[]
+ pathIndex.forEach((set,i)=>{
+  if(group&&group!==schoolTopics[i].group)return
+  const points=words.map(w=>set.has(w)?3:[...set].some(t=>nearWord(w,t))?2:0)
+  if(!words.length||points.every(Boolean))rows.push([i,points.reduce((a,b)=>a+b,0)])
+ })
+ return {hits:rows.sort((a,b)=>b[1]-a[1]).map(x=>x[0]),related}
+}
+const sprintSize=m=>m===1?1:m<=5?3:m<=15?6:9
+function sprintPlan(i,m){
+ const r=schoolRecord(i),due=pick(state.cards).filter(c=>schoolUnit(c)&&c.course===i)
+ const target=r.run?.j??r.done.findIndex(x=>!x),start=target<0?r.scores.indexOf(Math.min(...r.scores)):target
+ const offset=(r.turn||0)%6
+ const fresh=Array.from({length:6},(_,k)=>(start*2+k+offset)%6)
+ const order=[...new Set([...due.map(x=>x.unit*2+x.part),...fresh])]
+ const extra=[0,1,2].map(k=>6+(k+offset)%3)
+ const ids=[...order.slice(0,due.length),...(r.done.every(Boolean)||m>=15?[...extra,...order.slice(due.length)]:[...order.slice(due.length),...extra])]
+ return {ids:ids.slice(0,sprintSize(m)),reason:due.length?'Sua revisão desta trilha está pronta.':r.done.every(Boolean)?'Você terminou as aulas. Aplique a ideia sem pistas.':m>=15?'Comece com casos novos e depois confira os fundamentos.':'Treino ligado à aula atual, com exemplos que se alternam.'}
+}
+function validSprint(x){
+ return x&&Array.isArray(x.ids)&&x.ids.length>0&&x.ids.length<=9&&x.ids.every(k=>Number.isInteger(k)&&k>=0&&k<9)&&Number.isInteger(x.pos)&&x.pos>=0&&x.pos<x.ids.length&&Array.isArray(x.misses)&&x.misses.every(k=>Number.isInteger(k)&&k>=0&&k<x.pos)&&Number.isSafeInteger(x.seed)&&x.seed>0&&Number.isInteger(x.minutes)&&x.minutes>=1&&x.minutes<=60
+}
+function startSprint(minutes){
+ if(!Number.isInteger(minutes)||minutes<1||minutes>60)return note('Escolha de 1 a 60 minutos inteiros.')
+ const i=schoolData().current,r=schoolRecord(i)
+ if(validSprint(r.session)&&!confirm('Trocar o treino em andamento? Suas respostas anteriores ficam no histórico.'))return
+ r.session={...sprintPlan(i,minutes),minutes,seed:(r.turn||0)+1,pos:0,misses:[]}
+ save();schoolGoto('minuto')
+}
+function sprintView(){
+ const i=schoolData().current,r=schoolRecord(i)
+ if(!validSprint(r.session))r.session={...sprintPlan(i,1),minutes:1,seed:(r.turn||0)+1,pos:0,misses:[]}
+ const x=r.session,cases=schoolCases(i,x.seed)
+ const pack=x.ids.map(k=>k<6?schoolCardData(i,Math.floor(k/2),k%2):cases[k-6])
+ pack.sprint=x
+ save()
+ schoolRound(pack,x.pos,x.misses.map(k=>pack[k]))
+}
+function sessionPanel(i){
+ const r=schoolRecord(i)
+ const week=new Set(state.logs.filter(l=>l.date>=touchDate(-6)&&l.date<=today()).map(l=>l.date)).size
+ return '<section class="panel"><div class="flag">Seu ritmo · '+week+' de 7 dias com atividade</div><h3>Quanto tempo você tem?</h3>'+
+ (validSprint(r.session)?'<p>Escolher outro tempo substitui o treino atual.</p>':'')+
+ '<div class="quickRow">'+[1,5,15,30].map(m=>btn(m+' min','startSprint('+m+')')).join('')+'</div><details><summary>Outro tempo</summary>'+field('duration','Minutos disponíveis · 1 a 60',10,'number')+btn('Preparar treino','startSprint(Number(v(&quot;duration&quot;)))')+'</details><p class="mini">Duração estimada. Use o tempo restante para explicar a solução em voz alta.</p></section>'
+}
+
 function schoolHome(){
  const s=schoolData(),i=s.current,c=schoolTopics[i],r=schoolRecord(i)
  const due=pick(state.cards).length,last=r.done.findIndex(x=>!x),j=last<0?3:last
@@ -1035,13 +1098,13 @@ function schoolHome(){
  const now=pending?r.run.j:j
  const finished=now===3&&r.project
  const roadmap=finished?'Teste em outro contexto':now===3?'Desafio final':c.lessons[now][0]
- const action=now===3?'Aplicar o que aprendi':pending?'Continuar aula':'Começar aula'
+ const action=now===3?'Aplicar o que aprendi':pending?'Continuar de onde parei':'Começar aula'
  const choices=[i===0?13:0,i===2?1:2,i===3?4:3]
  const scene=atlasArt(s.bridge,s.reviewed,['book','workshop'].includes(s.look)?s.look:'atlas')
  schoolShow('<div class="topline"><label class="flag" for="atlasTrack">Minha trilha</label><select style="width:auto;max-width:100%;margin:0" id="atlasTrack">'+schoolTopics.map((x,k)=>'<option '+(i===k?'selected':'')+'>'+e(x.title)+'</option>').join('')+'</select></div>'+
- '<section class="feature"><div><div class="flag">'+e(c.title)+' · '+(finished?'Trilha concluída':now===3?'Projeto':'Aula '+(now+1)+' de 3')+'</div><h2>'+e(roadmap)+'</h2><p>'+(finished?'Faça três questões sem alternativas e veja o que ainda merece revisão.':now===3?'Resolva um caso novo e compare com a solução comentada.':'Leia o exemplo e resolva dois exercícios por toque. Você recebe uma explicação a cada tentativa.')+'</p>'+(finished?btn('Testar o que aprendi','schoolTransfer('+i+')','primary'):a(action+' →',now===3?'projeto-'+i:'aula-'+i+'-'+now,'primary'))+'<div class="row">'+a('Ver trilha','trilha-'+i)+a('Trocar assunto','areas')+'</div></div>'+scene+'</section>'+
+ '<section class="feature"><div><div class="flag">'+e(c.title)+' · '+(finished?'Trilha concluída':now===3?'Projeto':'Aula '+(now+1)+' de 3')+'</div><h2>'+e(validSprint(r.session)?'Retomar meu treino':roadmap)+'</h2><p>'+(validSprint(r.session)?'Treino em andamento · questão '+(r.session.pos+1)+' de '+r.session.ids.length:finished?'Faça três questões sem alternativas e veja o que ainda merece revisão.':now===3?'Resolva um caso novo e compare com a solução comentada.':'Leia o exemplo e resolva dois exercícios por toque. Você recebe uma explicação a cada tentativa.')+'</p>'+(validSprint(r.session)?a('Continuar de onde parei','minuto','primary'):finished?btn('Testar o que aprendi','schoolTransfer('+i+')','primary'):a(action+' →',now===3?'projeto-'+i:'aula-'+i+'-'+now,'primary'))+'<div class="row">'+a('Ver trilha','trilha-'+i)+a('Trocar assunto','areas')+'</div></div>'+scene+'</section>'+sessionPanel(i)+
  '<div class="choice"><a href="#deck">Revisar ('+due+')<span>'+(schoolErrors().length?schoolErrors().length+(schoolErrors().length===1?' questão':' questões')+' para corrigir agora.':due?'Retome cartões que já venceram.':'Seus exercícios geram revisões automaticamente.')+'</span></a><a href="#oficina">Praticar por conta própria<span>Teste, pares, escuta e correção de erros.</span></a></div><br>'+
- '<div class="intro"><h3>Explore outras trilhas</h3><a href="#areas">Ver todas →</a></div><div class="topics">'+choices.map(schoolCard).join('')+'</div><div class="row">'+a('Jogar nas ilhas','mundo')+a('Só tenho 1 minuto','minuto')+a('Meus projetos','acervo')+'</div>')
+ '<details><summary>Explorar e configurar</summary>'+touchLinks()+a('Perfil e jogos','laboratorio')+a('Importar material','importar')+'<div class="intro"><h3>Explore outras trilhas</h3><a href="#areas">Ver todas →</a></div><div class="topics">'+choices.map(schoolCard).join('')+'</div><div class="row">'+a('Jogar nas ilhas','mundo')+a('Só tenho 1 minuto','minuto')+a('Meus projetos','acervo')+'</div></details>')
  el('atlasTrack').onchange=ev=>{s.current=ev.target.selectedIndex;save();atlasRoute()}
 }
 let schoolSearch='',schoolGroup=''
@@ -1050,16 +1113,12 @@ function schoolCatalog(){
  schoolShow('<div class="flag">Trilhas guiadas</div><h2>O que você quer aprender?</h2><p>Escolha uma trilha para estudar agora. Cada uma termina com um desafio em uma situação nova.</p>'+
  '<label for="topicText">Buscar assunto</label><input class="catalogSearch" id="topicText" type="search" dir="auto" placeholder="Ex. inglês, Excel ou porcentagem" value="'+e(schoolSearch)+'">'+
  '<div class="lanes" id="schoolGroups"></div><p class="mini"><a href="#texto">Treinar com meu próprio texto →</a></p><div id="schoolCount" class="mini" role="status"></div><div class="topics" id="domainCards"></div>'+
- '<section class="panel"><h3>Quer aprender outro assunto?</h3><p>Traga uma explicação ou anotação. O Vozilha monta exercícios de memória a partir do texto. Você pode começar só com uma pergunta.</p>'+field('topicLanguage','Idioma de estudo',atlasState().lang||'pt-BR')+btn('Começar com meu tema','schoolCustom()','')+' '+a('Usar meu texto','texto')+'</section><div class="row">'+a('Mundo e desafios','mundo')+a('Criar plano de estudo','study')+'</div>')
+ '<section class="panel"><h3>Criar uma trilha personalizada sobre este assunto</h3><p>Traga uma explicação ou anotação. O Vozilha monta exercícios de memória a partir do texto. Você pode começar só com uma pergunta.</p>'+field('topicLanguage','Idioma de estudo',atlasState().lang||'pt-BR')+btn('Começar com meu tema','schoolCustom()','')+' '+a('Usar meu texto','texto')+'</section><div class="row">'+a('Mundo e desafios','mundo')+a('Criar plano de estudo','study')+'</div>')
  function render(){
   el('schoolGroups').innerHTML=groups.map((g,j)=>'<button class="'+(schoolGroup===g?'':'soft')+'" aria-pressed="'+(schoolGroup===g)+'" data-group="'+j+'">'+e(g||'Todas')+'</button>').join('')
   const q=schoolNorm(schoolSearch)
-  const hits=[]
-  schoolTopics.forEach((x,i)=>{
-   const words=schoolNorm([x.title,x.group,x.summary,...x.lessons.map(l=>l[0])].join(' '))
-   if((!schoolGroup||x.group===schoolGroup)&&(!q||q.split(' ').every(w=>words.includes(w))))hits.push(i)
-  })
-  el('schoolCount').textContent=hits.length?(hits.length===1?'1 trilha pronta':hits.length+' trilhas prontas'):'Ainda não há uma aula pronta para essa busca. Experimente outro termo ou crie uma prática abaixo.'
+  const {hits,related}=pathFind(q,schoolGroup)
+ el('schoolCount').textContent=hits.length&&related?'Tema exato indisponível. Veja um fundamento relacionado ou crie sua prática abaixo.':hits.length?(hits.length===1?'1 trilha pronta':hits.length+' trilhas prontas'):'Ainda não há uma aula pronta para essa busca. Experimente outro termo ou crie uma prática abaixo.'
   el('domainCards').innerHTML=hits.map(schoolCard).join('')
  }
  el('schoolGroups').onclick=ev=>{const b=ev.target.closest('[data-group]');if(!b)return;schoolGroup=groups[+b.dataset.group];render();el('schoolGroups').querySelector('[aria-pressed=true]').focus()}
@@ -1100,7 +1159,7 @@ function schoolRun(i,j){
 }
 function schoolLesson(i,j){
  const c=schoolTopics[i],t=c.lessons[j],s=schoolData(),r=schoolRecord(i),x=schoolRun(i,j)
- s.current=i
+ s.current=i;save()
  const choices=touchChoices(i,j)
  const page=x.page,part=page-1,title=['Entenda a ideia','Escolha uma resposta','Pense e responda','Confira seu resultado'][page]
  const header='<div class="topline"><a href="#trilha-'+i+'">← Salvar e sair</a><span class="flag">'+e(c.title)+'</span></div><div class="steps" aria-hidden="true">'+[0,1,2].map(k=>'<span class="'+(page>=k?'on':'')+'"></span>').join('')+'</div>'
@@ -1287,17 +1346,18 @@ function schoolErrors(){
 function schoolRound(pack,pos=0,wrong=[],reviewing=false){
  if(pos>=pack.length){
   const n=pack.length
+  const reflection=pack.sprint?panel('Explique em voz alta','<p>Sem olhar, explique a ideia de “'+e(pack[0].topic)+'” a alguém que nunca a estudou. Dê um exemplo e depois confira o que faltou.</p>'+a('Aplicar no projeto','projeto-'+schoolData().current)+a('Marcar nova tentativa','autonomia')):''
   schoolShow('<div class="learn"><div class="flag">Rodada concluída</div><h2>'+ (n-wrong.length)+' de '+n+' acertos</h2>'+
    (wrong.length?panel('O que revisar',wrong.map(c=>'<p>'+e(c.q)+'<br><b>'+e(c.a)+'</b></p>').join('')+'<button class="primary" id="retryErrors">Refazer só os erros</button>'):panel('Aplique em outro contexto','<p>Crie um exemplo diferente e tente resolvê-lo sem olhar as respostas.</p>'+a('Provar autonomia','autonomia','')))+
-   '<div class="row">'+(reviewing&&pick(state.cards).length?btn('Continuar revisão','review()',''):'')+a('Minha próxima aula','hoje')+a('Ver trilhas','areas')+'</div></div>')
+   reflection+'<div class="row">'+(reviewing&&pick(state.cards).length?btn('Continuar revisão','review()',''):'')+a('Minha próxima aula','hoje')+a('Ver trilhas','areas')+'</div></div>')
   if(wrong.length)el('retryErrors').onclick=()=>schoolRound(studioShuffle(wrong))
   return
  }
- const c=pack[pos],t=schoolUnit(c),start=Date.now(),multiple=t&&c.part===0
+ const item=pack[pos],c=pack.sprint&&schoolUnit(item)?schoolDeckCard(item.course,item.unit,item.part):item,t=schoolUnit(c),start=Date.now(),multiple=t&&c.part===0
  const choices=t&&!multiple?touchChoices(c.course,c.unit):null
  const shortcut=choices?touchButtons(choices,'roundTap'):'<p>Responda mentalmente ou no papel.</p><button type="button" class="primary" id="roundReveal">Conferir de memória</button>'
  const prompt=multiple?studioShuffle([3,4,5]).map((n,z)=>'<button class="answer" data-option="'+n+'"><b>'+String.fromCharCode(65+z)+'</b><span>'+e(t[n])+'</span></button>').join(''):shortcut+'<form id="roundForm">'+field('roundAnswer','Ou digite (opcional)')+'<button class="primary">Conferir</button></form>'
- schoolShow('<div class="learn"><div class="topline"><a href="#areas">← Sair da rodada</a><span class="flag">'+(pos+1)+' de '+pack.length+'</span></div><progress aria-label="Progresso" max="'+pack.length+'" value="'+pos+'"></progress><h2>'+e(c.topic)+'</h2><section><p dir="auto" class="prompt">'+e(c.q)+'</p><div id="roundAction">'+prompt+'<button class="soft" id="roundSkip">Não sei ainda</button></div><div class="feedback" id="roundFeedback" role="status" tabindex="-1"></div></section></div>')
+ schoolShow('<div class="learn"><div class="topline"><a href="#areas">← Sair da rodada</a><span class="flag">'+(pos+1)+' de '+pack.length+'</span></div><progress aria-label="Progresso" max="'+pack.length+'" value="'+pos+'"></progress><h2>'+e(c.topic)+'</h2>'+(pack.sprint?'<p class="mini">Nilo · '+pack.sprint.minutes+' min · '+e(pack.sprint.reason)+'</p>':'')+'<section><p dir="auto" class="prompt">'+e(c.q)+'</p><div id="roundAction">'+prompt+'<button class="soft" id="roundSkip">Não sei ainda</button></div><div class="feedback" id="roundFeedback" role="status" tabindex="-1"></div></section></div>')
  let checked=false
  function check(text,self=false){
   if(checked)return
@@ -1310,6 +1370,12 @@ function schoolRound(pack,pos=0,wrong=[],reviewing=false){
   }
   Object.assign(c,schedule(c,ok,(Date.now()-start)/1000,3))
   if(!ok)wrong.push(c)
+  if(pack.sprint){
+   const r=schoolRecord(schoolData().current),x=pack.sprint
+   x.pos=pos+1
+   if(!ok)x.misses.push(pos)
+   if(x.pos===pack.length){r.turn=x.seed;delete r.session}
+  }
   log(self?'Autoavaliação':reviewing?'Revisão':'Treino',ok,c.q)
   el('roundAction').hidden=true
   const box=el('roundFeedback')
@@ -1331,16 +1397,16 @@ function schoolRound(pack,pos=0,wrong=[],reviewing=false){
  }
 }
 function schoolExtras(h){
- if(['hoje','areas','perfil','mundo','acervo'].includes(h))el('view').insertAdjacentHTML('afterbegin','<div class="school"><div class="quickRow">'+a('Perfil e jogos','laboratorio','')+a('Importar material','importar')+'</div></div>')
+ if(['areas','perfil','mundo','acervo'].includes(h))el('view').insertAdjacentHTML('afterbegin','<div class="school"><div class="quickRow">'+a('Perfil e jogos','laboratorio','')+a('Importar material','importar')+'</div></div>')
  if(['audio','fontes','texto','livre','oficina'].includes(h))el('view').insertAdjacentHTML('afterbegin',a('Importar foto, voz ou WhatsApp','importar','primary'))
  if(h==='livre'){el('view').insertAdjacentHTML('afterbegin','<div class="school">'+farolFilm(-1)+'</div>');farolPlay(-1)}
  if(h.startsWith('trilha-')||h.startsWith('aula-')){const parts=h.split('-');if(schoolTopics[+parts[1]]&&el('voyage')?.tagName==='VIDEO')farolPlay(+parts[1],parts[2]===undefined?undefined:+parts[2])}
 
- if(h==='hoje')el('view').querySelector?.('.feature')?.insertAdjacentHTML?.('afterend',niloSummary())
+ if(h==='hoje')el('view').insertAdjacentHTML('beforeend',niloSummary())
  if(['perfil','tutor','acervo','agenda','autonomia','deck'].includes(h))el('view').insertAdjacentHTML('afterbegin','<div class="school"><div class="quickRow">'+a('Assistente Nilo','nilo','')+a('Meta e lembretes','lembretes')+'</div></div>')
 
  if(h==='diary'&&touchHistory())el('view').insertAdjacentHTML('afterbegin',panel('Minha agenda recente',touchHistory()))
- if(['hoje','perfil','acervo','diary','study','areas'].includes(h))el('view').insertAdjacentHTML('afterbegin',touchLinks())
+ if(['perfil','acervo','diary','study','areas'].includes(h))el('view').insertAdjacentHTML('afterbegin',touchLinks())
  if(h==='study')el('view').insertAdjacentHTML('afterbegin',panel('Plano sem digitar','<p>Escolha a aula, o tempo de estudo e a data da revisão.</p>'+a('Planejar por opções','agenda','')))
  if(h==='tutor')el('view').insertAdjacentHTML('afterbegin',panel('Relembrar uma aula','<div class="school"><div class="quickRow">'+schoolTopics[schoolData().current].lessons.map((t,j)=>btn(e(t[0]),'touchTutor('+j+')')).join('')+'</div></div>'))
  
@@ -1382,7 +1448,7 @@ function schoolCases(i,n){
  const a=n%6+3,b=n%5+2,x=a*b,y=2*a+b,person=['Jo','Bia','Nina','Gil','Ana'][n%5]
  const cases=[
  [
- ['O prazo inclui a segunda-feira. Complete “Reply ____ Monday.”','by','By inclui o limite mencionado.'],
+ [n%2?'O prazo inclui a segunda-feira. Complete “Reply ____ Monday.”':'A sala deve estar pronta antes da reunião. Complete “Prepare the room ____ the meeting.”',n%2?'by':'before',n%2?'By inclui o limite mencionado.':'Before exclui o início da reunião.'],
  ['Troque “Call the supplier” por um pedido. Complete “Could you ____ the supplier?”','call','O verbo depois de could you fica na forma básica.'],
  ['A produção passou de '+a+' para '+x+'. Complete “Output rose by ____ units.”',x-a,'By indica a diferença entre '+x+' e '+a+'.']
  ],[
@@ -1477,6 +1543,9 @@ function schoolSnapshot(atlas){
   const prev=atlas.classes[i]
   if(!schoolObj(prev))return
   const rec=safe.classes[i]={runs:{},done:[0,0,0],scores:[0,0,0]}
+  if(validSprint(prev.session))rec.session=prev.session
+  if(Number.isSafeInteger(prev.turn)&&prev.turn>=0)rec.turn=prev.turn
+  if(Array.isArray(prev.history))rec.history=prev.history.filter(h=>h&&[0,1,2].includes(h.score)&&[0,1,2].includes(h.lesson)&&/^\d{4}-\d{2}-\d{2}$/.test(h.date)).slice(-90).map(({date,lesson,score})=>({date,lesson,score}))
   for(const key of ['draft','project'])if(typeof prev[key]==='string')rec[key]=prev[key].slice(0,4000)
   if(Number.isSafeInteger(prev.round)&&prev.round>=0)rec.round=prev.round
   if([0,1,2].includes(prev.projectScore))rec.projectScore=prev.projectScore

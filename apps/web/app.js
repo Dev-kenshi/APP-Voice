@@ -88,7 +88,30 @@ function prune(){state.logs=state.logs.filter(x=>Date.parse(x.date+'T00:00:00')>
 function backup(){let t=document.createElement('a');t.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));t.download='vozilha.json';t.click();setTimeout(()=>URL.revokeObjectURL(t.href),2000)}
 function wipe(){if(confirm('Apagar todo o perfil desta aba?')){state=initial();save();settings()}}
 let vault=false
-function save(){try{if(!vault)localStorage.setItem(key,JSON.stringify(state))}catch{note('Sem espaço. Exporte os dados antes de sair.')}}
+let lastSaved
+try{lastSaved=localStorage.getItem(key)}catch{}
+function storageConflict(){
+ const banner=el('syncWarning')
+ if(banner){
+  banner.hidden=false
+  banner.innerHTML='Há progresso mais recente em outra aba. Esta aba está com gravação suspensa. '+a('Exportar esta cópia','transferir')+btn('Carregar versão salva','location.reload()')
+ }
+}
+function save(){
+ if(vault)return
+ try{
+  const current=localStorage.getItem(key)
+  if(current!==lastSaved){storageConflict();return false}
+  const next=JSON.stringify(state)
+  localStorage.setItem(key,next);lastSaved=next;return true
+ }catch{note('Sem espaço. Exporte os dados antes de sair.');return false}
+}
+globalThis.addEventListener?.('storage',ev=>{
+ if(vault||ev.key!==key||ev.newValue===lastSaved)return
+ if(['#hoje','#areas','#perfil','#home'].includes(location.hash)&&!document.querySelector('input:focus,textarea:focus')&&JSON.stringify(state)===lastSaved){
+  lastSaved=localStorage.getItem(key);state=restoreGuest();atlasRoute()
+ }else storageConflict()
+})
 async function account(i){try{
  if(i===0&&!el('adult').checked)return note('Piloto para maiores de idade.')
  if(i===5&&!confirm('Apagar sua conta e o cofre no servidor?'))return
@@ -101,9 +124,9 @@ async function account(i){try{
  }catch{note('Confira o servidor, a conta e os campos. Use 12 ou mais caracteres.')}}
 async function sendLocal(kind){if(!v('msg'))return note('Preencha o campo.');try{let r=await api('contact',{kind,text:v('msg')});el('msg').value='';prompt('Protocolo local para exclusão. Copie agora.',r.id)}catch{note('Requer o servidor local.')}}
 async function revoke(){try{await api('revoke',{id:v('ticket')});note('Solicitação processada.')}catch{note('Confira o servidor.')}}
-function plans(){show('<h2>Planos em teste</h2><p>Preços em reais por mês. Simulação sem cobrança, sem cartão e sem ativação de benefícios pagos.</p>'+panel('Comparar custo',sel('plan','Plano',['Local • 0','Essencial • 9,90','Profissional • 19,90','Avançado • 39,90','Família • 59,90'])+field('cost','Seu gasto mensal atual',0,'number')+btn('Calcular diferença','calc()')+' '+btn('Checkout de teste','checkout()','')+'<p id="order"></p>')+panel('Lista de interesse local','<p>Apenas para adultos. O contato fica no servidor deste piloto por até 30 dias. Não envia e-mail.</p>'+field('msg','E-mail para contato','','email')+btn('Registrar interesse','sendLocal(&quot;wait&quot;)')))}
+function plans(){show('<h2>Planos em teste</h2><p>Preços em reais por mês. Simulação sem cobrança, sem cartão e sem ativação de benefícios pagos.</p>'+panel('Experimente gratuitamente','<p>Trilhas, jogos e revisões locais estão disponíveis agora. '+a('Experimentar aula','trilha-0')+'</p>')+panel('O que mudaria nos planos propostos','<p>Essencial · mais revisões guiadas. Profissional · análise de projetos. Avançado · devolutivas individuais. Família · perfis separados.</p><p>Em estudo. Não há assinatura ativa, renovação ou cobrança para cancelar. Os dados ficam neste navegador.</p>')+panel('Comparar custo',sel('plan','Plano',['Local • 0','Essencial • 9,90','Profissional • 19,90','Avançado • 39,90','Família • 59,90'])+field('cost','Seu gasto mensal atual',0,'number')+btn('Calcular diferença','calc()')+' '+btn('Checkout de teste','checkout()','')+'<p id="order"></p>')+panel('Lista de interesse local','<p>Apenas para adultos. O contato fica no servidor deste piloto por até 30 dias. Não envia e-mail.</p>'+field('msg','E-mail para contato','','email')+btn('Registrar interesse','sendLocal(&quot;wait&quot;)')))}
 function amount(){return [0,9.9,19.9,39.9,59.9][el('plan').selectedIndex]}
-function calc(){el('order').textContent='Diferença anual estimada de R$ '+((+v('cost')-amount())*12).toFixed(2)+' • valor negativo indica custo maior.'}
+function calc(){const delta=(Number(v('cost'))-amount())*12;el('order').textContent=delta===0?'Mesmo custo anual.':Math.abs(delta).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+(delta>0?' de economia por ano.':' a mais por ano.')}
 async function checkout(){try{let r=await api('checkout',{plan:el('plan').selectedIndex});el('order').textContent='Simulação aprovada • R$ '+r.price+' • '+r.id+' • cobrança zero.'}catch{note('Inicie o servidor local para simular.')}}
 async function admin(){try{let r=await api('admin');show(panel('Operação local',e(r.users)+' contas e '+e(r.orders)+' testes de pedido.<p>'+e(r.requests.join('\n'))+'</p>'))}catch{show(panel('Administração','Entre com o usuário definido pelo operador no servidor local.'))}}
 onhashchange=go
