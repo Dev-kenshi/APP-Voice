@@ -1016,7 +1016,7 @@ function schoolRecord(i){
  if(!Array.isArray(x.scores))x.scores=[0,0,0]
  return x
 }
-function schoolShow(html){show('<div class="school">'+html+'</div>')}
+function schoolShow(html){if(typeof stopFox==='function')stopFox();show('<div class="school">'+html+'</div>')}
 function schoolCount(i){return schoolRecord(i).done.filter(Boolean).length}
 function schoolStamp(i){return '<span aria-hidden="true" class="stamp" style="--stamp:'+schoolTones[i%schoolTones.length]+'">'+schoolBadges[i]+'</span>'}
 function schoolStart(i){schoolData().current=i;save();schoolGoto('trilha-'+i)}
@@ -1040,7 +1040,7 @@ function schoolHome(){
  const scene=atlasArt(s.bridge,s.reviewed,['book','workshop'].includes(s.look)?s.look:'atlas')
  schoolShow('<div class="topline"><label class="flag" for="atlasTrack">Minha trilha</label><select style="width:auto;max-width:100%;margin:0" id="atlasTrack">'+schoolTopics.map((x,k)=>'<option '+(i===k?'selected':'')+'>'+e(x.title)+'</option>').join('')+'</select></div>'+
  '<section class="feature"><div><div class="flag">'+e(c.title)+' · '+(finished?'Trilha concluída':now===3?'Projeto':'Aula '+(now+1)+' de 3')+'</div><h2>'+e(roadmap)+'</h2><p>'+(finished?'Faça três questões sem alternativas e veja o que ainda merece revisão.':now===3?'Resolva um caso novo e compare com a solução comentada.':'Leia o exemplo e resolva dois exercícios por toque. Você recebe uma explicação a cada tentativa.')+'</p>'+(finished?btn('Testar o que aprendi','schoolTransfer('+i+')','primary'):a(action+' →',now===3?'projeto-'+i:'aula-'+i+'-'+now,'primary'))+'<div class="row">'+a('Ver trilha','trilha-'+i)+a('Trocar assunto','areas')+'</div></div>'+scene+'</section>'+
- '<div class="choice"><a href="#deck">Revisar ('+due+')<span>'+(schoolErrors().length?schoolErrors().length+' questões para corrigir agora.':due?'Retome cartões que já venceram.':'Seus exercícios geram revisões automaticamente.')+'</span></a><a href="#oficina">Praticar por conta própria<span>Teste, pares, escuta e correção de erros.</span></a></div><br>'+
+ '<div class="choice"><a href="#deck">Revisar ('+due+')<span>'+(schoolErrors().length?schoolErrors().length+(schoolErrors().length===1?' questão':' questões')+' para corrigir agora.':due?'Retome cartões que já venceram.':'Seus exercícios geram revisões automaticamente.')+'</span></a><a href="#oficina">Praticar por conta própria<span>Teste, pares, escuta e correção de erros.</span></a></div><br>'+
  '<div class="intro"><h3>Explore outras trilhas</h3><a href="#areas">Ver todas →</a></div><div class="topics">'+choices.map(schoolCard).join('')+'</div><div class="row">'+a('Jogar nas ilhas','mundo')+a('Só tenho 1 minuto','minuto')+a('Meus projetos','acervo')+'</div>')
  el('atlasTrack').onchange=ev=>{s.current=ev.target.selectedIndex;save();atlasRoute()}
 }
@@ -1161,7 +1161,10 @@ function schoolNext(i,j,page){
  x.page++
  if(x.page===3){
   if(!r.done[j])state.xp+=10
-  r.done[j]=1;r.scores[j]=x.answers.filter(a=>a.solo).length;save()
+  r.done[j]=1;r.scores[j]=x.answers.filter(a=>a.solo).length
+  if(!Array.isArray(r.history))r.history=[]
+  r.history.push({lesson:j,date:today(),score:r.scores[j]})
+  r.history=r.history.slice(-90);save()
   schoolLesson(i,j);delete r.runs[j];r.run=Object.values(r.runs).at(-1);save();return
  }
  schoolLesson(i,j)

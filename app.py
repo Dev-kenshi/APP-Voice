@@ -15,7 +15,7 @@ def asset(name):
     if name == "app.webmanifest":
         text = text.replace('"/', '"./')
     elif name == "sw.js":
-        text = text.replace("'/", "'./").replace("vozilha-offline-v8", "vozilha-public-v12")
+        text = text.replace("'/", "'./").replace("vozilha-offline-v9", "vozilha-public-v13")
         text = text.replace("!new URL(ev.request.url).pathname.startsWith('./api/')",
                             "ev.request.url.startsWith(self.registration.scope) && !new URL(ev.request.url).pathname.includes('/api/')")
     elif name == "app.js":
@@ -50,9 +50,58 @@ from fastapi import FastAPI, HTTPException, Response
 from mimetypes import guess_type
 app = FastAPI(title="Vozilha Web", version="1.2")
 
+import hmac
+import os
+import httpx
+from fastapi import Request
+
+def cloud_ready():
+    return bool(os.getenv("OPENAI_API_KEY") and len(os.getenv("VOZ_IMPORT_TOKEN",""))>=32)
+
+@app.get("/api/v1/capabilities")
+def capabilities(response: Response):
+    response.headers["Cache-Control"]="no-store"
+    return {"transcription":cloud_ready(),"max_bytes":4000000,"storage":"none"}
+
+@app.post("/api/v1/transcriptions")
+async def transcriptions(request: Request, response: Response, language: str="pt"):
+    """Private pilot. Raw audio only, no account or audio persistence."""
+    if not cloud_ready():
+        raise HTTPException(503,"Recurso desativado")
+    expected=("Bearer "+os.environ["VOZ_IMPORT_TOKEN"]).encode()
+    if not hmac.compare_digest(request.headers.get("authorization","").encode(),expected):
+        raise HTTPException(401,"Acesso inválido")
+    formats={"audio/webm":"webm","audio/mpeg":"mp3","audio/mp4":"m4a","audio/x-m4a":"m4a","audio/wav":"wav","audio/x-wav":"wav","audio/ogg":"ogg"}
+    mime=request.headers.get("content-type","").split(";")[0]
+    if mime not in formats or language not in {"pt","en","es","de","it","fr"}:
+        raise HTTPException(415,"Formato ou idioma indisponível")
+    audio=bytearray()
+    async for chunk in request.stream():
+        if len(audio)+len(chunk)>4000000:
+            raise HTTPException(413,"Limite de 4 MB")
+        audio.extend(chunk)
+    if not audio:
+        raise HTTPException(400,"Áudio vazio")
+    try:
+        async with httpx.AsyncClient(timeout=45) as client:
+            result=await client.post("https://api.openai.com/v1/audio/transcriptions",
+                headers={"Authorization":"Bearer "+os.environ["OPENAI_API_KEY"]},
+                data={"model":"gpt-4o-transcribe","language":language},
+                files={"file":("fala."+formats[mime],bytes(audio),mime)})
+        if result.status_code==429:
+            raise HTTPException(429,"Cota indisponível")
+        result.raise_for_status()
+        text=result.json()["text"]
+        if not isinstance(text,str):
+            raise ValueError()
+    except (httpx.HTTPError,ValueError,TypeError,KeyError):
+        raise HTTPException(502,"Falha ao transcrever") from None
+    response.headers["Cache-Control"]="no-store"
+    return {"text":text}
+
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "storage": "browser", "audio_upload": False}
+    return {"status": "ok", "storage": "browser", "audio_upload": cloud_ready()}
 
 @app.get("/", include_in_schema=False)
 @app.get("/{name}", include_in_schema=False)

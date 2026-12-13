@@ -1,1 +1,40 @@
-{"name":"Vozilha","short_name":"Vozilha","start_url":"/","display":"standalone","background_color":"#15132f","theme_color":"#15132f","icons":[{"src":"/logo.svg","sizes":"any","type":"image/svg+xml"}]}
+{
+  "name": "Vozilha",
+  "short_name": "Vozilha",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fcfbff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "share_target": {
+    "action": "./receber",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "material",
+          "accept": [
+            "image/png",
+            "image/jpeg",
+            "image/webp",
+            "audio/*",
+            "text/plain",
+            ".opus",
+            ".ogg",
+            ".txt"
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -193,7 +193,7 @@ async function main(){
   await visit('laboratorio')
   await shot('laboratorio')
   await visit('perfil-estudo')
-  for(let i=0;i<16;i++)await p.getByRole('button',{name:'Às vezes',exact:true}).click()
+  for(let i=0;i<32;i++)await p.getByRole('button',{name:'Às vezes',exact:true}).click()
   await p.getByText('Experimente nesta semana').waitFor()
   await visit('jogos')
   await p.getByRole('button',{name:'Jogar',exact:true}).nth(2).click()
@@ -202,6 +202,13 @@ async function main(){
    await p.locator('#foxNext button').click()
   }
   await p.getByText(/Melhor marca/).waitFor()
+  for(let game=4;game<8;game++){
+   await visit('jogos')
+   await p.getByRole('button',{name:'Jogar',exact:true}).nth(game).click()
+   await p.locator('#foxBoard button').first().click()
+   await p.locator('#foxNext button').waitFor()
+   await visit('laboratorio')
+  }
   await visit('raciocinio')
   await p.getByRole('button',{name:'Começar o teste'}).click()
   for(let i=0;i<24;i++)await p.locator('.gridAnswers button').first().click()
@@ -218,6 +225,16 @@ async function main(){
   await p.locator('#shelfQ').waitFor()
   await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
   await p.reload()
+  await p.evaluate(()=>{
+   const form=document.createElement('form')
+   form.method='post';form.action='./receber';form.enctype='multipart/form-data'
+   const input=document.createElement('input')
+   input.name='text';input.value='Material sintético compartilhado'
+   form.append(input);document.body.append(form);form.submit()
+  })
+  await p.waitForFunction(()=>document.querySelector('#foxReview')?.value.includes('Material sintético compartilhado'))
+  await shot('compartilhar')
+  await visit('acervo')
   await p.context().setOffline(true)
   await p.reload()
   await p.locator('#shelfQ').waitFor()

@@ -586,14 +586,14 @@ function atlasRoute(){
   el('hero').hidden=true;route=h;pages[h]()
  }else if(Object.hasOwn(Object.prototype,h))location.hash='hoje'
  else labRoute()
- const group=[['hoje','home','minuto'],['areas','texto','study','mundo','map','play','missao','lua','livre','treino'],['audio','clip'],['acervo','deck','tutor','diary','oficina','fontes','autonomia'],['perfil','settings','desenvolvimento','transferir','piloto','plans']]
+ const group=[['hoje','home','minuto','agenda','manual'],['areas','texto','study','mundo','map','play','missao','lua','livre','treino'],['audio','clip','importar'],['acervo','deck','tutor','nilo','diary','oficina','fontes','autonomia'],['perfil','laboratorio','perfil-estudo','jogos','raciocinio','lembretes','settings','desenvolvimento','transferir','piloto','plans']]
  const labels=[...(atlasLabels[state.lang]||atlasLabels.pt)]
  labels[1]=({pt:'Trilhas',en:'Paths',es:'Rutas'})[state.lang]||'Trilhas'
  if(/^(?:trilha|aula|projeto)-/.test(h))group[1].push(h)
  el('nav').innerHTML=group.map((list,i)=>'<a '+(list.includes(h)?'class="current" aria-current="page" ':'')+'href="#'+list[0]+'"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="'+atlasIcons[i]+'"/></svg>'+labels[i]+'</a>').join('')
  if(['acervo','deck','treino','tutor','study','diary'].includes(h))el('view').insertAdjacentHTML('afterbegin',studioLinks())
  if(typeof schoolExtras==='function')schoolExtras(h)
- if(h==='desenvolvimento')el('view').insertAdjacentHTML('afterbegin','<details><summary>Recursos de estudo e limites</summary><p>Oficina • cartões reversíveis, associação, escuta, testes, erros, metas e importação CSV ou TSV. Fontes • busca literal com trechos e criação de lacunas. Autonomia • uma segunda tarefa após sete dias.</p><p>Em desenvolvimento • pronúncia avaliada por modelo, colaboração online, transcrição em nuvem, importação de PDF e pacotes APKG, tutoria multimodal, aulas de especialistas, sincronização e cobrança. O catálogo orienta o estudo de qualquer tema. Não oferece curso pronto para cada assunto.</p>'+studioLinks()+'</details>')
+ if(h==='desenvolvimento')el('view').insertAdjacentHTML('afterbegin','<details><summary>Recursos de estudo e limites</summary><p>Oficina • cartões reversíveis, associação, escuta, testes, erros, metas e importação CSV ou TSV. Fontes • busca literal com trechos e criação de lacunas. Autonomia • uma segunda tarefa após sete dias.</p><p>Em desenvolvimento • pronúncia avaliada por modelo, colaboração online, transcrição pública em nuvem, importação de PDF e pacotes APKG, tutoria multimodal, aulas de especialistas, sincronização e cobrança. O catálogo orienta o estudo de qualquer tema. Não oferece curso pronto para cada assunto.</p>'+studioLinks()+'</details>')
  if(h==='desenvolvimento')el('view').insertAdjacentHTML('afterbegin','<details><summary>Atualização • Atlas de aprendizagem</summary><p>Mercado, Porto, Ponte, Farol e observação da Lua. Use o Perfil para comparar as três direções visuais. Em desenvolvimento • pareamento físico, sincronização online, traduções completas e testes com leitores de tela.</p>'+a('Começar','hoje')+'</details>')
 }
 document.querySelector('.brand').href='#home'

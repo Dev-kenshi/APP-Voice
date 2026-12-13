@@ -1452,7 +1452,7 @@ function schoolRecord(i){
  if(!Array.isArray(x.scores))x.scores=[0,0,0]
  return x
 }
-function schoolShow(html){show('<div class="school">'+html+'</div>')}
+function schoolShow(html){if(typeof stopFox==='function')stopFox();show('<div class="school">'+html+'</div>')}
 function schoolCount(i){return schoolRecord(i).done.filter(Boolean).length}
 function schoolStamp(i){return '<span aria-hidden="true" class="stamp" style="--stamp:'+schoolTones[i%schoolTones.length]+'">'+schoolBadges[i]+'</span>'}
 function schoolStart(i){schoolData().current=i;save();schoolGoto('trilha-'+i)}
@@ -1476,7 +1476,7 @@ function schoolHome(){
  const scene=atlasArt(s.bridge,s.reviewed,['book','workshop'].includes(s.look)?s.look:'atlas')
  schoolShow('<div class="topline"><label class="flag" for="atlasTrack">Minha trilha</label><select style="width:auto;max-width:100%;margin:0" id="atlasTrack">'+schoolTopics.map((x,k)=>'<option '+(i===k?'selected':'')+'>'+e(x.title)+'</option>').join('')+'</select></div>'+
  '<section class="feature"><div><div class="flag">'+e(c.title)+' · '+(finished?'Trilha concluída':now===3?'Projeto':'Aula '+(now+1)+' de 3')+'</div><h2>'+e(roadmap)+'</h2><p>'+(finished?'Faça três questões sem alternativas e veja o que ainda merece revisão.':now===3?'Resolva um caso novo e compare com a solução comentada.':'Leia o exemplo e resolva dois exercícios por toque. Você recebe uma explicação a cada tentativa.')+'</p>'+(finished?btn('Testar o que aprendi','schoolTransfer('+i+')','primary'):a(action+' →',now===3?'projeto-'+i:'aula-'+i+'-'+now,'primary'))+'<div class="row">'+a('Ver trilha','trilha-'+i)+a('Trocar assunto','areas')+'</div></div>'+scene+'</section>'+
- '<div class="choice"><a href="#deck">Revisar ('+due+')<span>'+(schoolErrors().length?schoolErrors().length+' questões para corrigir agora.':due?'Retome cartões que já venceram.':'Seus exercícios geram revisões automaticamente.')+'</span></a><a href="#oficina">Praticar por conta própria<span>Teste, pares, escuta e correção de erros.</span></a></div><br>'+
+ '<div class="choice"><a href="#deck">Revisar ('+due+')<span>'+(schoolErrors().length?schoolErrors().length+(schoolErrors().length===1?' questão':' questões')+' para corrigir agora.':due?'Retome cartões que já venceram.':'Seus exercícios geram revisões automaticamente.')+'</span></a><a href="#oficina">Praticar por conta própria<span>Teste, pares, escuta e correção de erros.</span></a></div><br>'+
  '<div class="intro"><h3>Explore outras trilhas</h3><a href="#areas">Ver todas →</a></div><div class="topics">'+choices.map(schoolCard).join('')+'</div><div class="row">'+a('Jogar nas ilhas','mundo')+a('Só tenho 1 minuto','minuto')+a('Meus projetos','acervo')+'</div>')
  el('atlasTrack').onchange=ev=>{s.current=ev.target.selectedIndex;save();atlasRoute()}
 }
@@ -1597,7 +1597,10 @@ function schoolNext(i,j,page){
  x.page++
  if(x.page===3){
   if(!r.done[j])state.xp+=10
-  r.done[j]=1;r.scores[j]=x.answers.filter(a=>a.solo).length;save()
+  r.done[j]=1;r.scores[j]=x.answers.filter(a=>a.solo).length
+  if(!Array.isArray(r.history))r.history=[]
+  r.history.push({lesson:j,date:today(),score:r.scores[j]})
+  r.history=r.history.slice(-90);save()
   schoolLesson(i,j);delete r.runs[j];r.run=Object.values(r.runs).at(-1);save();return
  }
  schoolLesson(i,j)
@@ -2316,7 +2319,9 @@ function farolFilm(i,j){
  const lines=farolScript(i,j)
  const record=i>=0?schoolRecord(i):null
  const stats=record?'<p class="mini">Prática sem ajuda nesta '+(j===undefined?'trilha':'aula')+' · '+(j===undefined?record.scores.reduce((a,b)=>a+b,0)+'/6':record.scores[j]+'/2')+' acertos nas aulas concluídas. Compare com sua próxima tentativa.</p>':''
- return stats+'<div class="watch"><video id="voyage" playsinline preload="metadata" controls aria-label="Introdução animada com texto sincronizado"></video><div aria-live="polite" id="sceneCopy"></div></div><details><summary>Ler o roteiro completo</summary>'+lines.map(([title,body])=>'<p><b>'+e(title)+'</b><br>'+e(body)+'</p>').join('')+'</details>'
+ const log=record?.history?.filter(x=>x.lesson===j)||[]
+ const trend=log.length>1?'<p class="mini">Sem pistas · '+log.slice(-5).map(x=>e(x.date)+' · '+Number(x.score)+'/2').join(' → ')+'</p>':''
+ return trend+stats+'<div class="watch"><video id="voyage" playsinline preload="metadata" controls aria-label="Introdução animada com texto sincronizado"></video><div aria-live="polite" id="sceneCopy"></div></div><details><summary>Ler o roteiro completo</summary>'+lines.map(([title,body])=>'<p><b>'+e(title)+'</b><br>'+e(body)+'</p>').join('')+'</details>'
 }
 let stopFox=()=>{}
 function farolPlay(i,j){
@@ -2326,7 +2331,7 @@ function farolPlay(i,j){
  const lines=farolScript(i,j),copy=el('sceneCopy'),synth=window.speechSynthesis
  let local=i<0||location.protocol==='file:',prev=-1,reading=true,speech=null
  const cancel=()=>{if(speech){speech=null;synth?.cancel()}}
- const stop=()=>{cancel();vid.pause();window.removeEventListener('hashchange',stop)}
+ const stop=()=>{cancel();vid.pause();window.removeEventListener('hashchange',stop);if(stopFox===stop)stopFox=()=>{}}
  stopFox=stop
  window.addEventListener('hashchange',stop,{once:true})
  const say=()=>{
@@ -2385,8 +2390,8 @@ function farolNav(){
 }
 function farolLab(){
  const f=farolState()
- const entries=[['perfil-estudo','01','Meu perfil de estudo','16 afirmações sobre hábitos e uma sugestão prática.'],['jogos','02','Jogos da raposa','Memória espacial, ordem inversa, atenção e tempo de reação.'],['raciocinio','03','Desafio de raciocínio','24 problemas com resolução e desempenho por habilidade.']]
- schoolShow('<div class="learn"><div class="flag">Laboratório da raposa</div><h2>Como você aprende?</h2><p>Faça no seu ritmo. Seus resultados ficam neste navegador.</p>'+entries.map(([h,n,title,desc],k)=>'<a class="routeCard" href="#'+h+'">'+n+' · '+[f.profile.length+'/16',Object.keys(f.scores).length+'/4 jogos',f.quiz.length+'/24'][k]+'<b>'+title+' →</b><span>'+desc+'</span></a>').join('')+farolScience()+'</div>')
+ const entries=[['perfil-estudo','01','Meu perfil de estudo','32 afirmações sobre hábitos e uma sugestão prática.'],['jogos','02','Jogos da raposa','Oito treinos de memória, atenção, cálculo e reação.'],['raciocinio','03','Desafio de raciocínio','24 problemas com resolução e desempenho por habilidade.']]
+ schoolShow('<div class="learn"><div class="flag">Laboratório da raposa</div><h2>Como você aprende?</h2><p>Faça no seu ritmo. Seus resultados ficam neste navegador.</p>'+entries.map(([h,n,title,desc],k)=>'<a class="routeCard" href="#'+h+'">'+n+' · '+[f.profile.length+'/32',Object.keys(f.scores).length+'/8 jogos',f.quiz.length+'/24'][k]+'<b>'+title+' →</b><span>'+desc+'</span></a>').join('')+farolScience()+'</div>')
 }
 function farolScience(){
  return '<details><summary>Base científica e limites</summary><p>O perfil explora planejamento, prática, verificação e adaptação. É uma reflexão sobre hábitos atuais. A referência é Zimmerman (2002), Becoming a Self-Regulated Learner.</p><p>Os jogos usam tarefas de sequência espacial e memória de dígitos. Veja Kessels e colegas (2008), PMID 18483192. Tela, dispositivo, sono e prática influenciam o resultado.</p><p>O desafio usa itens autorais de raciocínio numérico, verbal, matricial e espacial. Referência conceitual • Condon e Revelle (2014), The International Cognitive Ability Resource, Intelligence 43, 52–64. Os itens do Vozilha não foram calibrados nem normatizados por idade. Sem evidência de validade, não convertemos acertos em QI ou percentil. Ver Standards for Educational and Psychological Testing (AERA, APA e NCME, 2014).</p></details>'
@@ -2397,16 +2402,23 @@ const farolAxes=[
  ['Verificação','Compare a resposta com uma fonte e registre a diferença.','fontes',['Confiro de onde veio uma informação.','Aceito a primeira explicação que encontro.','Investigo por que errei uma questão.','Considero que aprendi só porque reconheço o assunto.']],
  ['Adaptação','Mude os dados do exemplo e teste de novo em sete dias.','autonomia',['Tento usar a ideia em outro contexto.','Repito sempre o mesmo exemplo.','Mudo de estratégia quando ela não funciona.','Evito voltar a uma tarefa difícil.']]
 ]
+const extendedHabits=[
+ ['Divido tarefas longas em partes menores.','Aceito mais tarefas do que cabem no dia.','Escolho como verificar o resultado antes de começar.','Começo pela primeira fonte que aparece, sem definir a pergunta.'],
+ ['Crio um exemplo meu depois da aula.','Releio as notas sem tentar resumir de memória.','Faço uma previsão antes de ver a resposta.','Consulto a solução antes de testar minha ideia.'],
+ ['Procuro um caso em que a regra falha.','Deixo passar divergências entre as fontes.','Faço um teste depois de alguns dias.','Avalio a sessão apenas pelo tempo de estudo.'],
+ ['Ajusto a dificuldade depois de uma sequência de acertos.','Repito o mesmo método quando continuo errando.','Procuro outra representação para uma ideia difícil.','Abandono o assunto na primeira dificuldade.']
+]
+farolAxes.forEach((axis,i)=>axis[3].push(...extendedHabits[i]))
 function farolProfile(){
  const f=farolState(),p=f.profile,n=p.length
  let content=''
- if(n<16){
+ if(n<32){
   const axis=farolAxes[n%4]
-  content='<p>Nas últimas duas semanas, com que frequência isso aconteceu?</p><progress value="'+n+'" max="16"></progress><section><b>Questão '+(n+1)+' de 16</b><p class="prompt">'+axis[3][Math.floor(n/4)]+'</p><div class="gridAnswers">'+['Nunca','Raramente','Às vezes','Quase sempre','Sempre'].map((t,k)=>btn(t,'farolRate('+n+','+k+')')).join('')+'</div>'+(n?btn('Voltar uma questão','farolRate('+n+',-1)'):'')+'</section>'
+  content='<p>Nas últimas duas semanas, com que frequência isso aconteceu?</p><progress value="'+n+'" max="32"></progress><section><b>Questão '+(n+1)+' de 32</b><p class="prompt">'+axis[3][Math.floor(n/4)]+'</p><div class="gridAnswers">'+['Nunca','Raramente','Às vezes','Quase sempre','Sempre'].map((t,k)=>btn(t,'farolRate('+n+','+k+')')).join('')+'</div>'+(n?btn('Voltar uma questão','farolRate('+n+',-1)'):'')+'</section>'
  }else{
-  const values=farolAxes.map((x,i)=>[0,1,2,3].reduce((v,j)=>v+(j%2?4-p[i+j*4]:p[i+j*4]),0))
+  const values=farolAxes.map((x,i)=>[0,1,2,3,4,5,6,7].reduce((v,j)=>v+(j%2?4-p[i+j*4]:p[i+j*4]),0))
   const low=farolAxes[values.indexOf(Math.min(...values))]
-  content='<p>Seu retrato atual. Cada escala soma quatro respostas de 0 a 4, invertendo as afirmações negativas. O máximo é 16 por hábito.</p>'+farolAxes.map(([name],i)=>'<b>'+name+' · '+values[i]+'/16</b><progress value="'+values[i]+'" max="16"></progress>').join('')+panel('Experimente nesta semana',low[1]+'<br><br>'+a('Praticar agora',low[2]))+a('Avançar aos jogos','jogos','primary')+btn('Refazer perfil','farolReset(0)')
+  content='<p>Seu retrato atual. Cada escala soma oito respostas de 0 a 4, invertendo as afirmações negativas. O máximo é 32 por hábito.</p>'+farolAxes.map(([name],i)=>'<b>'+name+' · '+values[i]+'/32</b><progress value="'+values[i]+'" max="32"></progress>').join('')+panel('Seu próximo passo',values.every(v=>v===values[0])?'Há equilíbrio entre os quatro hábitos. Comece com uma experiência de planejamento.':'Seu hábito mais frequente é '+farolAxes[values.indexOf(Math.max(...values))][0].toLowerCase()+'. Use essa força para praticar '+low[0].toLowerCase()+'.')+panel('Experimente nesta semana',low[1]+'<br><br>'+a('Praticar agora',low[2]))+a('Avançar aos jogos','jogos','primary')+btn('Refazer perfil','farolReset(0)')
  }
  schoolShow('<div class="learn">'+farolNav()+'<h2>Meu perfil de estudo</h2>'+content+farolScience()+'</div>')
 }
@@ -2423,6 +2435,8 @@ function farolReset(mode){
 }
 const farolGames=['Trilha de luz','Código ao contrário','Encontre o intruso','Sinal do farol']
 const farolRules=['Memorize a ordem das casas acesas. Repita a sequência quando aparecer “Sua vez”.','Observe o número e toque nos dígitos de trás para frente.','Toque no símbolo diferente dos outros. Compare seu tempo nas cinco rodadas.','Aguarde o sinal “AGORA” e toque o mais rápido que puder. Se antecipar, a rodada será repetida.']
+farolGames.push('Palavra intrusa','Conta relâmpago','Bússola','Pares escondidos')
+farolRules.push('Memorize as palavras e identifique a que chegou depois.','Escolha o resultado da operação.','Gire a seta mentalmente no sentido horário.','Memorize os pares e encontre o número ligado à letra indicada.')
 let foxRound=null
 function farolGamesView(){
  foxRound=null
@@ -2447,6 +2461,36 @@ function farolLevel(){
   signal.textContent=(ok?'Acertou!':'Quase!')+' '+why+(k>=2&&ok?' '+ms+' ms':'')
   board.innerHTML=''
   el('foxNext').innerHTML=btn(r.n===5?'Ver resultado':'Próxima rodada',r.n===5?'farolResult()':'farolLevel()','primary')
+ }
+ if(k>=4){
+  const pick=list=>list[Math.floor(Math.random()*list.length)]
+  const choose=(prompt,options,answer)=>{
+   signal.textContent=prompt
+   board.innerHTML=''
+   for(const value of studioShuffle(options)){
+    const button=document.createElement('button')
+    button.textContent=value;button.className='soft'
+    button.onclick=()=>finish(value===answer,'Resposta · '+answer)
+    board.append(button)
+   }
+   start=performance.now()
+  }
+  if(k===4){
+   const words=studioShuffle('rio mar sol lua barco ilha flor luz ponte lago céu azul areia vento nuvem farol'.split(' '))
+   signal.textContent=words.slice(1,len+1).join(' · ')
+   later(1700+len*330,()=>choose('Qual é a nova?',words.slice(0,4),words[0]))
+  }else if(k===5){
+   const a=2+Math.floor(Math.random()*len*2),b=2+Math.floor(Math.random()*len),x=n>1?a*b:a+b
+   choose(a+(n>1?' × ':' + ')+b,[x,x+1,x-2,x+3],x)
+  }else if(k===6){
+   const dirs=['↑','→','↓','←'],i=pick([0,1,2,3]),turns=pick([1,2,3])
+   choose(dirs[i]+'   +   '+90*turns+'° ↻',dirs,dirs[(i+turns)%4])
+  }else{
+   const digits=studioShuffle([1,2,3,4,5,6,7,8,9]).slice(0,len),i=pick([0,1,2].concat(n?[len-1]:[]))
+   signal.textContent=digits.map((v,k)=>'ABCDEFG'[k]+'·'+v).join('   ')
+   later(1500+len*420,()=>choose('Qual era o par de '+ 'ABCDEFG'[i]+'?',digits,digits[i]))
+  }
+  return
  }
  if(k===3){
   signal.textContent='Aguarde…'
@@ -2525,7 +2569,7 @@ function farolQuiz(start=false){
  if(n===24){
   const scores=farolScore(q)
   html+='<h3>'+scores.reduce((a,b)=>a+b,0)+' de 24 acertos</h3>'+scores.map((s,i)=>'<b>'+foxDomains[i]+' · '+s+'/6</b><progress value="'+s+'" max="6"></progress>').join('')+
-  '<h3>Correção comentada</h3>'+foxQuestions.map((t,j)=>'<details><summary>'+(j+1)+' · '+(q[j]===1?'Acerto':'Rever')+'</summary><p class="brainQ">'+e(t[0])+'</p><p>Sua escolha • '+e(t[q[j]])+'</p><strong>'+e(t[1])+'</strong><p>'+e(t[5])+'</p></details>').join('')+btn('Refazer atividade','farolReset(1)')+' '+a('Planejar treino','agenda')
+  panel('Treino sugerido',scores.every(x=>x===6)?'Você resolveu todos os itens. Experimente explicar uma solução sem consultar o gabarito.':'Pratique '+foxDomains[scores.indexOf(Math.min(...scores))].toLowerCase()+' e reveja as soluções. Repetir os mesmos itens pode favorecer a memorização.')+'<h3>Correção comentada</h3>'+foxQuestions.map((t,j)=>'<details><summary>'+(j+1)+' · '+(q[j]===1?'Acerto':'Rever')+'</summary><p class="brainQ">'+e(t[0])+'</p><p>Sua escolha • '+e(t[q[j]])+'</p><strong>'+e(t[1])+'</strong><p>'+e(t[5])+'</p></details>').join('')+btn('Refazer atividade','farolReset(1)')+' '+a('Planejar treino','agenda')
  }else if(!start)html+='<section><p>24 perguntas · 4 áreas · sem cronômetro. Use apenas o que sabe. A correção aparece ao final. Você pode sair e retomar.</p>'+btn(n?'Continuar · '+n+' de 24':'Começar o teste','farolQuiz(true)','primary')+'</section>'
  else{
   const t=foxQuestions[n]
@@ -2542,14 +2586,51 @@ function foxChoose(n,k){
 
 // Importação por escolha explícita. Nada é enviado ao tutor automaticamente.
 let foxNote='',foxSpeechModel=null,foxReading=false
+async function foxReceive(){
+ const code=new URL(location.href).searchParams.get('entrada')
+ if(!code)return
+ const status=el('foxStatus'),box=el('foxReview')
+ const fail=()=>status.textContent='Compartilhamento expirado ou inválido. Selecione um arquivo por vez ou cole o texto.'
+ const controller=navigator.serviceWorker?.controller
+ if(code==='erro'||!controller){fail();return}
+ const ch=new MessageChannel()
+ const timer=setTimeout(fail,6000)
+ ch.port1.onmessage=({data})=>{
+  clearTimeout(timer);ch.port1.close()
+  if(!data||!status.isConnected){fail();return}
+  history.replaceState(null,'',location.pathname+'#importar')
+  if(data.text)foxAppend(box,data.text)
+  const file=data.file
+  if(!file){status.textContent='Texto recebido. Confira antes de guardar.';return}
+  const type=file.type.startsWith('image/')?'Image':file.type.startsWith('audio/')||/\.(ogg|opus|mp3|wav|webm|m4a)$/i.test(file.name)?'Audio':/\.(txt|md)$/i.test(file.name)?'Text':null
+  if(!type){fail();return}
+  status.textContent='Material recebido. Escolha o idioma acima. '
+  const b=document.createElement('button')
+  b.type='button';b.textContent='Ler arquivo compartilhado'
+  b.onclick=()=>foxRead(type,file)
+  status.append(b)
+ }
+ controller.postMessage({type:'vozilha-receber',code},[ch.port2])
+}
+
 function foxImport(){
  schoolShow('<div class="learn"><div class="topline"><a href="#audio">← Capturar</a><a href="#fontes">Minhas fontes</a></div><h2>Importar para estudar</h2><p>Escolha um material autorizado. Revise nomes, números e palavras antes de guardar.</p><section>'+sel('foxLang','Idioma',['Português','English','Español','Français','Deutsch','Italiano'])+
  '<label class="tick upload">Foto ou captura de tela · OCR<input id="foxImage" type="file" accept="image/png,image/webp,image/jpeg"></label>'+
  sel('foxModel','Transcrição de arquivos',['Whisper Base · mais preciso','Whisper Tiny · mais leve'])+'<label class="tick upload">Áudio do WhatsApp ou arquivo<input id="foxAudio" type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.wav,.webm"></label>'+
  '<label class="tick upload">Conversa exportada · TXT ou Markdown<input id="foxText" type="file" accept=".txt,.md,text/plain"></label>'+
- '<div class="quickRow">'+btn('Falar agora','foxDictate()','')+btn('Parar ditado','voice?.stop()')+'</div><p class="mini">Imagem e áudio usam Tesseract e Whisper neste aparelho. O primeiro uso baixa modelos externos e pode consumir muitos dados e memória. O ditado pode usar o serviço do navegador.</p><details><summary>Como trazer do WhatsApp</summary><p>Salve uma mensagem de voz como arquivo ou exporte a conversa sem mídia. Extraia o TXT se vier dentro de um ZIP. Também pode colar uma mensagem abaixo. Só importe com autorização. O app não acessa sua conta.</p></details><p id="foxStatus" role="status"></p></section><section>'+field('foxTitle','Título','Anotação de '+today())+area('foxReview','Texto para conferir ou colar',foxNote)+'<div class="quickRow">'+btn('Criar exercícios','foxUse(false)','')+btn('Guardar em fontes','foxUse(true)')+btn('Remover remetentes','foxClean()')+btn('Limpar','foxClear()')+'</div></section></div>')
+ '<div class="quickRow">'+btn('Falar agora','foxDictate()','')+btn('Parar ditado','voice?.stop()')+'</div><p class="mini">Por padrão, imagem e áudio usam Tesseract e Whisper neste aparelho. O primeiro uso baixa modelos externos e pode consumir muitos dados e memória. O ditado pode usar o serviço do navegador.</p><details><summary>Como trazer do WhatsApp</summary><p>No Android compatível, instale o Vozilha, abra uma mensagem no WhatsApp e escolha Compartilhar → Vozilha. Se a opção não aparecer, use o arquivo. Salve uma mensagem de voz como arquivo ou exporte a conversa sem mídia. Extraia o TXT se vier dentro de um ZIP. Também pode colar uma mensagem abaixo. Só importe com autorização. O app não acessa sua conta.</p></details><p id="foxStatus" role="status"></p></section><section>'+field('foxTitle','Título','Anotação de '+today())+area('foxReview','Texto para conferir ou colar',foxNote)+'<div class="quickRow">'+btn('Criar exercícios','foxUse(false)','')+btn('Guardar em fontes','foxUse(true)')+btn('Remover remetentes','foxClean()')+btn('Limpar','foxClear()')+'</div></section></div>')
  for(const type of ['Image','Audio','Text'])el('fox'+type).onchange=ev=>foxRead(type,ev.target.files[0])
  el('foxReview').oninput=ev=>foxNote=ev.target.value
+ if(typeof window.location?.href==='string')foxReceive()
+ if(location.protocol==='https:'&&!location.hostname.endsWith('.github.io')){
+  const select=el('foxModel')
+  fetch('./api/v1/capabilities',{cache:'no-store'}).then(r=>r.json()).then(c=>{
+   if(!c.transcription||!select.isConnected)return
+   select.add(new Option('GPT-4o Transcribe · nuvem privada, pode gerar custo'))
+   select.parentElement.insertAdjacentHTML('afterend','<label hidden id="foxAuth">Código privado do piloto (nunca a chave OpenAI)<input type="password" id="foxPass" autocomplete="off"></label>')
+   select.onchange=()=>el('foxAuth').hidden=select.selectedIndex!==2
+  }).catch(()=>{})
+ }
 }
 function foxClear(){voice?.abort();foxNote='';foxImport()}
 function foxStrip(t){
@@ -2590,7 +2671,17 @@ async function foxRead(type,file){
    const worker=await ocr.createWorker(['por','eng','spa','fra','deu','ita'][i])
    try{result=(await worker.recognize(file)).data.text}finally{await worker.terminate()}
   }
-  if(type==='Audio'){
+  if(type==='Audio'&&el('foxModel').selectedIndex===2){
+   const token=v('foxPass')
+   el('foxPass').value=''
+   if(!token||file.size>4000000){status.textContent='Informe o código do piloto e escolha até 4 MB.';return}
+   if(!confirm('Enviar este áudio à API da Vozilha e à OpenAI? Requer autorização de quem fala e pode consumir créditos.')){status.textContent='Envio cancelado.';return}
+   const lang=['pt','en','es','fr','de','it'][i]
+   status.textContent='Transcrevendo na nuvem…'
+   const reply=await fetch('./api/v1/transcriptions?language='+lang,{method:'POST',body:file,headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(50000)})
+   if(!reply.ok){status.textContent='Falha na nuvem ('+reply.status+'). Tente o Whisper local.';return}
+   result=(await reply.json()).text
+  }else if(type==='Audio'){
    status.textContent='Preparando áudio…'
    const ctx=new AudioContext({sampleRate:16000})
    let decoded
@@ -3222,14 +3313,14 @@ function atlasRoute(){
   el('hero').hidden=true;route=h;pages[h]()
  }else if(Object.hasOwn(Object.prototype,h))location.hash='hoje'
  else labRoute()
- const group=[['hoje','home','minuto'],['areas','texto','study','mundo','map','play','missao','lua','livre','treino'],['audio','clip'],['acervo','deck','tutor','diary','oficina','fontes','autonomia'],['perfil','settings','desenvolvimento','transferir','piloto','plans']]
+ const group=[['hoje','home','minuto','agenda','manual'],['areas','texto','study','mundo','map','play','missao','lua','livre','treino'],['audio','clip','importar'],['acervo','deck','tutor','nilo','diary','oficina','fontes','autonomia'],['perfil','laboratorio','perfil-estudo','jogos','raciocinio','lembretes','settings','desenvolvimento','transferir','piloto','plans']]
  const labels=[...(atlasLabels[state.lang]||atlasLabels.pt)]
  labels[1]=({pt:'Trilhas',en:'Paths',es:'Rutas'})[state.lang]||'Trilhas'
  if(/^(?:trilha|aula|projeto)-/.test(h))group[1].push(h)
  el('nav').innerHTML=group.map((list,i)=>'<a '+(list.includes(h)?'class="current" aria-current="page" ':'')+'href="#'+list[0]+'"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="'+atlasIcons[i]+'"/></svg>'+labels[i]+'</a>').join('')
  if(['acervo','deck','treino','tutor','study','diary'].includes(h))el('view').insertAdjacentHTML('afterbegin',studioLinks())
  if(typeof schoolExtras==='function')schoolExtras(h)
- if(h==='desenvolvimento')el('view').insertAdjacentHTML('afterbegin','<details><summary>Recursos de estudo e limites</summary><p>Oficina • cartões reversíveis, associação, escuta, testes, erros, metas e importação CSV ou TSV. Fontes • busca literal com trechos e criação de lacunas. Autonomia • uma segunda tarefa após sete dias.</p><p>Em desenvolvimento • pronúncia avaliada por modelo, colaboração online, transcrição em nuvem, importação de PDF e pacotes APKG, tutoria multimodal, aulas de especialistas, sincronização e cobrança. O catálogo orienta o estudo de qualquer tema. Não oferece curso pronto para cada assunto.</p>'+studioLinks()+'</details>')
+ if(h==='desenvolvimento')el('view').insertAdjacentHTML('afterbegin','<details><summary>Recursos de estudo e limites</summary><p>Oficina • cartões reversíveis, associação, escuta, testes, erros, metas e importação CSV ou TSV. Fontes • busca literal com trechos e criação de lacunas. Autonomia • uma segunda tarefa após sete dias.</p><p>Em desenvolvimento • pronúncia avaliada por modelo, colaboração online, transcrição pública em nuvem, importação de PDF e pacotes APKG, tutoria multimodal, aulas de especialistas, sincronização e cobrança. O catálogo orienta o estudo de qualquer tema. Não oferece curso pronto para cada assunto.</p>'+studioLinks()+'</details>')
  if(h==='desenvolvimento')el('view').insertAdjacentHTML('afterbegin','<details><summary>Atualização • Atlas de aprendizagem</summary><p>Mercado, Porto, Ponte, Farol e observação da Lua. Use o Perfil para comparar as três direções visuais. Em desenvolvimento • pareamento físico, sincronização online, traduções completas e testes com leitores de tela.</p>'+a('Começar','hoje')+'</details>')
 }
 document.querySelector('.brand').href='#home'
