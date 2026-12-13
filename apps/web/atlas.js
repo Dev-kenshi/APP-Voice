@@ -67,6 +67,206 @@ function atlasTrim(){
  return crop()
 }
 
+// Oficina • consolidate evidence from sources, recall and delayed transfer.
+const studioCSS=document.createElement('style')
+studioCSS.textContent='.studioCard{padding:clamp(16px,4vw,40px);background:var(--panel);border:1px solid var(--line);border-radius:20px;margin:16px 0}.studioCard h3{font-size:1.4rem}.studioCard button,.studioCard .btn{margin:4px}.duet{display:grid;grid-template-columns:1fr 1fr;gap:12px}.duet button{width:100%;margin:4px 0;min-height:64px}.duet [aria-pressed=true]{outline:3px solid var(--focus)}.studioScore{color:var(--accent);font-size:1.5rem;font-weight:800}.studioCard output{display:block;margin-top:12px}#srcResult blockquote{margin:12px 0;border-left:3px solid var(--accent);padding:0 12px;white-space:pre-line}'
+document.head.append(studioCSS)
+function studioState(){
+ const s=atlasState()
+ if(!Array.isArray(s.sources))s.sources=[]
+ if(!Array.isArray(s.proofs))s.proofs=[]
+ if(![3,5,10,20].includes(s.target))s.target=5
+ return s
+}
+function studioLinks(){return '<div class="row">'+a('Oficina de prática','oficina','')+a('Minhas fontes','fontes')+a('Provar autonomia','autonomia')+'</div><br>'}
+const studioDemo=[
+ ['Prazo de entrega','delivery deadline'],['Despesa','expense'],['Receita','revenue'],['Fluxo de caixa','cash flow'],['Estoque','inventory'],['Custo fixo','fixed cost']
+].map(([q,answer])=>({q,a:answer,topic:'Inglês profissional',lang:'en-US'}))
+const studioShuffle=list=>{
+ const result=[...list]
+ for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]]}
+ return result
+}
+function studioPack(){
+ const s=studioState()
+ return state.cards.filter(c=>(!s.deck||c.topic===s.deck)&&!c.open)
+}
+function studio(){
+ const s=studioState(),topics=[...new Set(state.cards.map(c=>c.topic))]
+ if(!topics.includes(s.deck))s.deck=''
+ const pack=studioPack(),done=state.logs.filter(l=>l.date===today()&&['Treino','Revisão','Escuta','Teste','Pares','Cartão'].includes(l.kind)).length
+ show('<small>ACERVO / OFICINA</small><h2>Como quer praticar?</h2>'+studioLinks()+
+ '<div class="studioCard"><div class="studioScore">'+done+' / '+s.target+' tentativas hoje</div><progress aria-label="Meta de prática" value="'+Math.min(s.target,done)+'" max="'+s.target+'"></progress><div class="grid">'+sel('studioGoal','Meta diária',[3,5,10,20],[3,5,10,20].indexOf(s.target))+sel('studioTopic','Baralho',['Todos os temas',...topics],topics.indexOf(s.deck)+1)+'</div><p>'+pack.length+' cartões de resposta curta • '+pack.filter(c=>c.errors&&!c.streak).length+' para corrigir. Projetos abertos ficam em Revisar.</p>'+
+ (pack.length?'':btn('Adicionar 6 cartões de exemplo','studioExample()',''))+
+ '<div class="row">'+['Virar cartões','Teste de alternativas','Associar pares','Escuta e escrita','Refazer erros','Resposta livre'].map((x,i)=>btn(x,'studioStart('+i+')',i===0?'':'soft')).join('')+'</div><output role="status" id="studioNote"></output></div>'+
+ panel('Levar e trazer baralhos','<p>Texto UTF-8 em CSV ou TSV. Use pergunta, resposta, tema e idioma, nessa ordem. Os dois últimos são opcionais. Até 2.000 cartões, sem anexo ou HTML ativo.</p><label>Importar com prévia<input id="studioFile" type="file" accept=".csv,.tsv,.txt"></label><div id="studioPreview"></div>'+btn('Exportar seleção em TSV','studioExport()')+' '+a('Digitar meus pares','treino'))+a('Voltar ao acervo','acervo'))
+ el('studioGoal').onchange=()=>{s.target=Number(v('studioGoal'));save();studio()}
+ el('studioTopic').onchange=()=>{s.deck=topics[el('studioTopic').selectedIndex-1]||'';save();studio()}
+ el('studioFile').onchange=ev=>studioImport(ev.target.files[0])
+}
+function studioExample(){
+ for(const c of studioDemo)if(!state.cards.some(x=>x.q===c.q&&x.a===c.a))state.cards.push({...c})
+ studioState().deck='Inglês profissional';save();studio()
+}
+function studioParse(txt){
+ const text=txt.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n')
+ const first=text.split('\n').find(l=>l.trim()&&!l.startsWith('#'))||''
+ const split=first.includes('\t')?'\t':first.includes(';')?';':','
+ let row=[],field='',quoted=false,rows=[]
+ for(let i=0;i<=text.length;i++){
+  const ch=text[i]??'\n'
+  if(ch==='"'){
+   if(quoted&&text[i+1]==='"'){field+='"';i++}
+   else if(quoted||!field)quoted=!quoted
+   else field+='"'
+  }else if(!quoted&&(ch===split||ch==='\n')){
+   row.push(field.trim());field=''
+   if(ch==='\n'){
+    if(row.some(Boolean)&&!row[0].startsWith('#'))rows.push(row)
+    row=[]
+   }
+  }else field+=ch
+ }
+ if(quoted)throw Error()
+ if(/^(pergunta|question|front|frente)$/i.test(rows[0]?.[0])&&/^(resposta|answer|back|verso)$/i.test(rows[0]?.[1]))rows.shift()
+ if(!rows.length||rows.length>2000||rows.some(r=>!r[0]||!r[1]||r.length>4||r.some(x=>x.length>2000)))throw Error()
+ return rows.map(([q,a,topic,lang])=>({q,a,topic:topic||'Importado',lang:lang||'pt-BR'}))
+}
+async function studioImport(f){
+ const box=el('studioPreview')
+ try{
+  if(!f||f.size>2000000)throw Error()
+  const arr=studioParse(await f.text())
+  const keys=new Set(state.cards.map(c=>JSON.stringify([c.q,c.a])))
+  const fresh=arr.filter(c=>{const k=JSON.stringify([c.q,c.a]);if(keys.has(k))return false;keys.add(k);return true})
+  box.innerHTML='<p>'+fresh.length+' novos • '+(arr.length-fresh.length)+' repetidos</p>'+fresh.slice(0,3).map(c=>'<p>'+e(c.q)+' → '+e(c.a)+'</p>').join('')+(fresh.length?'<button id="studioAccept">Importar selecionados</button>':'')
+  if(fresh.length)el('studioAccept').onclick=()=>{
+   if(vault)return note('Saia do cofre antes de importar.')
+   const candidate={...state,cards:state.cards.concat(fresh)}
+   try{localStorage.setItem(key,JSON.stringify(candidate))}catch{return note('Sem espaço. Nada foi importado.')}
+   state=candidate;studioState().deck='';save();studio();note('Cartões importados.')
+  }
+ }catch{box.textContent='Use um arquivo de até 2 MB com 2 a 4 colunas e aspas balanceadas.'}
+}
+function studioExport(){
+ const arr=studioPack()
+ if(!arr.length)return note('Não há cartões nesta seleção.')
+ const cell=t=>'"'+String(t||'').replace(/^(?=[=+@-])/,"'").replaceAll('"','""')+'"'
+ labDownload('Vozilha-cartoes.tsv',new Blob(['pergunta\tresposta\ttema\tidioma\n'+arr.map(c=>[c.q,c.a,c.topic,c.lang].map(cell).join('\t')).join('\n')],{type:'text/tab-separated-values;charset=utf-8'}))
+}
+function studioStart(mode){
+ let pack=studioShuffle(studioPack())
+ if(mode===4)pack=pack.filter(c=>c.errors&&!c.streak)
+ if(!pack.length)return el('studioNote').textContent=mode===4?'Sem erros pendentes neste baralho.':'Crie cartões, importe um arquivo ou adicione exemplos.'
+ if(mode===4||mode===5)return labRound(pack.slice(0,10))
+ if(mode===1||mode===2){
+  const q=new Set(),answers=new Set()
+  pack=pack.filter(c=>{if(q.has(clean(c.q))||answers.has(clean(c.a)))return false;q.add(clean(c.q));answers.add(clean(c.a));return true})
+  if(pack.length<2)return el('studioNote').textContent='Use pelo menos dois pares com perguntas e respostas distintas.'
+ }
+ if(mode===2)return studioPairs(pack.slice(0,6))
+ studioQuiz(pack.slice(0,10),mode)
+}
+function studioResult(n,correct,errors){
+ show('<small>PRÁTICA CONCLUÍDA</small><h2>'+correct+' de '+n+' na primeira tentativa</h2>'+panel('Próximo passo',errors.length?'<p>Revise estes pares antes de aplicar a ideia.</p>'+errors.map(c=>'<p>'+e(c.q)+' → '+e(c.a)+'</p>').join(''):'Explique com um exemplo que não apareceu nos cartões. Um teste imediato ainda não comprova domínio.')+'<div class="row">'+a('Aplicar em outro contexto','autonomia','')+btn('Outra rodada','studio()')+a('Revisões','deck')+'</div>')
+}
+function studioMark(c,ok,kind,start){
+ const i=state.cards.indexOf(c)
+ if(i<0)return
+ state.cards[i]={...schedule(c,ok,(Date.now()-start)/1000,3),mistake:!ok}
+ log(kind,ok,c.q)
+}
+function studioQuiz(pack,mode,i=0,total=0,errors=[]){
+ if(i===pack.length)return studioResult(pack.length,total,errors)
+ const c=pack[i],kind=['Cartão','Teste','','Escuta'][mode],start=Date.now()
+ const choices=studioShuffle([c,...studioShuffle(pack.filter(x=>x!==c)).slice(0,3)])
+ show('<small>'+kind+' • '+(i+1)+' / '+pack.length+'</small><h2 dir="auto">'+(mode===3?'Ouça e escreva o que entendeu':e(c.q))+'</h2><div id="quizBox" class="studioCard"></div>'+btn('Sair da rodada','studio()'))
+ const box=el('quizBox')
+ let complete=false
+ function mark(ok){
+  if(complete)return
+  complete=true;studioMark(c,ok,kind,start);if(!ok)errors.push(c)
+  box.innerHTML='<h3>'+(ok?'Acertou':'Vamos rever')+'</h3><p dir="auto">'+e(c.q)+' → '+e(c.a)+'</p><button id="quizGo">Continuar</button>'
+  el('quizGo').onclick=()=>studioQuiz(pack,mode,i+1,total+Number(ok),errors)
+  el('quizGo').focus()
+ }
+ if(mode===0){
+  box.innerHTML='<p>Responda de memória e só então confira.</p><button id="flip">Virar cartão</button>'
+  el('flip').onclick=()=>{box.innerHTML='<h3 dir="auto">'+e(c.a)+'</h3><p>Autoavaliação</p><button id="forgot">Rever</button><button id="knew">Lembrei</button>';el('forgot').onclick=()=>mark(false);el('knew').onclick=()=>mark(true)}
+ }else if(mode===1){
+  box.innerHTML=choices.map((x,j)=>'<button class="soft primary" id="choice'+j+'" dir="auto">'+e(x.a)+'</button>').join('')
+  choices.forEach((x,j)=>el('choice'+j).onclick=()=>mark(x===c))
+ }else{
+  box.innerHTML='<button id="hear">Ouvir de novo</button><form id="heard">'+field('typed','Transcrição')+'<button>Conferir</button></form><button id="skipHear" class="soft">Revelar e revisar</button>'
+  el('hear').onclick=()=>speak(c.a,c.lang||'pt-BR')
+  el('heard').onsubmit=ev=>{ev.preventDefault();if(v('typed'))mark(clean(v('typed'))===clean(c.a))}
+  el('skipHear').onclick=()=>mark(false);el('hear').textContent='Ouvir resposta'
+ }
+}
+function studioPairs(pack){
+ const order=studioShuffle(pack),errors=new Set(),done=new Set(),start=Date.now()
+ let chosen=null
+ show('<h2>Associe os pares</h2><p>Escolha uma pergunta e depois a resposta correspondente.</p><div class="duet">'+[pack,order].map((arr,k)=>'<div>'+arr.map((x,i)=>'<button class="soft" id="pair'+k+i+'" dir="auto">'+e(k?x.a:x.q)+'</button>').join('')+'</div>').join('')+'</div><p role="status" id="pairsMsg"></p>'+btn('Sair','studio()'))
+ pack.forEach((x,i)=>el('pair0'+i).onclick=()=>{
+  chosen=x;pack.forEach((y,j)=>el('pair0'+j).setAttribute('aria-pressed',String(y===x)))
+  el('pairsMsg').textContent='Escolha a resposta para '+x.q
+ })
+ order.forEach((x,j)=>el('pair1'+j).onclick=()=>{
+  if(!chosen)return note('Escolha uma pergunta primeiro.')
+  if(x!==chosen){errors.add(chosen);el('pairsMsg').textContent='Esse par não combina. Tente outra resposta.';return}
+  done.add(x);studioMark(x,!errors.has(x),'Pares',start)
+  for(const b of [el('pair0'+pack.indexOf(x)),el('pair1'+j)]){b.disabled=true;b.textContent='✓ '+b.textContent;b.removeAttribute('aria-pressed')}
+  chosen=null;el('pairsMsg').textContent=done.size+' de '+pack.length+' pares'
+  if(done.size===pack.length)studioResult(pack.length,pack.length-errors.size,[...errors])
+ })
+}
+function studioSources(){
+ const s=studioState()
+ show('<small>INVESTIGAÇÃO</small><h2>Minhas fontes</h2>'+studioLinks()+panel('Nova referência','<p>Use material autorizado. Salvar mantém o trecho no navegador e nas cópias que você exportar.</p>'+field('srcTitle','Título, autor, data ou link')+area('srcBody','Trecho ou transcrição revisada')+btn('Guardar fonte','studioStore()',''))+
+ panel('Comparar evidências',field('srcQuery','O que você quer investigar?')+btn('Buscar trechos','studioSearch()','')+'<div id="srcResult" role="status"></div>')+
+ panel('Biblioteca • '+s.sources.length,s.sources.map((x,i)=>'<details><summary>'+e(x.title)+'</summary><p dir="auto">'+e(x.text)+'</p>'+btn('Ler em voz alta','studioListen('+i+')')+' '+btn('Criar lacunas','studioGaps('+i+')')+' '+btn('Excluir','studioDelete('+i+')')+'</details>').join('')||'Comece com um trecho de um livro, uma nota de aula ou sua explicação.'))
+}
+function studioStore(){
+ const title=v('srcTitle'),text=v('srcBody'),s=studioState()
+ if(!title||!text||text.length>16000||title.length>250)return note('Informe título de até 250 caracteres e texto de até 16 mil.')
+ if(s.sources.some(x=>x.text===text))return note('Esse texto já está na biblioteca.')
+ if(vault)return note('Saia do cofre para salvar uma fonte local.')
+ s.sources.push({title,text})
+ try{localStorage.setItem(key,JSON.stringify(state))}catch{s.sources.pop();return note('Espaço insuficiente. Exporte seu perfil.')}
+ studioSources()
+}
+function studioDelete(i){
+ if(confirm('Remover a fonte? Cartões, projetos e cópias anteriores permanecem.')){studioState().sources.splice(i,1);save();studioSources()}
+}
+function studioListen(i){speak(studioState().sources[i].text.slice(0,1600),studioState().lang||'pt-BR')}
+function studioGaps(i){
+ const src=studioState().sources[i];labTrain();el('labTopic').value=src.title;el('labLang').value=studioState().lang||'pt-BR';el('labNotes').value=src.text;el('labPairs').value='';labGaps()
+}
+function studioFind(sources,query){
+ const terms=[...new Set(clean(query).split(/[^\p{L}\p{N}]+/u).filter(t=>t.length>=2))]
+ return sources.flatMap((src,i)=>src.text.split(/[.!?。\n]+/).map((text,j)=>({i,j,text:text.trim(),score:terms.filter(t=>clean(text).includes(t)).length})).filter(x=>x.score).sort((x,y)=>y.score-x.score).slice(0,2)).sort((x,y)=>y.score-x.score).slice(0,12)
+}
+function studioSearch(){
+ const s=studioState(),hits=studioFind(s.sources,v('srcQuery'))
+ el('srcResult').innerHTML=hits.length?'<p>Busca literal. Compare autoria, data e possíveis divergências.</p>'+hits.map(h=>'<blockquote><b>'+e(s.sources[h.i].title)+' • trecho '+(h.j+1)+'</b><br>'+e(h.text)+'</blockquote>').join('')+a('Testar uma hipótese','livre'):'Nenhum trecho encontrado. Use termos presentes nas fontes.'
+}
+function studioProof(){
+ const s=studioState()
+ show('<small>APLICAÇÃO SEM PISTAS</small><h2>Provar autonomia</h2>'+studioLinks()+
+ panel('O que você consegue fazer sozinho?','<p>Escolha algo que possa repetir em sete dias com novos dados. Defina o critério antes de tentar. Esta é uma autoavaliação.</p>'+field('proofSkill','Habilidade',s.goal||'')+field('proofCriteria','Como saber que funcionou?')+area('proofToday','Descreva o que fez e o resultado')+btn('Marcar nova tentativa em 7 dias','studioSchedule()',''))+
+ panel('Revisitas',s.proofs.map((p,i)=>'<details><summary>'+e(p.skill)+' • '+(p.result?e(p.result):p.due>Date.now()?new Date(p.due).toLocaleDateString():'Hoje')+'</summary><p>'+e(p.criteria)+'</p>'+(p.result?'<p>Primeira • '+e(p.first)+'\nNova • '+e(p.second)+'</p>':p.due>Date.now()?'<p>Aguarde a data para testar sem reler sua primeira tentativa.</p>':area('again'+i,'Aplique agora em um caso diferente')+sel('help'+i,'Resultado',['Sem ajuda','Com ajuda','Ainda não consegui'])+btn('Registrar evidência','studioFinish('+i+')'))+'</details>').join('')||'Sem revisitas agendadas.'))
+}
+function studioSchedule(){
+ const [skill,criteria,first]=['proofSkill','proofCriteria','proofToday'].map(v)
+ if(!skill||!criteria||!first)return note('Preencha as três partes.')
+ studioState().proofs.unshift({skill,criteria,first,due:Date.now()+7*day});save();studioProof()
+}
+function studioFinish(i){
+ const p=studioState().proofs[i]
+ if(p.result||p.due>Date.now()||!v('again'+i))return note('Registre a nova tentativa.')
+ p.second=v('again'+i);p.result=v('help'+i);log('Transferência',p.result==='Sem ajuda',p.skill);studioProof()
+}
+
 const atlasCSS=document.createElement('style')
 atlasCSS.textContent=`
 :root{--bg:#0b1720;--panel:#122732;--soft:#203a46;--ink:#f1f8f6;--dim:#b6ced1;--accent:#70e4c8;--actionInk:#08231d;--focus:#a7bcff;--gold:#ffd27e;--line:#48636e;--danger:#ff9daa}
@@ -316,6 +516,11 @@ function atlasWorld(){
  el('view').insertAdjacentHTML('beforeend','<details><summary>Ilhas em lista</summary>'+islands.map((x,i)=>'<p>'+btn(e(x[0]),'quest('+i+')')+'</p>').join('')+'</details>')
 }
 // Keep the original illustrated marketing page independent of the app shell.
+let appLight=document.body.classList?.contains?.('light')||false,landingLight=false
+theme=()=>{
+ if(route==='home'){landingLight=!landingLight;document.body.classList.toggle('light',landingLight)}
+ else {appLight=!appLight;document.body.classList.toggle('light',appLight);try{localStorage.theme=appLight?'light':''}catch{}}
+}
 const landingHome=home
 home=function(){
  landingHome()
@@ -327,6 +532,7 @@ home=function(){
 function atlasRoute(){
  const h=location.hash.slice(1)||'home'
  const landing=h==='home'
+ document.body.classList.toggle('light',landing?landingLight:appLight)
  atlasCSS.media=labStyle.media=landing?'not all':'all'
  if(landing){
   document.body.classList.remove('task','focusMode')
@@ -337,7 +543,7 @@ function atlasRoute(){
   if(learn)learn.href='#areas'
   return
  }
- const pages={areas:atlasAreas,hoje:atlasToday,mundo:atlasWorld,missao:atlasMission,lua:()=>atlasFree(true),livre:()=>atlasFree(false),minuto:atlasMinute,acervo:atlasShelf,perfil:atlasProfile,audio:atlasCapture}
+ const pages={oficina:studio,fontes:studioSources,autonomia:studioProof,areas:atlasAreas,hoje:atlasToday,mundo:atlasWorld,missao:atlasMission,lua:()=>atlasFree(true),livre:()=>atlasFree(false),minuto:atlasMinute,acervo:atlasShelf,perfil:atlasProfile,audio:atlasCapture}
  document.body.classList.toggle('focusMode',!!atlasState().focus)
  document.body.classList.toggle('task',h==='missao')
  if(Object.hasOwn(pages,h)){
@@ -345,9 +551,12 @@ function atlasRoute(){
   el('hero').hidden=true;route=h;pages[h]()
  }else if(Object.hasOwn(Object.prototype,h))location.hash='hoje'
  else labRoute()
- const group=[['hoje','home','minuto','study','areas'],['mundo','map','play','missao','lua','livre','treino'],['audio','clip'],['acervo','deck','tutor','diary'],['perfil','settings','desenvolvimento','transferir','piloto','plans']]
+ const group=[['hoje','home','minuto','study','areas'],['mundo','map','play','missao','lua','livre','treino'],['audio','clip'],['acervo','deck','tutor','diary','oficina','fontes','autonomia'],['perfil','settings','desenvolvimento','transferir','piloto','plans']]
  const labels=atlasLabels[state.lang]||atlasLabels.pt
  el('nav').innerHTML=group.map((list,i)=>'<a '+(list.includes(h)?'class="current" aria-current="page" ':'')+'href="#'+list[0]+'"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="'+atlasIcons[i]+'"/></svg>'+labels[i]+'</a>').join('')
+ if(['acervo','deck','treino','tutor','study','diary'].includes(h))el('view').insertAdjacentHTML('afterbegin',studioLinks())
+ if(h==='hoje')el('view').insertAdjacentHTML('beforeend','<br>'+studioLinks())
+ if(h==='desenvolvimento')el('view').insertAdjacentHTML('afterbegin','<details><summary>Recursos de estudo e limites</summary><p>Oficina • cartões reversíveis, associação, escuta, testes, erros, metas e importação CSV ou TSV. Fontes • busca literal com trechos e criação de lacunas. Autonomia • uma segunda tarefa após sete dias.</p><p>Em desenvolvimento • pronúncia avaliada por modelo, colaboração online, transcrição em nuvem, importação de PDF e pacotes APKG, tutoria multimodal, aulas de especialistas, sincronização e cobrança. O catálogo orienta o estudo de qualquer tema. Não oferece curso pronto para cada assunto.</p>'+studioLinks()+'</details>')
  if(h==='desenvolvimento')el('view').insertAdjacentHTML('afterbegin','<details><summary>Atualização • Atlas de aprendizagem</summary><p>Mercado, Porto, Ponte, Farol e observação da Lua. Use o Perfil para comparar as três direções visuais. Em desenvolvimento • pareamento físico, sincronização online, traduções completas e testes com leitores de tela.</p>'+a('Começar','hoje')+'</details>')
 }
 document.querySelector('.brand').href='#home'
