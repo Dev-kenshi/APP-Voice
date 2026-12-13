@@ -258,6 +258,15 @@ async function main(){
   await fresh.getByText('← Sair da rodada',{exact:true}).click()
   await fresh.getByRole('link',{name:'Continuar de onde parei'}).waitFor()
   await fresh.screenshot({path:'evidence/continuar.png',fullPage:true})
+  await fresh.getByRole('link',{name:'Continuar de onde parei'}).click()
+  for(let i=2;i<=6;i++){
+   await fresh.locator('#roundSkip').click()
+   if(i<6)await fresh.locator('#roundNext').click()
+  }
+  await fresh.waitForURL('**/#resultado-treino')
+  await fresh.reload()
+  await fresh.getByText('0 de 6 acertos',{exact:true}).waitFor()
+  await fresh.getByText('Refazer só os erros',{exact:true}).waitFor()
   await fresh.goto(root+'#plans')
   await fresh.locator('#plan').selectOption({index:2})
   await fresh.getByRole('button',{name:'Calcular diferença'}).click()

@@ -1066,8 +1066,8 @@ function sprintPlan(i,m){
  const ids=[...order.slice(0,lead),...extra,...order.slice(lead)]
  return {ids:ids.slice(0,sprintSize(m)),reason:due.length?'Sua revisão desta trilha está pronta.':r.done.every(Boolean)?'Você terminou as aulas. Aplique a ideia sem pistas.':m>=15?'Comece pelos fundamentos e aplique a ideia em casos novos.':'Treino ligado à aula atual, com exemplos que se alternam.'}
 }
-function validSprint(x){
- return x&&Array.isArray(x.ids)&&x.ids.length>0&&x.ids.length<=9&&x.ids.every(k=>Number.isInteger(k)&&k>=0&&k<9)&&Number.isInteger(x.pos)&&x.pos>=0&&x.pos<x.ids.length&&Array.isArray(x.misses)&&x.misses.every(k=>Number.isInteger(k)&&k>=0&&k<x.pos)&&Number.isSafeInteger(x.seed)&&x.seed>0&&Number.isInteger(x.minutes)&&x.minutes>=1&&x.minutes<=60
+function validSprint(x,finished=false){
+ return x&&Array.isArray(x.ids)&&x.ids.length>0&&x.ids.length<=9&&x.ids.every(k=>Number.isInteger(k)&&k>=0&&k<9)&&Number.isInteger(x.pos)&&x.pos>=0&&(finished?x.pos===x.ids.length:x.pos<x.ids.length)&&Array.isArray(x.misses)&&x.misses.every(k=>Number.isInteger(k)&&k>=0&&k<x.pos)&&Number.isSafeInteger(x.seed)&&x.seed>0&&Number.isInteger(x.minutes)&&x.minutes>=1&&x.minutes<=60
 }
 function startSprint(minutes){
  if(!Number.isInteger(minutes)||minutes<1||minutes>60)return note('Escolha de 1 a 60 minutos inteiros.')
@@ -1076,19 +1076,21 @@ function startSprint(minutes){
  r.session={...sprintPlan(i,minutes),minutes,seed:(r.turn||0)+1,pos:0,misses:[]}
  save();schoolGoto('minuto')
 }
-function sprintView(){
+function sprintView(finished=false){
  const i=schoolData().current,r=schoolRecord(i)
- if(!validSprint(r.session))r.session={...sprintPlan(i,1),minutes:1,seed:(r.turn||0)+1,pos:0,misses:[]}
- const x=r.session,cases=schoolCases(i,x.seed)
+ if(finished&&!validSprint(r.result,true))return schoolHome()
+ if(!finished&&!validSprint(r.session))r.session={...sprintPlan(i,1),minutes:1,seed:(r.turn||0)+1,pos:0,misses:[]}
+ const x=finished?r.result:r.session,cases=schoolCases(i,x.seed)
  const pack=x.ids.map(k=>k<6?schoolCardData(i,Math.floor(k/2),k%2):cases[k-6])
  pack.sprint=x
- save()
+ if(!finished)save()
  schoolRound(pack,x.pos,x.misses.map(k=>pack[k]))
 }
 function sessionPanel(i){
  const r=schoolRecord(i)
  const week=new Set(state.logs.filter(l=>l.date>=touchDate(-6)&&l.date<=today()).map(l=>l.date)).size
  return '<section class="panel"><div class="flag">Seu ritmo · '+week+' de 7 dias com atividade</div><h3>Quanto tempo você tem?</h3>'+
+ (validSprint(r.result,true)?a('Rever último resultado','resultado-treino',''):'')+
  (validSprint(r.session)?'<p>Escolher outro tempo substitui o treino atual.</p>':'')+
  '<div class="quickRow">'+[1,5,15,30].map(m=>btn(m+' min','startSprint('+m+')')).join('')+'</div><details><summary>Outro tempo</summary>'+field('duration','Minutos disponíveis · 1 a 60',10,'number')+btn('Preparar treino','startSprint(Number(v(&quot;duration&quot;)))')+'</details><p class="mini">Duração estimada. Use o tempo restante para explicar a solução em voz alta.</p></section>'
 }
@@ -1258,7 +1260,7 @@ function schoolFinish(i){
 // Route resolution validates the lesson and course before reading any saved state.
 function schoolRoute(){atlasRoute()}
 function schoolPages(h){
- const routes={laboratorio:farolLab,'perfil-estudo':farolProfile,jogos:farolGamesView,raciocinio:()=>farolQuiz(),importar:foxImport,nilo:niloScreen,lembretes:niloSettings,texto:schoolText,agenda:touchAgenda,manual:touchManual}
+ const routes={'resultado-treino':()=>sprintView(true),laboratorio:farolLab,'perfil-estudo':farolProfile,jogos:farolGamesView,raciocinio:()=>farolQuiz(),importar:foxImport,nilo:niloScreen,lembretes:niloSettings,texto:schoolText,agenda:touchAgenda,manual:touchManual}
  const match=/^(trilha|aula|projeto)-(\d{1,2})(?:-([012]))?$/.exec(h)
  if(match){
   const [,type,idx,unit]=match,i=Number(idx)
@@ -1370,13 +1372,21 @@ function schoolRound(pack,pos=0,wrong=[],reviewing=false){
    const old=state.cards.findIndex(x=>x.variant===c.variant&&x.q===c.q)
    if(old<0)state.cards.push(c);else{const orig=state.cards[old];Object.assign(c,orig);state.cards[old]=c}
   }
+  if(pack.sprint&&schoolUnit(c)){
+   const stored=schoolDeckCard(c.course,c.unit,c.part)
+   Object.assign(c,stored)
+   state.cards[state.cards.indexOf(stored)]=c
+  }
   Object.assign(c,schedule(c,ok,(Date.now()-start)/1000,3))
   if(!ok)wrong.push(c)
   if(pack.sprint){
    const r=schoolRecord(schoolData().current),x=pack.sprint
    x.pos=pos+1
    if(!ok)x.misses.push(pos)
-   if(x.pos===pack.length){r.turn=x.seed;delete r.session}
+   if(x.pos===pack.length){
+    r.turn=x.seed;r.result=x;delete r.session
+    globalThis.history?.replaceState?.(null,'','#resultado-treino')
+   }
   }
   log(self?'Autoavaliação':reviewing?'Revisão':'Treino',ok,c.q)
   el('roundAction').hidden=true
@@ -1546,6 +1556,7 @@ function schoolSnapshot(atlas){
   if(!schoolObj(prev))return
   const rec=safe.classes[i]={runs:{},done:[0,0,0],scores:[0,0,0]}
   if(validSprint(prev.session))rec.session=prev.session
+  if(validSprint(prev.result,true))rec.result=prev.result
   if(Number.isSafeInteger(prev.turn)&&prev.turn>=0)rec.turn=prev.turn
   if(Array.isArray(prev.history))rec.history=prev.history.filter(h=>h&&[0,1,2].includes(h.score)&&[0,1,2].includes(h.lesson)&&/^\d{4}-\d{2}-\d{2}$/.test(h.date)).slice(-90).map(({date,lesson,score})=>({date,lesson,score}))
   for(const key of ['draft','project'])if(typeof prev[key]==='string')rec[key]=prev[key].slice(0,4000)

@@ -38,6 +38,15 @@ for(let i=0;i<19;i++){
  assert.ok(view().includes('href="#hoje">← Sair da rodada'))
  nodes.roundSkip.onclick();nodes.roundNext.onclick()
  assert.ok(!schoolRecord(i).session)
+ const result=schoolRecord(i).result
+ assert.ok(validSprint(result,true))
+ const k=result.ids[0]
+ const id=schoolCardData(i,Math.floor(k/2),k%2).id
+ assert.ok(run('state.cards').some(t=>t.id===id&&t.errors===1&&t.due>Date.now()))
+ const count=run('state.logs.length')
+ run('state=restoreGuest()');go('resultado-treino')
+ assert.match(view(),/0 de 1 acertos/)
+ assert.equal(run('state.logs.length'),count)
 }
 go('trilha-0')
 startSprint(15);go('minuto')
