@@ -45,4 +45,35 @@ async function testLab(){
  assert.match(elements.reply.textContent,/Busca por regras/)
  console.log('OK: escopo, links, rotas, treino, simulador, cópia cifrada, integridade, WAV e fallback.')
 }
-testLab().catch(err=>{console.error(err);process.exitCode=1})
+function testAtlas(){
+ global.document.querySelector=()=>({href:''})
+ global.document.body.classList={toggle(){}}
+ const get=id=>document.getElementById(id)
+ get('view').querySelectorAll=()=>[]
+ get('marketFeedback').querySelector=()=>({focus(){}})
+ get('atlasHelp').remove=()=>{}
+ get('q').parentElement={insertAdjacentHTML(){}}
+ location.hash='#hoje'
+ vm.runInThisContext(fs.readFileSync('_site/atlas.js','utf8'))
+ for(const route of ['hoje','mundo','audio','acervo','perfil','missao','lua','livre','minuto','deck','desenvolvimento']){
+  location.hash='#'+route;atlasRoute();assert.ok(get('view').innerHTML.includes('<h2'),route)
+  assert.equal((get('nav').innerHTML.match(/href=/g)||[]).length,5)
+ }
+ const s=atlasState()
+ function attempt(step,profit,cash){
+  get('marketForm').hidden=false
+  get('profit').value=String(profit);get('cash').value=String(cash)
+  atlasCheck(step)
+ }
+ attempt(0,40,40);assert.ok(s.help&&!s.step)
+ attempt(0,40,'−60');assert.equal(s.step,1)
+ get('why').value='O cliente só paga depois.';get('rubric').checked=true
+ attempt(1,0,0);assert.equal(s.step,2)
+ attempt(2,60,-40);assert.equal(s.bridge,true)
+ get('sale').value='100';get('received').value='30';get('costPaid').value='55';get('nextTopic').value='E se o custo mudar?'
+ attempt(3,45,-25);assert.ok(s.due>Date.now()+6*86400000)
+ atlasMission();assert.ok(get('view').innerHTML.includes('Projeto salvo'))
+ s.due=Date.now()-1;attempt(4,100,-60);assert.ok(s.reviewed)
+ console.log('OK: atlas, cinco abas, rotas, erro, ponte, transferência e revisão com tempo simulado.')
+}
+testLab().then(testAtlas).catch(err=>{console.error(err);process.exitCode=1})
