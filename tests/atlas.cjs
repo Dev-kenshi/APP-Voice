@@ -202,6 +202,8 @@ async function main(){
    await p.locator('#foxNext button').click()
   }
   await p.getByText(/Melhor marca/).waitFor()
+  await visit("laboratorio")
+  await p.getByRole("heading",{name:"Como você aprende?"}).waitFor()
   for(let game=4;game<8;game++){
    await visit('jogos')
    await p.getByRole('button',{name:'Jogar',exact:true}).nth(game).click()
