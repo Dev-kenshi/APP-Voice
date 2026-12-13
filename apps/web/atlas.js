@@ -143,7 +143,7 @@ async function studioImport(f){
   if(fresh.length)el('studioAccept').onclick=()=>{
    if(vault)return note('Saia do cofre antes de importar.')
    const candidate={...state,cards:state.cards.concat(fresh)}
-   try{localStorage.setItem(key,JSON.stringify(candidate))}catch{return note('Sem espaço. Nada foi importado.')}
+   if(!persistProfile(candidate))return
    state=candidate;studioState().deck='';save();studio();note('Cartões importados.')
   }
  }catch{box.textContent='Use um arquivo de até 2 MB com 2 a 4 colunas e aspas balanceadas.'}
@@ -240,7 +240,7 @@ function studioStore(){
  if(s.sources.some(x=>x.text===text))return note('Esse texto já está na biblioteca.')
  if(vault)return note('Saia do cofre para salvar uma fonte local.')
  s.sources.push({title,text})
- try{localStorage.setItem(key,JSON.stringify(state))}catch{s.sources.pop();return note('Espaço insuficiente. Exporte seu perfil.')}
+ if(!persistProfile(state)){s.sources.pop();return note('Espaço insuficiente. Exporte seu perfil.')}
  studioSources()
  note('Fonte salva na biblioteca.')
 }

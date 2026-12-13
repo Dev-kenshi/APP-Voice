@@ -142,7 +142,8 @@ async function labMove(read){
    const next=labProfile(JSON.parse(new TextDecoder().decode(await labCrypt(await file.arrayBuffer(),pass,true))))
    if(!msg.isConnected||vault)throw Error()
    if(!confirm('Substituir este perfil por uma cópia com '+next.cards.length+' cartões e '+next.xp+' XP? Salve o atual antes.')){msg.textContent='Cancelado. Perfil mantido.';return}
-   localStorage.setItem(key,JSON.stringify(next));lastSaved=JSON.stringify(next);state=next;prune();location.hash='settings';note('Perfil restaurado.')
+   if(!persistProfile(next)){msg.textContent='Cópia não aplicada. Verifique outras abas e o armazenamento.';return}
+   state=next;prune();location.hash='settings';note('Perfil restaurado.')
   }
  }catch{msg.textContent='Falha. Confira a senha, o arquivo .voz, o limite de 6 MB e o espaço disponível. Saia da conta local antes de restaurar.'}
 }

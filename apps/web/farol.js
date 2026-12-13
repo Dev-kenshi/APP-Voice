@@ -448,7 +448,7 @@ function foxUse(store){
   if(s.sources.some(x=>x.text===text))return note('Esse trecho já está no acervo.')
   if(vault)return note('Saia do cofre antes de guardar a fonte local.')
   s.sources.push({title,text})
-  try{localStorage.setItem(key,JSON.stringify(state))}catch{s.sources.pop();return note('Sem espaço. O texto continua disponível para revisão.')}
+  if(!persistProfile(state)){s.sources.pop();return note('Sem espaço. O texto continua disponível para revisão.')}
   foxNote='';location.hash='fontes'
  }else{
   foxNote=text;schoolText()

@@ -171,15 +171,16 @@ function storageConflict(){
  const banner=el('syncWarning')
  if(banner){
   banner.hidden=false
-  banner.innerHTML='Há progresso mais recente em outra aba. Esta aba está com gravação suspensa. '+a('Exportar esta cópia','transferir')+btn('Carregar versão salva','location.reload()')
+  banner.innerHTML='Há progresso mais recente em outra aba. Esta aba está com gravação suspensa. '+a('Proteger esta cópia','transferir')+btn('Carregar versão salva','location.reload()')
  }
 }
-function save(){
- if(vault)return
+function save(){return persistProfile(state)}
+function persistProfile(profile){
+ if(vault)return false
  try{
   const current=localStorage.getItem(key)
   if(current!==lastSaved){storageConflict();return false}
-  const next=JSON.stringify(state)
+  const next=JSON.stringify(profile)
   localStorage.setItem(key,next);lastSaved=next;return true
  }catch{note('Sem espaço. Exporte os dados antes de sair.');return false}
 }
@@ -365,7 +366,8 @@ async function labMove(read){
    const next=labProfile(JSON.parse(new TextDecoder().decode(await labCrypt(await file.arrayBuffer(),pass,true))))
    if(!msg.isConnected||vault)throw Error()
    if(!confirm('Substituir este perfil por uma cópia com '+next.cards.length+' cartões e '+next.xp+' XP? Salve o atual antes.')){msg.textContent='Cancelado. Perfil mantido.';return}
-   localStorage.setItem(key,JSON.stringify(next));lastSaved=JSON.stringify(next);state=next;prune();location.hash='settings';note('Perfil restaurado.')
+   if(!persistProfile(next)){msg.textContent='Cópia não aplicada. Verifique outras abas e o armazenamento.';return}
+   state=next;prune();location.hash='settings';note('Perfil restaurado.')
   }
  }catch{msg.textContent='Falha. Confira a senha, o arquivo .voz, o limite de 6 MB e o espaço disponível. Saia da conta local antes de restaurar.'}
 }
@@ -2806,7 +2808,7 @@ function foxUse(store){
   if(s.sources.some(x=>x.text===text))return note('Esse trecho já está no acervo.')
   if(vault)return note('Saia do cofre antes de guardar a fonte local.')
   s.sources.push({title,text})
-  try{localStorage.setItem(key,JSON.stringify(state))}catch{s.sources.pop();return note('Sem espaço. O texto continua disponível para revisão.')}
+  if(!persistProfile(state)){s.sources.pop();return note('Sem espaço. O texto continua disponível para revisão.')}
   foxNote='';location.hash='fontes'
  }else{
   foxNote=text;schoolText()
@@ -2962,7 +2964,7 @@ async function studioImport(f){
   if(fresh.length)el('studioAccept').onclick=()=>{
    if(vault)return note('Saia do cofre antes de importar.')
    const candidate={...state,cards:state.cards.concat(fresh)}
-   try{localStorage.setItem(key,JSON.stringify(candidate))}catch{return note('Sem espaço. Nada foi importado.')}
+   if(!persistProfile(candidate))return
    state=candidate;studioState().deck='';save();studio();note('Cartões importados.')
   }
  }catch{box.textContent='Use um arquivo de até 2 MB com 2 a 4 colunas e aspas balanceadas.'}
@@ -3059,7 +3061,7 @@ function studioStore(){
  if(s.sources.some(x=>x.text===text))return note('Esse texto já está na biblioteca.')
  if(vault)return note('Saia do cofre para salvar uma fonte local.')
  s.sources.push({title,text})
- try{localStorage.setItem(key,JSON.stringify(state))}catch{s.sources.pop();return note('Espaço insuficiente. Exporte seu perfil.')}
+ if(!persistProfile(state)){s.sources.pop();return note('Espaço insuficiente. Exporte seu perfil.')}
  studioSources()
  note('Fonte salva na biblioteca.')
 }

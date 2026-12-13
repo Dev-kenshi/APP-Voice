@@ -94,15 +94,16 @@ function storageConflict(){
  const banner=el('syncWarning')
  if(banner){
   banner.hidden=false
-  banner.innerHTML='Há progresso mais recente em outra aba. Esta aba está com gravação suspensa. '+a('Exportar esta cópia','transferir')+btn('Carregar versão salva','location.reload()')
+  banner.innerHTML='Há progresso mais recente em outra aba. Esta aba está com gravação suspensa. '+a('Proteger esta cópia','transferir')+btn('Carregar versão salva','location.reload()')
  }
 }
-function save(){
- if(vault)return
+function save(){return persistProfile(state)}
+function persistProfile(profile){
+ if(vault)return false
  try{
   const current=localStorage.getItem(key)
   if(current!==lastSaved){storageConflict();return false}
-  const next=JSON.stringify(state)
+  const next=JSON.stringify(profile)
   localStorage.setItem(key,next);lastSaved=next;return true
  }catch{note('Sem espaço. Exporte os dados antes de sair.');return false}
 }
