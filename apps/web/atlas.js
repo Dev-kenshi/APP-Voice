@@ -522,9 +522,11 @@ function atlasRate(ok){
 const previousStop=stop
 let voiceTick
 stop=()=>{
+ const band=el('voiceBand'),focused=document.activeElement,restoreFocus=focused&&band?.contains(focused)
  if(rec?.state==='paused')rec.stop()
  previousStop();clearInterval(voiceTick)
- if(el('voiceBand'))el('voiceBand').hidden=true
+ if(band)band.hidden=true
+ if(restoreFocus)el('record')?.focus()
 }
 const previousRecord=record
 record=async()=>{

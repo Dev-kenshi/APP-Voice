@@ -1,8 +1,6 @@
-FASE: Prévia de integração em work/vozilha-400, 17/12/2026.
-ÚLTIMO COMMIT: Confira o HEAD do PR #1. O cofre envia alterações sinalizadas por um salvamento. A renderização não dispara escrita.
-CONCLUÍDO: Diagnóstico, 19 casos, retomada de rascunho, atalhos por teclado, importação de documentos, cofre opcional e simulação de planos.
-EM ANDAMENTO: Revisão da prévia antes de integrar na main.
-PENDENTE: Sincronização entre aparelhos físicos, transcrição em condições reais, piloto e validação do gravador.
-BLOQUEIOS: Sem acesso a aparelhos, Chrome pessoal ou evidência de operação dos serviços em produção.
-TESTES: scripts/check.py passou. CI do PR testa 12 disputas entre abas e sincronização entre dois perfis do Chrome. O gravador tem 5 testes com WAV sintético. Produto 283 aprovados, 2 parciais e 15 pendentes. Segurança em relatório privado.
-PRÓXIMA AÇÃO: Testar com dois aparelhos e dados fictícios, conferir conflito e restauração antes de liberar o cofre.
+FASE: Correções locais para revisão em branch isolada, 17/12/2026.
+BASE: main 346234e (merge do PR #1). GitHub Pages publicou essa base; versão do domínio principal da Vercel não verificada. A versão estática não hospeda o cofre FastAPI.
+CONCLUÍDO: Guardião de Comunicação e revisão aceitam “sexta-feira” sem alterar cartões antigos. O Whisper local recebe todos os canais. Ao parar ou descartar gravação pelo teclado, o foco volta a Gravar quando estava na faixa. HTML portátil regenerado.
+TESTES: python scripts/check.py passou: 136 verificações de qualidade, 110 verificações complementares (contagens não somadas), API/cofre simulados, 5 testes WAV e novas regressões de resposta, foco e áudio estéreo.
+PENDENTE: Chrome pessoal, leitor de tela, transcrição de WAV estéreo de ponta a ponta, conflito e restauração em dois aparelhos físicos, gravador montado e piloto de sete dias. A simulação dos planos não valida pagamento.
+PRÓXIMA AÇÃO: Em prévia isolada, repetir Guardião e revisão, testar a importação de WAV sintético só no canal direito e testar teclado. Em seguida, conferir sincronização e restauração com dois aparelhos de teste. Manter a revisão do cofre em operações sem mudança de conteúdo como proposta até haver regressão dedicada.

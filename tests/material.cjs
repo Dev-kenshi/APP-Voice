@@ -25,7 +25,12 @@ async function verify(){
  const fields={},notices=[]
  global.el=k=>fields[k]??={value:'',selectedIndex:0,dataset:{},isConnected:true}
  global.note=v=>notices.push(v)
- vm.runInThisContext("let foxReading=false,foxNote='';"+s.slice(s.indexOf('function foxAppend('),s.indexOf('function foxDictate('))+s.slice(s.indexOf('async function foxRead('),s.indexOf('async function foxUse(')))
+ vm.runInThisContext("let foxReading=false,foxNote='';"+s.slice(s.indexOf('function foxAppend('),s.indexOf('function foxDictate('))+s.slice(s.indexOf('function foxMono('),s.indexOf('async function foxUse(')))
+ const left=Float32Array.of(0,0),right=Float32Array.of(0.5,-0.5)
+ const decoded=(...channels)=>({numberOfChannels:channels.length,length:channels[0].length,getChannelData:i=>channels[i]})
+ assert.equal(foxMono(decoded(right)),right)
+ assert.deepEqual(foxMono(decoded(left,right)),Float32Array.of(0.25,-0.25))
+ assert.deepEqual(foxMono(decoded(right,right)),right)
  await foxRead('Document',doc)
  assert.equal(el('foxReview').value,'Revisão & prática')
  await foxRead('Document',{size:9*1048576})
@@ -35,6 +40,7 @@ async function verify(){
  assert.equal(el('foxReview').value.length,16000)
  assert.match(el('foxStatus').textContent,/parcial/)
  assert.equal(el('foxStatus').dataset.busy,undefined)
+ console.log('OK • mistura mono/estéreo para a entrada do Whisper local.')
  console.log('OK • DOCX, PPTX, XLSX, rejeição de PDF inválido, limites de vídeo e revisão.')
 }
 verify().catch(err=>{console.error(err);process.exitCode=1})
