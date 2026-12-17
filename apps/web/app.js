@@ -85,7 +85,7 @@ function diary(){let fail=state.logs.filter(x=>!x.ok)
 async function api(path,data){let res=await fetch('/api/'+path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json','X-Voz':'1'},body:data?JSON.stringify(data):undefined});if(!res.ok)throw Error('Falha '+res.status);return res.json()}
 function settings(){show('<h2>Conta e privacidade</h2>'+panel('Perfil deste navegador',field('name','Nome',state.name)+sel('avatar','Personagem',['🦊','🐢','🦉','🐬'],['🦊','🐢','🦉','🐬'].indexOf(state.avatar))+'<label><input type="checkbox" id="mem" '+(state.memory?'checked':'')+'> Memorizar dez consultas e a última fonte no perfil</label>'+sel('days','Histórico em dias',[1,7,30,90],[1,7,30,90].indexOf(state.days))+btn('Salvar','profile()','')+' '+btn('Exportar JSON','backup()')+' '+(vault?'':btn('Apagar locais','wipe()')))+panel('Cofre opcional • servidor local','<p>Visitante sem criptografia. Exporte antes de entrar e proteja o código de recuperação. Só adultos.</p>'+field('user','Usuário (3 a 48 letras ou números)')+field('pass','Senha de 12 ou mais caracteres','','password')+field('code','Código para recuperar a conta')+(vault?'<label><input type="checkbox" id="autoVault" onchange="vault.auto=this.checked;vaultPush()" '+(vault.auto?'checked':'')+'> Sincronizar perfil, fontes e histórico nesta sessão. Atualiza em Hoje a cada 15 s.</label>':'')+'<label><input type="checkbox" id="adult"> Confirmo que tenho 18 anos ou mais.</label><div class="row">'+['Cadastrar','Entrar','Redefinir senha','Enviar perfil ao cofre','Sair','Excluir conta'].map((x,i)=>btn(x,'account('+i+')')).join('')+'</div><p id="accountResult"></p>')+panel('Central de ajuda','<p>Revise cartões vencidos ou importe WAV em Gravar.</p>'+area('msg','Mensagem sem dados pessoais')+btn('Registrar no servidor local','sendLocal(&quot;support&quot;)')+' '+a('Administração','admin')+' '+a('Planos','plans'))+panel('Termos e privacidade','<p>Versão experimental para uso pessoal de adultos. Sem cobranças ou venda de dados. Não registre terceiros sem autorização. Áudio sai da memória ao fechar, exceto arquivos baixados. O ditado pode usar serviço externo. A exclusão local não apaga cópias exportadas, cadastros ou solicitações no servidor. Para remover uma solicitação anote seu protocolo.</p>'+field('ticket','Protocolo')+btn('Remover solicitação','revoke()')))}
 function profile(){state.name=v('name');state.avatar=v('avatar');state.days=+v('days');state.memory=el('mem').checked;if(!state.memory){state.journal=[];state.source=''}save();prune();note('Perfil atualizado.')}
-function prune(){state.logs=state.logs.filter(x=>Date.parse(x.date+'T00:00:00')>=new Date().setHours(0,0,0,0)-(state.days-1)*day);save()}
+function prune(persist=true){state.logs=state.logs.filter(x=>Date.parse(x.date+'T00:00:00')>=new Date().setHours(0,0,0,0)-(state.days-1)*day);if(persist)save()}
 function backup(){let t=document.createElement('a');t.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));t.download='vozilha.json';t.click();setTimeout(()=>URL.revokeObjectURL(t.href),2000)}
 function wipe(){if(confirm('Apagar todo o perfil desta aba?')){state=initial();save();settings()}}
 let vault=false
@@ -163,6 +163,12 @@ globalThis.addEventListener?.('storage',ev=>{
   state=restoreGuest();atlasRoute()
  }else storageConflict()
 })
+function hydrateVault(profile){
+ state={...initial(),...profile}
+ if(typeof atlasState==='function')atlasState()
+ prune(false)
+ return JSON.stringify(state)
+}
 function vaultDirty(){return vault&&vault.last!==JSON.stringify(state)}
 function vaultPush(){
  if(!vault?.auto)return
@@ -181,7 +187,7 @@ async function vaultSync(manual){
   if(v!==vault)return
   if(!push&&r.profile){
    if(!v.auto||!idle()||vaultDirty())return
-   state={...initial(),...r.profile};v.last=JSON.stringify(state)
+   v.last=hydrateVault(r.profile)
    atlasRoute();note('Cofre atualizado.')
   }
   if(push){v.last=snap;if(manual)note('Perfil salvo no cofre.')}
@@ -210,10 +216,9 @@ async function account(i){try{
  if(i===5&&!confirm('Apagar sua conta e o cofre no servidor?'))return
  let r=await api(['register','login','recover','save','logout','delete'][i],i>=4?{client:vault.client}:{user:v('user'),password:v('pass'),code:v('code'),adult:el('adult').checked})
  if(i===1){
-  state={...initial(),...r.profile}
-  vault={client:r.client,version:r.version,last:JSON.stringify(state)}
+  vault={client:r.client,version:r.version,last:hydrateVault(r.profile)}
   vault.poll=setInterval(()=>vaultSync(false),15000)
-  prune();settings()
+  settings()
  }
  if(i>=4){clearInterval(vault.poll);clearTimeout(vault.timer);el('syncWarning').hidden=true;vault=false;state=restoreGuest();settings()}
  el('accountResult').textContent=r.code?'Guarde o código e entre • '+r.code:i===1?'Salve ou ative a sincronização.':'Operação concluída.'

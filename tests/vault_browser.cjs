@@ -15,6 +15,10 @@ async function main() {
   const a = await first.newPage()
   const b = await second.newPage()
   const errors = []
+  const silentWrites = []
+  b.on('request', request => {
+   if (new URL(request.url()).pathname === '/api/save') silentWrites.push(request.method())
+  })
   for (const page of [a, b]) {
    page.on('pageerror', err => errors.push(err.message))
    await page.goto(origin + '/#settings')
@@ -38,6 +42,7 @@ async function main() {
   await b.waitForFunction(() => state.xp === 27, null, {timeout: 22000})
   await b.evaluate(() => { location.hash = 'settings' })
   await b.locator('#autoVault').waitFor()
+  assert.deepEqual(silentWrites, [], 'Abrir Hoje não deve gravar no cofre')
 
   // Freeze the follower on Settings so its automatic read cannot hide the conflict.
   await a.evaluate(async () => { state.xp = 28; await vaultSync(true) })
