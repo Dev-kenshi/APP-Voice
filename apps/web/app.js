@@ -1,6 +1,7 @@
 const el=id=>document.getElementById(id),v=id=>el(id).value.trim(),e=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),btn=(t,f,k='soft')=>'<button type="button" class="'+k+'" onclick="'+f+'">'+t+'</button>',a=(t,h,k='soft')=>'<a class="btn '+k+'" href="#'+h+'">'+t+'</a>',panel=(t,b)=>'<section class="panel"><h3>'+t+'</h3>'+b+'</section>',field=(id,t,z='',type='text')=>'<label>'+t+'<input id="'+id+'" type="'+type+'" value="'+e(z)+'" dir="auto"></label>',area=(id,t,z='')=>'<label>'+t+'<textarea dir="auto" id="'+id+'">'+e(z)+'</textarea></label>',sel=(id,t,options,i=0)=>'<label>'+t+'<select id="'+id+'">'+options.map((x,j)=>'<option '+(i==j?'selected':'')+'>'+e(x)+'</option>').join('')+'</select></label>',today=()=>new Date().toLocaleDateString('sv-SE')
+let lastSaved,pendingWrites=0
 let key='vozilha-v2',initial=()=>({name:'Explorador',avatar:'🦊',stage:islands.map(()=>0),cards:[],journal:[],items:[],coins:0,xp:0,projects:[],source:'',memory:false,logs:[],days:7,lang:'pt',goals:[]}),state=restoreGuest(),route,toast,mic,rec,voice,url,started,reviewIndex
-function restoreGuest(){try{return JSON.parse(localStorage.getItem(key)||'null')||initial()}catch{return initial()}}
+function restoreGuest(){try{lastSaved=localStorage.getItem(key);return JSON.parse(lastSaved||'null')||initial()}catch{return initial()}}
 function note(s){el('status').textContent=s;clearTimeout(toast);toast=setTimeout(()=>el('status').textContent='',5500)}
 function theme(){document.body.classList.toggle('light');try{localStorage.theme=document.body.className}catch{}}
 try{document.body.className=localStorage.theme||''}catch{}
@@ -82,48 +83,153 @@ async function respond(model){let q=v('ask'),s=v('source'),mode=el('mode').selec
 function diary(){let fail=state.logs.filter(x=>!x.ok)
  show('<h2>Diário de bordo</h2><div class="grid">'+[today(),today().slice(0,7)].map(d=>{let r=state.logs.filter(x=>x.date.startsWith(d)&&x.kind!='Áudio');return panel(d,r.filter(x=>x.ok).length+' acertos / '+r.length+' tentativas')}).join('')+'</div>'+panel('Calendário',state.cards.filter(x=>x.due).sort((a,b)=>a.due-b.due).map(x=>'<p>'+new Date(x.due).toLocaleDateString()+' • '+e(x.q)+'</p>').join('')||'Jogue para agendar revisões.')+panel('Lacunas',fail.slice(-8).map(x=>'<p>'+e(x.detail)+'</p>').join('')||'Sem erros registrados.')+panel('Projetos',state.projects.map(x=>'<p>'+e(x.vals.join('\n'))+'</p>').join('')||'Registre sua primeira entrega.')+panel('Histórico de clipes',state.logs.filter(x=>x.kind=='Áudio').map(x=>'<p>'+x.date+' • '+e(x.detail)+'</p>').join('')||'Sem registros.'))}
 async function api(path,data){let res=await fetch('/api/'+path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json','X-Voz':'1'},body:data?JSON.stringify(data):undefined});if(!res.ok)throw Error('Falha '+res.status);return res.json()}
-function settings(){show('<h2>Conta e privacidade</h2>'+panel('Perfil deste navegador',field('name','Nome',state.name)+sel('avatar','Personagem',['🦊','🐢','🦉','🐬'],['🦊','🐢','🦉','🐬'].indexOf(state.avatar))+'<label><input type="checkbox" id="mem" '+(state.memory?'checked':'')+'> Memorizar dez consultas e a última fonte neste aparelho</label>'+sel('days','Dias de retenção do histórico de tentativas',[1,7,30,90],[1,7,30,90].indexOf(state.days))+btn('Salvar','profile()','')+' '+btn('Exportar JSON','backup()')+' '+btn('Apagar locais','wipe()'))+panel('Cofre opcional • servidor local','<p>Use um perfil de navegador por pessoa. O modo visitante mantém dados locais sem criptografia. Ao entrar, o cofre substitui o perfil desta aba. Exporte antes. Salve sua recuperação em local seguro. Piloto exclusivo para adultos.</p>'+field('user','Usuário (3 a 48 letras ou números)')+field('pass','Senha de 12 ou mais caracteres','','password')+field('code','Código para recuperar a conta')+'<label><input type="checkbox" id="adult"> Confirmo que tenho 18 anos ou mais.</label><div class="row">'+['Cadastrar','Entrar','Redefinir senha','Enviar perfil ao cofre','Sair','Excluir conta'].map((x,i)=>btn(x,'account('+i+')')).join('')+'</div><p id="accountResult"></p>')+panel('Central de ajuda','<p>Como revisar? Abra Revisar quando o cartão vencer. Como importar? Use Gravar e escolha um WAV autorizado. Como obter suporte? Registre uma solicitação no servidor local.</p>'+area('msg','Mensagem sem dados pessoais')+btn('Registrar no servidor local','sendLocal(&quot;support&quot;)')+' '+a('Administração','admin')+' '+a('Planos','plans'))+panel('Termos e privacidade','<p>Versão experimental para uso pessoal de adultos. Sem cobranças ou venda de dados. Não registre terceiros sem autorização. Áudio sai da memória ao fechar, exceto arquivos baixados. O ditado pode usar serviço externo. A exclusão local não apaga cópias exportadas, cadastros ou solicitações no servidor. Para remover uma solicitação anote seu protocolo.</p>'+field('ticket','Protocolo')+btn('Remover solicitação','revoke()')))}
+function settings(){show('<h2>Conta e privacidade</h2>'+panel('Perfil deste navegador',field('name','Nome',state.name)+sel('avatar','Personagem',['🦊','🐢','🦉','🐬'],['🦊','🐢','🦉','🐬'].indexOf(state.avatar))+'<label><input type="checkbox" id="mem" '+(state.memory?'checked':'')+'> Memorizar dez consultas e a última fonte no perfil</label>'+sel('days','Histórico em dias',[1,7,30,90],[1,7,30,90].indexOf(state.days))+btn('Salvar','profile()','')+' '+btn('Exportar JSON','backup()')+' '+(vault?'':btn('Apagar locais','wipe()')))+panel('Cofre opcional • servidor local','<p>Visitante sem criptografia. Exporte antes de entrar e proteja o código de recuperação. Só adultos.</p>'+field('user','Usuário (3 a 48 letras ou números)')+field('pass','Senha de 12 ou mais caracteres','','password')+field('code','Código para recuperar a conta')+(vault?'<label><input type="checkbox" id="autoVault" onchange="vault.auto=this.checked;vaultPush()" '+(vault.auto?'checked':'')+'> Sincronizar perfil, fontes e histórico nesta sessão. Atualiza em Hoje a cada 15 s.</label>':'')+'<label><input type="checkbox" id="adult"> Confirmo que tenho 18 anos ou mais.</label><div class="row">'+['Cadastrar','Entrar','Redefinir senha','Enviar perfil ao cofre','Sair','Excluir conta'].map((x,i)=>btn(x,'account('+i+')')).join('')+'</div><p id="accountResult"></p>')+panel('Central de ajuda','<p>Revise cartões vencidos ou importe WAV em Gravar.</p>'+area('msg','Mensagem sem dados pessoais')+btn('Registrar no servidor local','sendLocal(&quot;support&quot;)')+' '+a('Administração','admin')+' '+a('Planos','plans'))+panel('Termos e privacidade','<p>Versão experimental para uso pessoal de adultos. Sem cobranças ou venda de dados. Não registre terceiros sem autorização. Áudio sai da memória ao fechar, exceto arquivos baixados. O ditado pode usar serviço externo. A exclusão local não apaga cópias exportadas, cadastros ou solicitações no servidor. Para remover uma solicitação anote seu protocolo.</p>'+field('ticket','Protocolo')+btn('Remover solicitação','revoke()')))}
 function profile(){state.name=v('name');state.avatar=v('avatar');state.days=+v('days');state.memory=el('mem').checked;if(!state.memory){state.journal=[];state.source=''}save();prune();note('Perfil atualizado.')}
-function prune(){state.logs=state.logs.filter(x=>Date.parse(x.date+'T00:00:00')>=new Date().setHours(0,0,0,0)-(state.days-1)*day);save()}
+function prune(persist=true){state.logs=state.logs.filter(x=>Date.parse(x.date+'T00:00:00')>=new Date().setHours(0,0,0,0)-(state.days-1)*day);if(persist)save()}
 function backup(){let t=document.createElement('a');t.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));t.download='vozilha.json';t.click();setTimeout(()=>URL.revokeObjectURL(t.href),2000)}
 function wipe(){if(confirm('Apagar todo o perfil desta aba?')){state=initial();save();settings()}}
 let vault=false
-let lastSaved
-try{lastSaved=localStorage.getItem(key)}catch{}
 function storageConflict(){
  const banner=el('syncWarning')
  if(banner){
   banner.hidden=false
-  banner.innerHTML='Há progresso mais recente em outra aba. Esta aba está com gravação suspensa. '+a('Proteger esta cópia','transferir')+btn('Carregar versão salva','location.reload()')
+  banner.innerHTML='Progresso alterado em outra aba. Salvamento pausado. '+a('Proteger esta cópia','transferir')+btn('Carregar versão salva','location.reload()')
  }
 }
-function save(){return persistProfile(state)}
+function save(){
+ if(!vault)return persistProfile(state)
+ vault.pending=JSON.stringify(state)
+ vaultPush()
+ return false
+}
+let writeTail=Promise.resolve()
+function lockedWrite(commit){
+ const locks=navigator.locks
+ if(typeof MessageChannel==='undefined'||!locks.query)return locks.request(key,commit)
+ // Serialize this tab locally. Never queue another tab's stale snapshot behind a writer.
+ const task=writeTail.then(()=>locks.request(key,{ifAvailable:true},lock=>{
+  if(!lock){storageConflict();return false}
+  const saved=commit()
+  if(!saved)return false
+  // Keep the lock across a task boundary while storage notifications propagate.
+  return new Promise(resolve=>{
+   const {port1,port2}=new MessageChannel()
+   port1.onmessage=()=>{port1.close();port2.close();resolve(true)}
+   port2.postMessage(0)
+  })
+ }))
+ writeTail=task.catch(()=>false)
+ return task
+}
 function persistProfile(profile){
  if(vault)return false
+ const owner=state
+ const failed=()=>{note('Não foi possível salvar. Proteja sua cópia antes de sair.');return false}
  try{
-  const current=localStorage.getItem(key)
-  if(current!==lastSaved){storageConflict();return false}
   const next=JSON.stringify(profile)
-  localStorage.setItem(key,next);lastSaved=next;return true
- }catch{note('Sem espaço. Exporte os dados antes de sair.');return false}
+  function commit(){
+   if(vault||state!==owner)return false
+   const current=localStorage.getItem(key)
+   if(current!==lastSaved){storageConflict();return false}
+   if(current!==next)localStorage.setItem(key,next)
+   lastSaved=next
+   return true
+  }
+  if(!globalThis.isSecureContext||!globalThis.navigator?.locks?.request)return commit()
+  pendingWrites++
+  try{
+   return lockedWrite(commit).catch(failed).finally(()=>pendingWrites--)
+  }catch{pendingWrites--;return failed()}
+ }catch{return failed()}
 }
+const rescueKey=key+'-pending'
+globalThis.addEventListener?.('pagehide',()=>{
+ if(!vault&&pendingWrites)try{sessionStorage.setItem(rescueKey,JSON.stringify([lastSaved,state]))}catch{}
+})
+function rescueGuest(){
+ try{
+  const raw=sessionStorage.getItem(rescueKey)
+  if(!raw)return
+  sessionStorage.removeItem(rescueKey)
+  const [base,copy]=JSON.parse(raw)
+  if(!copy||!Array.isArray(copy.cards)||JSON.stringify(copy)===lastSaved)return
+  state=copy
+  lastSaved=base
+  save()
+ }catch{note('Confira o progresso antes de continuar.')}
+}
+rescueGuest()
+globalThis.addEventListener?.('beforeunload',ev=>{
+ if(vaultDirty()){ev.preventDefault();ev.returnValue=true}
+})
 globalThis.addEventListener?.('storage',ev=>{
- if(vault||ev.key!==key||ev.newValue===lastSaved)return
- if(['#hoje','#areas','#perfil','#home'].includes(location.hash)&&!document.querySelector('input:focus,textarea:focus')&&JSON.stringify(state)===lastSaved){
-  lastSaved=localStorage.getItem(key);state=restoreGuest();atlasRoute()
+ if(vault||(ev.key!==key&&ev.key!==null)||localStorage.getItem(key)===lastSaved)return
+ if(!pendingWrites&&['#hoje','#areas','#perfil','#home'].includes(location.hash)&&!document.querySelector('input:focus,textarea:focus')&&JSON.stringify(state)===lastSaved){
+  state=restoreGuest();atlasRoute()
  }else storageConflict()
 })
+function hydrateVault(profile){
+ state={...initial(),...profile}
+ prune(false)
+}
+function vaultDirty(){return vault?.pending!=null}
+function vaultPush(){
+ if(!vault?.auto)return
+ clearTimeout(vault.timer)
+ vault.timer=setTimeout(()=>vaultSync(false),600)
+}
+async function vaultSync(manual){
+ const v=vault
+ if(!v||v.busy||!manual&&!v.auto)return
+ if(manual)v.pending=JSON.stringify(state)
+ const snap=v.pending,push=snap!=null
+ const idle=()=>location.hash==='#hoje'&&!document.hidden&&!document.querySelector('input:focus,textarea:focus,select:focus')
+ if(!push&&!idle())return
+ v.busy=true
+ try{
+  const r=await api(push?'save':'sync',{version:v.version,client:v.client,profile:push?JSON.parse(snap):undefined})
+  if(v!==vault)return
+  if(!push&&r.profile){
+   if(!v.auto||!idle()||vaultDirty())return
+   hydrateVault(r.profile)
+   atlasRoute();note('Cofre atualizado.')
+  }
+  if(push){if(v.pending===snap)v.pending=null;if(manual)note('Perfil salvo no cofre.')}
+  v.version=r.version
+ }catch(err){
+  if(v!==vault)return
+  const b=el('syncWarning')
+  b.hidden=false
+  if(err.message==='Falha 409'){
+   v.auto=false
+   if(el('autoVault'))el('autoVault').checked=false
+   b.innerHTML='Cofre alterado. Exporte antes de sair e entre novamente. '+btn('Exportar JSON sem senha','backup()')
+  }else b.innerHTML='Cofre indisponível. Mantenha esta aba aberta. '+btn('Tentar salvar','vaultSync(true)')
+  return
+ }finally{v.busy=false}
+ el('syncWarning').hidden=true
+ if(vaultDirty())vaultPush()
+}
 async function account(i){try{
+ if(vault?.busy)return note('Sincronizando…')
+ if(i===3)return vault?vaultSync(true):note('Entre primeiro.')
+ if(vault&&i<3)return note('Saia antes de trocar de conta.')
+ if(i>=4&&!vault)return note('Entre primeiro.')
+ if(i>=4&&vaultDirty()&&!confirm('Descartar alterações não enviadas?'))return
  if(i===0&&!el('adult').checked)return note('Piloto para maiores de idade.')
  if(i===5&&!confirm('Apagar sua conta e o cofre no servidor?'))return
- if(i===3&&!vault)return note('Entre primeiro.')
- let r=await api(['register','login','recover','save','logout','delete'][i],i===3?{profile:state}:i>=4?{}:{user:v('user'),password:v('pass'),code:v('code'),adult:el('adult').checked})
- if(i===1){vault=true;state={...initial(),...r.profile};prune();settings()}
- if(i>=4){vault=false;state=restoreGuest();settings()}
- el('accountResult').textContent=r.code?'Guarde o código e entre • '+r.code:i===1?'Você entrou. Envie o perfil ao cofre antes de fechar ou sair.':'Operação concluída.'
+ let r=await api(['register','login','recover','save','logout','delete'][i],i>=4?{client:vault.client}:{user:v('user'),password:v('pass'),code:v('code'),adult:el('adult').checked})
+ if(i===1){
+  hydrateVault(r.profile)
+  vault={client:r.client,version:r.version,pending:null}
+  vault.poll=setInterval(()=>vaultSync(false),15000)
+  settings()
+ }
+ if(i>=4){clearInterval(vault.poll);clearTimeout(vault.timer);el('syncWarning').hidden=true;vault=false;state=restoreGuest();settings()}
+ el('accountResult').textContent=r.code?'Guarde o código e entre • '+r.code:i===1?'Salve ou ative a sincronização.':'Operação concluída.'
  el('pass').value=''
- }catch{note('Confira o servidor, a conta e os campos. Use 12 ou mais caracteres.')}}
-async function sendLocal(kind){if(!v('msg'))return note('Preencha o campo.');try{let r=await api('contact',{kind,text:v('msg')});el('msg').value='';prompt('Protocolo local para exclusão. Copie agora.',r.id)}catch{note('Requer o servidor local.')}}
+ }catch{note('Confira servidor, usuário e senha.')}}
+async function sendLocal(kind){if(!v('msg'))return note('Preencha o campo.');try{let r=await api('contact',{kind,text:v('msg')});el('msg').value='';prompt('Copie o protocolo de exclusão.',r.id)}catch{note('Requer o servidor local.')}}
 async function revoke(){try{await api('revoke',{id:v('ticket')});note('Solicitação processada.')}catch{note('Confira o servidor.')}}
 function plans(){show('<h2>Planos em teste</h2><p>Preços em reais por mês. Simulação sem cobrança, sem cartão e sem ativação de benefícios pagos.</p>'+panel('Experimente gratuitamente','<p>Trilhas, jogos e revisões locais estão disponíveis agora. '+a('Experimentar aula','trilha-0')+'</p>')+panel('O que mudaria nos planos propostos','<p>Essencial · mais revisões guiadas. Profissional · análise de projetos. Avançado · devolutivas individuais. Família · perfis separados.</p><p>Em estudo. Não há assinatura ativa, renovação ou cobrança para cancelar. Os dados ficam neste navegador.</p>')+panel('Comparar custo',sel('plan','Plano',['Local • 0','Essencial • 9,90','Profissional • 19,90','Avançado • 39,90','Família • 59,90'])+field('cost','Seu gasto mensal atual',0,'number')+btn('Calcular diferença','calc()')+' '+btn('Checkout de teste','checkout()','')+'<p id="order"></p>')+panel('Lista de interesse local','<p>Apenas para adultos. O contato fica no servidor deste piloto por até 30 dias. Não envia e-mail.</p>'+field('msg','E-mail para contato','','email')+btn('Registrar interesse','sendLocal(&quot;wait&quot;)')))}
 function amount(){return [0,9.9,19.9,39.9,59.9][el('plan').selectedIndex]}

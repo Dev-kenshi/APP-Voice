@@ -1,5 +1,7 @@
 # Vozilha • APP-Voice
 
+**Desenvolvimento** • [Comece pelo guia do Claude](CLAUDE.md) e consulte o [estado da execução](EXECUTION-STATE.md). Com as dependências de desenvolvimento instaladas, rode `python scripts/check.py`.
+
 Aprenda um conceito, explique de memória e use o que aprendeu em um caso novo. O piloto combina uma campanha de 11 ilhas, um caderno com revisões e um projeto opcional de gravador de lapela.
 
 **Comece pelo celular ou computador que já tem.** Baixe o projeto, extraia o ZIP e abra [Vozilha.html](Vozilha.html) no navegador. No GitHub use o botão de download do arquivo, pois a visualização do código não executa o jogo. Clique em Jogar agora. A primeira pergunta pede “antes da reunião” em inglês. Responda “before the meeting” e tente as duas seguintes sem ajuda. Em Aprender, defina sua meta, indique o pré-requisito e gere uma trilha. Em Tutor, cole um trecho autorizado e gere uma lacuna.

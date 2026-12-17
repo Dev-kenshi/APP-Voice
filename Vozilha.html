@@ -76,8 +76,9 @@ if(typeof module!=='undefined')module.exports=islands
 
 </script><script>
 const el=id=>document.getElementById(id),v=id=>el(id).value.trim(),e=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),btn=(t,f,k='soft')=>'<button type="button" class="'+k+'" onclick="'+f+'">'+t+'</button>',a=(t,h,k='soft')=>'<a class="btn '+k+'" href="#'+h+'">'+t+'</a>',panel=(t,b)=>'<section class="panel"><h3>'+t+'</h3>'+b+'</section>',field=(id,t,z='',type='text')=>'<label>'+t+'<input id="'+id+'" type="'+type+'" value="'+e(z)+'" dir="auto"></label>',area=(id,t,z='')=>'<label>'+t+'<textarea dir="auto" id="'+id+'">'+e(z)+'</textarea></label>',sel=(id,t,options,i=0)=>'<label>'+t+'<select id="'+id+'">'+options.map((x,j)=>'<option '+(i==j?'selected':'')+'>'+e(x)+'</option>').join('')+'</select></label>',today=()=>new Date().toLocaleDateString('sv-SE')
+let lastSaved,pendingWrites=0
 let key='vozilha-v2',initial=()=>({name:'Explorador',avatar:'🦊',stage:islands.map(()=>0),cards:[],journal:[],items:[],coins:0,xp:0,projects:[],source:'',memory:false,logs:[],days:7,lang:'pt',goals:[]}),state=restoreGuest(),route,toast,mic,rec,voice,url,started,reviewIndex
-function restoreGuest(){try{return JSON.parse(localStorage.getItem(key)||'null')||initial()}catch{return initial()}}
+function restoreGuest(){try{lastSaved=localStorage.getItem(key);return JSON.parse(lastSaved||'null')||initial()}catch{return initial()}}
 function note(s){el('status').textContent=s;clearTimeout(toast);toast=setTimeout(()=>el('status').textContent='',5500)}
 function theme(){document.body.classList.toggle('light');try{localStorage.theme=document.body.className}catch{}}
 try{document.body.className=localStorage.theme||''}catch{}
@@ -159,48 +160,153 @@ async function respond(model){let q=v('ask'),s=v('source'),mode=el('mode').selec
 function diary(){let fail=state.logs.filter(x=>!x.ok)
  show('<h2>Diário de bordo</h2><div class="grid">'+[today(),today().slice(0,7)].map(d=>{let r=state.logs.filter(x=>x.date.startsWith(d)&&x.kind!='Áudio');return panel(d,r.filter(x=>x.ok).length+' acertos / '+r.length+' tentativas')}).join('')+'</div>'+panel('Calendário',state.cards.filter(x=>x.due).sort((a,b)=>a.due-b.due).map(x=>'<p>'+new Date(x.due).toLocaleDateString()+' • '+e(x.q)+'</p>').join('')||'Jogue para agendar revisões.')+panel('Lacunas',fail.slice(-8).map(x=>'<p>'+e(x.detail)+'</p>').join('')||'Sem erros registrados.')+panel('Projetos',state.projects.map(x=>'<p>'+e(x.vals.join('\n'))+'</p>').join('')||'Registre sua primeira entrega.')+panel('Histórico de clipes',state.logs.filter(x=>x.kind=='Áudio').map(x=>'<p>'+x.date+' • '+e(x.detail)+'</p>').join('')||'Sem registros.'))}
 async function api(path,data){throw Error('Modo local');let res=await fetch('/api/'+path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json','X-Voz':'1'},body:data?JSON.stringify(data):undefined});if(!res.ok)throw Error('Falha '+res.status);return res.json()}
-function settings(){show('<h2>Conta e privacidade</h2>'+panel('Perfil deste navegador',field('name','Nome',state.name)+sel('avatar','Personagem',['🦊','🐢','🦉','🐬'],['🦊','🐢','🦉','🐬'].indexOf(state.avatar))+'<label><input type="checkbox" id="mem" '+(state.memory?'checked':'')+'> Memorizar dez consultas e a última fonte neste aparelho</label>'+sel('days','Dias de retenção do histórico de tentativas',[1,7,30,90],[1,7,30,90].indexOf(state.days))+btn('Salvar','profile()','')+' '+btn('Exportar JSON','backup()')+' '+btn('Apagar locais','wipe()'))+panel('Perfil local','Exporte seu progresso antes de mudar de aparelho ou site. Contas e suporte ficam na instalação com servidor próprio.')+panel('Termos e privacidade','<p>Versão experimental para uso pessoal de adultos. Sem cobranças ou venda de dados. Não registre terceiros sem autorização. Áudio sai da memória ao fechar, exceto arquivos baixados. O ditado pode usar serviço externo. A exclusão local preserva arquivos exportados.</p>'))}
+function settings(){show('<h2>Conta e privacidade</h2>'+panel('Perfil deste navegador',field('name','Nome',state.name)+sel('avatar','Personagem',['🦊','🐢','🦉','🐬'],['🦊','🐢','🦉','🐬'].indexOf(state.avatar))+'<label><input type="checkbox" id="mem" '+(state.memory?'checked':'')+'> Memorizar dez consultas e a última fonte no perfil</label>'+sel('days','Histórico em dias',[1,7,30,90],[1,7,30,90].indexOf(state.days))+btn('Salvar','profile()','')+' '+btn('Exportar JSON','backup()')+' '+(vault?'':btn('Apagar locais','wipe()')))+panel('Perfil local','Exporte seu progresso antes de mudar de aparelho ou site. Contas e suporte ficam na instalação com servidor próprio.')+panel('Termos e privacidade','<p>Versão experimental para uso pessoal de adultos. Sem cobranças ou venda de dados. Não registre terceiros sem autorização. Áudio sai da memória ao fechar, exceto arquivos baixados. O ditado pode usar serviço externo. A exclusão local preserva arquivos exportados.</p>'))}
 function profile(){state.name=v('name');state.avatar=v('avatar');state.days=+v('days');state.memory=el('mem').checked;if(!state.memory){state.journal=[];state.source=''}save();prune();note('Perfil atualizado.')}
-function prune(){state.logs=state.logs.filter(x=>Date.parse(x.date+'T00:00:00')>=new Date().setHours(0,0,0,0)-(state.days-1)*day);save()}
+function prune(persist=true){state.logs=state.logs.filter(x=>Date.parse(x.date+'T00:00:00')>=new Date().setHours(0,0,0,0)-(state.days-1)*day);if(persist)save()}
 function backup(){let t=document.createElement('a');t.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));t.download='vozilha.json';t.click();setTimeout(()=>URL.revokeObjectURL(t.href),2000)}
 function wipe(){if(confirm('Apagar todo o perfil desta aba?')){state=initial();save();settings()}}
 let vault=false
-let lastSaved
-try{lastSaved=localStorage.getItem(key)}catch{}
 function storageConflict(){
  const banner=el('syncWarning')
  if(banner){
   banner.hidden=false
-  banner.innerHTML='Há progresso mais recente em outra aba. Esta aba está com gravação suspensa. '+a('Proteger esta cópia','transferir')+btn('Carregar versão salva','location.reload()')
+  banner.innerHTML='Progresso alterado em outra aba. Salvamento pausado. '+a('Proteger esta cópia','transferir')+btn('Carregar versão salva','location.reload()')
  }
 }
-function save(){return persistProfile(state)}
+function save(){
+ if(!vault)return persistProfile(state)
+ vault.pending=JSON.stringify(state)
+ vaultPush()
+ return false
+}
+let writeTail=Promise.resolve()
+function lockedWrite(commit){
+ const locks=navigator.locks
+ if(typeof MessageChannel==='undefined'||!locks.query)return locks.request(key,commit)
+ // Serialize this tab locally. Never queue another tab's stale snapshot behind a writer.
+ const task=writeTail.then(()=>locks.request(key,{ifAvailable:true},lock=>{
+  if(!lock){storageConflict();return false}
+  const saved=commit()
+  if(!saved)return false
+  // Keep the lock across a task boundary while storage notifications propagate.
+  return new Promise(resolve=>{
+   const {port1,port2}=new MessageChannel()
+   port1.onmessage=()=>{port1.close();port2.close();resolve(true)}
+   port2.postMessage(0)
+  })
+ }))
+ writeTail=task.catch(()=>false)
+ return task
+}
 function persistProfile(profile){
  if(vault)return false
+ const owner=state
+ const failed=()=>{note('Não foi possível salvar. Proteja sua cópia antes de sair.');return false}
  try{
-  const current=localStorage.getItem(key)
-  if(current!==lastSaved){storageConflict();return false}
   const next=JSON.stringify(profile)
-  localStorage.setItem(key,next);lastSaved=next;return true
- }catch{note('Sem espaço. Exporte os dados antes de sair.');return false}
+  function commit(){
+   if(vault||state!==owner)return false
+   const current=localStorage.getItem(key)
+   if(current!==lastSaved){storageConflict();return false}
+   if(current!==next)localStorage.setItem(key,next)
+   lastSaved=next
+   return true
+  }
+  if(!globalThis.isSecureContext||!globalThis.navigator?.locks?.request)return commit()
+  pendingWrites++
+  try{
+   return lockedWrite(commit).catch(failed).finally(()=>pendingWrites--)
+  }catch{pendingWrites--;return failed()}
+ }catch{return failed()}
 }
+const rescueKey=key+'-pending'
+globalThis.addEventListener?.('pagehide',()=>{
+ if(!vault&&pendingWrites)try{sessionStorage.setItem(rescueKey,JSON.stringify([lastSaved,state]))}catch{}
+})
+function rescueGuest(){
+ try{
+  const raw=sessionStorage.getItem(rescueKey)
+  if(!raw)return
+  sessionStorage.removeItem(rescueKey)
+  const [base,copy]=JSON.parse(raw)
+  if(!copy||!Array.isArray(copy.cards)||JSON.stringify(copy)===lastSaved)return
+  state=copy
+  lastSaved=base
+  save()
+ }catch{note('Confira o progresso antes de continuar.')}
+}
+rescueGuest()
+globalThis.addEventListener?.('beforeunload',ev=>{
+ if(vaultDirty()){ev.preventDefault();ev.returnValue=true}
+})
 globalThis.addEventListener?.('storage',ev=>{
- if(vault||ev.key!==key||ev.newValue===lastSaved)return
- if(['#hoje','#areas','#perfil','#home'].includes(location.hash)&&!document.querySelector('input:focus,textarea:focus')&&JSON.stringify(state)===lastSaved){
-  lastSaved=localStorage.getItem(key);state=restoreGuest();atlasRoute()
+ if(vault||(ev.key!==key&&ev.key!==null)||localStorage.getItem(key)===lastSaved)return
+ if(!pendingWrites&&['#hoje','#areas','#perfil','#home'].includes(location.hash)&&!document.querySelector('input:focus,textarea:focus')&&JSON.stringify(state)===lastSaved){
+  state=restoreGuest();atlasRoute()
  }else storageConflict()
 })
+function hydrateVault(profile){
+ state={...initial(),...profile}
+ prune(false)
+}
+function vaultDirty(){return vault?.pending!=null}
+function vaultPush(){
+ if(!vault?.auto)return
+ clearTimeout(vault.timer)
+ vault.timer=setTimeout(()=>vaultSync(false),600)
+}
+async function vaultSync(manual){
+ const v=vault
+ if(!v||v.busy||!manual&&!v.auto)return
+ if(manual)v.pending=JSON.stringify(state)
+ const snap=v.pending,push=snap!=null
+ const idle=()=>location.hash==='#hoje'&&!document.hidden&&!document.querySelector('input:focus,textarea:focus,select:focus')
+ if(!push&&!idle())return
+ v.busy=true
+ try{
+  const r=await api(push?'save':'sync',{version:v.version,client:v.client,profile:push?JSON.parse(snap):undefined})
+  if(v!==vault)return
+  if(!push&&r.profile){
+   if(!v.auto||!idle()||vaultDirty())return
+   hydrateVault(r.profile)
+   atlasRoute();note('Cofre atualizado.')
+  }
+  if(push){if(v.pending===snap)v.pending=null;if(manual)note('Perfil salvo no cofre.')}
+  v.version=r.version
+ }catch(err){
+  if(v!==vault)return
+  const b=el('syncWarning')
+  b.hidden=false
+  if(err.message==='Falha 409'){
+   v.auto=false
+   if(el('autoVault'))el('autoVault').checked=false
+   b.innerHTML='Cofre alterado. Exporte antes de sair e entre novamente. '+btn('Exportar JSON sem senha','backup()')
+  }else b.innerHTML='Cofre indisponível. Mantenha esta aba aberta. '+btn('Tentar salvar','vaultSync(true)')
+  return
+ }finally{v.busy=false}
+ el('syncWarning').hidden=true
+ if(vaultDirty())vaultPush()
+}
 async function account(i){try{
+ if(vault?.busy)return note('Sincronizando…')
+ if(i===3)return vault?vaultSync(true):note('Entre primeiro.')
+ if(vault&&i<3)return note('Saia antes de trocar de conta.')
+ if(i>=4&&!vault)return note('Entre primeiro.')
+ if(i>=4&&vaultDirty()&&!confirm('Descartar alterações não enviadas?'))return
  if(i===0&&!el('adult').checked)return note('Piloto para maiores de idade.')
  if(i===5&&!confirm('Apagar sua conta e o cofre no servidor?'))return
- if(i===3&&!vault)return note('Entre primeiro.')
- let r=await api(['register','login','recover','save','logout','delete'][i],i===3?{profile:state}:i>=4?{}:{user:v('user'),password:v('pass'),code:v('code'),adult:el('adult').checked})
- if(i===1){vault=true;state={...initial(),...r.profile};prune();settings()}
- if(i>=4){vault=false;state=restoreGuest();settings()}
- el('accountResult').textContent=r.code?'Guarde o código e entre • '+r.code:i===1?'Você entrou. Envie o perfil ao cofre antes de fechar ou sair.':'Operação concluída.'
+ let r=await api(['register','login','recover','save','logout','delete'][i],i>=4?{client:vault.client}:{user:v('user'),password:v('pass'),code:v('code'),adult:el('adult').checked})
+ if(i===1){
+  hydrateVault(r.profile)
+  vault={client:r.client,version:r.version,pending:null}
+  vault.poll=setInterval(()=>vaultSync(false),15000)
+  settings()
+ }
+ if(i>=4){clearInterval(vault.poll);clearTimeout(vault.timer);el('syncWarning').hidden=true;vault=false;state=restoreGuest();settings()}
+ el('accountResult').textContent=r.code?'Guarde o código e entre • '+r.code:i===1?'Salve ou ative a sincronização.':'Operação concluída.'
  el('pass').value=''
- }catch{note('Confira o servidor, a conta e os campos. Use 12 ou mais caracteres.')}}
-async function sendLocal(kind){if(!v('msg'))return note('Preencha o campo.');try{let r=await api('contact',{kind,text:v('msg')});el('msg').value='';prompt('Protocolo local para exclusão. Copie agora.',r.id)}catch{note('Requer o servidor local.')}}
+ }catch{note('Confira servidor, usuário e senha.')}}
+async function sendLocal(kind){if(!v('msg'))return note('Preencha o campo.');try{let r=await api('contact',{kind,text:v('msg')});el('msg').value='';prompt('Copie o protocolo de exclusão.',r.id)}catch{note('Requer o servidor local.')}}
 async function revoke(){try{await api('revoke',{id:v('ticket')});note('Solicitação processada.')}catch{note('Confira o servidor.')}}
 function plans(){show('<h2>Planos em teste</h2><p>Preços em reais por mês. Simulação sem cobrança, sem cartão e sem ativação de benefícios pagos.</p>'+panel('Experimente gratuitamente','<p>Trilhas, jogos e revisões locais estão disponíveis agora. '+a('Experimentar aula','trilha-0')+'</p>')+panel('O que mudaria nos planos propostos','<p>Essencial · mais revisões guiadas. Profissional · análise de projetos. Avançado · devolutivas individuais. Família · perfis separados.</p><p>Em estudo. Não há assinatura ativa, renovação ou cobrança para cancelar. Os dados ficam neste navegador.</p>')+panel('Comparar custo',sel('plan','Plano',['Local • 0','Essencial • 9,90','Profissional • 19,90','Avançado • 39,90','Família • 59,90'])+field('cost','Seu gasto mensal atual',0,'number')+btn('Calcular diferença','calc()')+' '+''+'<p id="order"></p>'))}
 function amount(){return [0,9.9,19.9,39.9,59.9][el('plan').selectedIndex]}
@@ -285,15 +391,20 @@ function labDev(){
 }
 function labPilot(){
  show('<small>HIPÓTESE COMERCIAL</small><h2>Oficina de sete dias</h2>'+panel('Primeiro cliente','Convide um adulto que precisa apresentar resultados em inglês. Use um relatório fictício, peça uma explicação antes e depois da oficina e avalie clareza, números e autonomia. Teste interesse pelo preço antes de cobrar. Nenhum pagamento está ativo.')+
- panel('Simular uma turma',field('students','Pessoas',10,'number')+field('price','Preço por pessoa em R$',49,'number')+field('minutes','Suporte por pessoa em minutos',45,'number')+field('hour','Custo da hora em R$',40,'number')+field('fixed','Outros custos da turma em R$',0,'number')+'<p id="pilotResult" role="status"></p><a target="_blank" rel="noopener" href="'+labRows[24].url+'">Planilha financeira ↗</a>')+a('Voltar','desenvolvimento'))
+ panel('Simular uma turma',field('students','Pessoas',10,'number')+field('price','Preço por pessoa em R$',49,'number')+field('minutes','Suporte por pessoa em minutos',45,'number')+field('hour','Custo da hora em R$',40,'number')+field('fixed','Outros custos da turma em R$',0,'number')+'<p>IA por turma · hipótese editável. Use o custo médio estimado por consulta, incluindo o processamento de voz quando aplicável. O zero inicial não representa uma tarifa garantida.</p>'+field('aiCalls','Consultas por pessoa',10,'number')+field('aiPrice','Custo por consulta em R$',0,'number')+'<p id="pilotResult" role="status"></p><a target="_blank" rel="noopener" href="'+labRows[24].url+'">Planilha financeira ↗</a>')+a('Comparar planos','plans')+a('Voltar','desenvolvimento'))
  const ids=['students','price','minutes','hour','fixed']
  function calcPilot(){
   const [n,p,m,h,f]=ids.map(id=>v(id)===''?NaN:Number(v(id)))
   const money=x=>x.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
-  const unit=p-m*h/60
-  el('pilotResult').textContent=(!Number.isInteger(n)||[n,p,m,h,f].some(x=>!Number.isFinite(x)||x<0||x>1000000))?'Confira os valores.':'Receita bruta '+money(n*p)+' • Suporte '+money(n*m*h/60)+' • Saldo '+money(n*unit-f)+' antes de tributos, taxas e custos omitidos. '+(unit>0?'Para cobrir os custos informados, '+Math.max(1,Math.ceil(f/unit))+' participante(s).':'A turma não gera contribuição positiva.')
+  const input=id=>v(id)===''?NaN:Number(v(id))
+  const calls=input('aiCalls'),price=input('aiPrice')
+  const ai=calls*price,unit=p-m*h/60-ai
+  el('pilotResult').textContent=(!Number.isInteger(n)||n===0||!Number.isInteger(calls)||[n,p,m,h,f,calls,price].some(x=>!Number.isFinite(x)||x<0||x>1000000))?'Confira os valores.':'Receita bruta '+money(n*p)+' • Suporte '+money(n*m*h/60)+' • IA '+money(n*ai)+' • Saldo '+money(n*unit-f)+' antes de tributos, taxas e custos omitidos. '+(unit>0?'Para cobrir os custos informados, '+Math.max(1,Math.ceil(f/unit))+' participante(s).':'A turma não gera contribuição positiva.')
  }
- ids.forEach(id=>el(id).oninput=calcPilot);calcPilot()
+ el('aiCalls').value='10';el('aiPrice').value='0'
+ el('aiPrice').step='any'
+ for(const id of [...ids,'aiCalls','aiPrice']){el(id).min=id==='students'?1:0;el(id).oninput=calcPilot}
+ calcPilot()
 }
 function labWav(buffer){
  const d=new DataView(buffer),str=i=>String.fromCharCode(...new Uint8Array(buffer,i,4)),num=i=>d.getUint32(i,true)
@@ -366,7 +477,7 @@ async function labMove(read){
    const next=labProfile(JSON.parse(new TextDecoder().decode(await labCrypt(await file.arrayBuffer(),pass,true))))
    if(!msg.isConnected||vault)throw Error()
    if(!confirm('Substituir este perfil por uma cópia com '+next.cards.length+' cartões e '+next.xp+' XP? Salve o atual antes.')){msg.textContent='Cancelado. Perfil mantido.';return}
-   if(!persistProfile(next)){msg.textContent='Cópia não aplicada. Verifique outras abas e o armazenamento.';return}
+   if(!await persistProfile(next)){msg.textContent='Cópia não aplicada. Verifique outras abas e o armazenamento.';return}
    state=next;prune();location.hash='settings';note('Perfil restaurado.')
   }
  }catch{msg.textContent='Falha. Confira a senha, o arquivo .voz, o limite de 6 MB e o espaço disponível. Saia da conta local antes de restaurar.'}
@@ -438,8 +549,95 @@ async function labAI(){
  finally{session?.destroy()}
 }
 const labOriginal=go
+// This rehearsal never requests a payment or writes to an account.
+const trialKey='vozilha-demo-plan'
+let trialPlan=0
+try{
+ const saved=Number(sessionStorage.getItem(trialKey))
+ if(Number.isInteger(saved)&&saved>0&&saved<=4)trialPlan=saved
+}catch{}
+function trialSetup(){
+ el('view').insertAdjacentHTML('beforeend',panel('Ensaiar uma assinatura',
+  '<p>Simulação sem cobrança. Escolha um plano no comparador acima. O ensaio fica nesta aba, sem dados de pagamento ou benefícios reais.</p><div id="trialBox" tabindex="-1" aria-live="polite"></div>'+
+  a('Estimar custos de IA','piloto')+' '+a('Desafiar um amigo','desafio')))
+ trialView()
+}
+function trialView(mode='idle',index=0){
+ const box=el('trialBox')
+ const names=['Local','Essencial','Profissional','Avançado','Família']
+ const current='<p>Plano simulado · <strong>'+names[trialPlan]+'</strong></p>'
+ const action=(id,label)=>'<button id="'+id+'" type="button">'+label+'</button>'
+ const active=mode==='review'||mode==='cancel'
+ let text=''
+ if(mode==='cancel')text='Voltar ao plano Local agora? Seus exercícios e seu histórico serão preservados.'
+ if(mode==='review')text=names[index]+' · '+amount().toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' por mês no cenário proposto. Total a pagar hoje R$ 0,00. Sem renovação real.'
+ if(mode==='done')text=index?'Simulação confirmada. Nenhuma taxa gerada.':'Cancelamento simulado concluído. Nenhum pagamento pendente.'
+ if(mode==='same')text='Selecione um plano diferente no comparador.'
+ box.innerHTML=current+(text?'<p>'+text+'</p>':'')+'<div class="row">'+(active?
+  action('trialApprove',mode==='cancel'?'Confirmar cancelamento simulado':'Confirmar simulação')+action('trialBack','Voltar sem alterar'):
+  action('trialPreview','Revisar seleção')+(trialPlan?action('trialCancel','Simular cancelamento'):''))+'</div>'
+ if(active){
+  el('trialApprove').onclick=()=>{
+   trialPlan=index
+   try{if(index)sessionStorage.setItem(trialKey,String(index));else sessionStorage.removeItem(trialKey)}catch{note('Ensaio disponível até atualizar a página.')}
+   trialView('done',index)
+  }
+  el('trialBack').onclick=()=>trialView('back')
+ }else{
+  el('trialPreview').onclick=()=>{
+   const i=el('plan').selectedIndex
+   if(i<0||i>=names.length||i===trialPlan)return trialView('same')
+   trialView(i?'review':'cancel',i)
+  }
+  if(trialPlan)el('trialCancel').onclick=()=>trialView('cancel')
+ }
+ el('plan').onchange=()=>{el('order').textContent='';trialView()}
+ if(mode!=='idle')box.focus()
+}
+// Invitations refer only to published curriculum indices, never a learner's profile.
+function labDuel(hash){
+ if(typeof schoolData!=='function')return
+ const link=/^convite-(\d{1,2})-(\d{1,2})$/.exec(hash)
+ if(hash==='desafio'){
+  schoolShow('<div class="flag">Em dupla</div><h2>Desafiar um amigo</h2><p>Escolham uma pergunta e comparem as explicações depois. O link contém apenas a trilha e a aula. Não inclui nomes, respostas ou progresso.</p>'+
+   panel('Montar convite',sel('duelTopic','Trilha',schoolTopics.map(c=>e(c.title)),schoolData().current)+'<div id="duelUnits"></div><div id="duelLink"></div>')+a('Voltar ao perfil','perfil'))
+  function invitation(){
+   const i=el('duelTopic').selectedIndex,j=el('duelUnit').selectedIndex
+   if(!schoolTopics[i]?.lessons[j])return
+   const code='convite-'+i+'-'+j
+   const root=location.hostname==='dev-kenshi.github.io'?'https://dev-kenshi.github.io/APP-Voice/':'https://app-voice.vercel.app/'
+   const share=root+'#'+code
+   el('duelLink').innerHTML=(location.hostname!=='app-voice.vercel.app'&&location.hostname!=='dev-kenshi.github.io'?'<p>O link público exige a publicação desta versão. Aqui você pode testar a pergunta.</p>':'')+'<label>Link para o site público<input readonly id="duelAddress" value="'+share+'"></label><div class="row"><button type="button" id="copyDuel">Copiar link</button>'+a('Testar pergunta',code)+'</div><p role="status" id="duelMsg"></p>'
+   el('copyDuel').onclick=async()=>{
+    const msg=el('duelMsg')
+    try{await navigator.clipboard.writeText(share);msg.textContent='Link copiado. Você decide com quem compartilhar.'}
+    catch{el('duelAddress')?.select();msg.textContent='Copie o texto selecionado para compartilhar.'}
+   }
+  }
+  function options(){
+   const i=el('duelTopic').selectedIndex
+   el('duelUnits').innerHTML=sel('duelUnit','Aula',schoolTopics[i].lessons.map(t=>e(t[0])),0)
+   el('duelUnit').onchange=invitation
+   invitation()
+  }
+  el('duelTopic').onchange=options;options()
+  return
+ }
+ const i=Number(link?.[1]),j=Number(link?.[2]),course=schoolTopics[i],t=course?.lessons[j]
+ if(!t)return schoolShow('<h2>Convite indisponível</h2><p>Escolha uma aula do catálogo para criar outro desafio.</p>'+a('Novo desafio','desafio'))
+ const order=studioShuffle([3,4,5])
+ schoolShow('<div class="flag">Desafio em dupla · '+e(course.title)+'</div><h2>'+e(t[0])+'</h2><p>Responda sem consultar a aula. Só você vê sua tentativa.</p>'+
+  panel(e(t[2]),'<div id="duelChoices">'+order.map((k,n)=>'<button type="button" class="answer" id="duelPick'+n+'">'+e(t[k])+'</button>').join('')+'</div><div id="duelReview" tabindex="-1" role="status"></div>')+a('Criar outro desafio','desafio'))
+ order.forEach((k,n)=>el('duelPick'+n).onclick=()=>{
+  el('duelChoices').hidden=true
+  const result=el('duelReview')
+  result.innerHTML='<strong>'+(k===3?'Acertou!':'Vamos revisar.')+'</strong><p>Resposta · '+e(t[3])+'</p><p>'+e(t[6])+'</p><p>Agora explique a regra a seu amigo usando outro exemplo.</p>'+a('Praticar esta aula','aula-'+i+'-'+j)
+  result.focus()
+ })
+}
 function labRoute(){
  const hash=location.hash.slice(1),custom={desenvolvimento:labDev,treino:labTrain,clip:labClip,piloto:labPilot,transferir:labTransfer}
+ if(hash==='desafio'||hash.startsWith('convite-'))custom[hash]=()=>labDuel(hash)
  if(Object.hasOwn(custom,hash)){
   stop();voice?.abort();if(url)URL.revokeObjectURL(url);blob=null
   if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel()
@@ -448,6 +646,7 @@ function labRoute(){
  }else labOriginal()
  const links=[['map','Jogar'],['study','Aprender'],['treino','Treino'],['audio','Gravar'],['deck','Revisar'],['tutor','Tutor'],['diary','Diário'],['settings','Conta'],['clip','Clip'],['desenvolvimento','Desenvolvimento']]
  el('nav').innerHTML=links.map(([h,t])=>'<a class="'+(h===route?'current':'')+'" href="#'+h+'">'+t+'</a>').join('')
+ if(route==='plans')trialSetup()
  if(route==='settings')el('view').insertAdjacentHTML('afterbegin',a('Transferir perfil protegido','transferir',''))
  if(route==='audio')el('view').insertAdjacentHTML('beforeend',a('Analisar WAV do Clip','clip'))
  if(route==='tutor')el('reply').insertAdjacentHTML('beforebegin',sel('aiLang','Idioma do modelo já instalado',['English','Español','Português'],2)+btn('Consultar IA do aparelho','labAI()')+'<p>Experimental. Sem download automático. Se indisponível, uso busca textual.</p>')
@@ -1556,18 +1755,94 @@ function sessionPanel(i){
  '<div class="quickRow">'+[1,5,15,30].map(m=>btn(m+' min','startSprint('+m+')')).join('')+'</div><details><summary>Outro tempo</summary>'+field('duration','Minutos disponíveis · 1 a 60',10,'number')+btn('Preparar treino','startSprint(Number(v(&quot;duration&quot;)))')+'</details><p class="mini">Duração estimada. Use o tempo restante para explicar a solução em voz alta.</p></section>'
 }
 
+// Order follows the stable course IDs. Each case joins multiple skills.
+const fieldCases=[
+ ['Na reunião, as vendas passaram de 52 para 60. Peça uma revisão antes da próxima reunião.','Sales rose by eight. Could you review the figures before our next meeting?','Sales rose to eight. Could you review the figures by Friday?','By eight mede o aumento. Before exclui o início da reunião. Como pediria o envio até sexta?'],
+ ['Um curso de R$ 180 tem desconto de 25%. Você paga em três parcelas iguais sem juros. Quanto sai cada uma?','R$ 45','R$ 15','Sobra ¾ do preço, ou R$ 135. R$ 15 é o desconto por parcela.'],
+ ['Venda a prazo de R$ 800 com custo de R$ 500 já pago no mês anterior. Qual o efeito hoje?','Lucro bruto de R$ 300 e nenhum recebimento','Entrada de R$ 300 no caixa','A receita e o custo entram no resultado. O cliente ainda não pagou.'],
+ ['A coluna B guarda entregas. F1 contém a meta fixa positiva. Qual fórmula copiar para baixo para calcular a fração atingida?','=B2/$F$1','=B2/F1','Só B2 deve mudar de linha. Formate o resultado como porcentagem.'],
+ ['Em Python, n começa em 3. Para cada x em [1, 4, 6], faça n = n + x apenas se x > n. Como termina?','7','13','Ignore 1. Some 4 para obter 7. Como 6 é menor que 7, o total fica em 7.'],
+ ['Dois carrinhos percorrem 12 m em 4 s e 6 s. Só o primeiro recebeu rodas novas. A pista também mudou.','O primeiro foi mais rápido, mas a causa é incerta','As rodas novas explicam toda a diferença','Compare 3 m/s e 2 m/s. Para isolar as rodas, mantenha a mesma pista.'],
+ ['Uma entrega rende R$ 32 e custa R$ 20 em gastos variáveis. Com R$ 600 fixos, 48 entregas bastam?','Faltam duas','Sobram duas','Cada entrega cobre R$ 12. O equilíbrio exige 50 entregas.'],
+ ['Um diário de 1897 relata uma greve. Qual conclusão respeita a evidência?','Há um relato do século XIX','Toda a cidade apoiou a greve','O autor testemunha uma perspectiva. Procure registros de outros grupos.'],
+ ['Cartaz em tela com data escondida entre cinco títulos do mesmo tamanho. O que testar?','Isolar a data e reforçar o contraste','Aumentar tudo igualmente','O espaço vazio e o contraste guiam o olhar. Peça que alguém localize a data.'],
+ ['Em escala 1 para 100, um quarto mede 4 por 3 cm. Quanto rodapé cobre todo o perímetro, sem descontar portas?','14 m','12 m','Na realidade são 4 por 3 m. Some quatro lados. A área seria 12 m².'],
+ ['Regra fictícia da biblioteca. Visitantes podem entrar aos sábados, exceto em feriados. Um sábado é feriado.','A permissão geral não se aplica','A entrada é obrigatória','Identifique o destinatário, a permissão e a exceção antes de concluir.'],
+ ['Entre voluntários de uma academia, a média semanal passou de 40 a 50 minutos. O que publicar?','O grupo aumentou a média em 25%','A cidade inteira aumentou em 10%','Divida 10 por 40. A seleção de voluntários limita a generalização.'],
+ ['Em 4/4, a semínima vale um pulso a 120 BPM. Quanto duram oito compassos completos?','16 segundos','32 segundos','São 32 pulsos a dois por segundo. Marque quatro batidas e confira.'],
+ ['Você releu um capítulo e reconheceu o exemplo. Como verificar se aprendeu a regra?','Fechar o texto e resolver outra situação','Destacar as frases conhecidas','Explique a regra sem olhar e aplique-a a dados diferentes. Depois confira.'],
+ ['Choveu 30 mm em três dias e 42 mm em seis dias. Qual período teve maior média diária?','O primeiro','O segundo','Compare períodos na mesma unidade. As médias são 10 e 7 mm por dia.'],
+ ['Uma receita para quatro leva 200 g de arroz. Há pacotes de 250 g a R$ 4 e 500 g a R$ 7. Para oito pessoas, qual escolha custa menos?','Um de 500 g','Dois de 250 g','Você precisa de 400 g. Dois pacotes pequenos custam R$ 8 para os mesmos 500 g.'],
+ ['Após uma mudança, o prazo médio caiu de oito para seis dias. Como registrar o resultado sem presumir a causa?','O prazo médio caiu 25% no período','Minha ação garantiu ganho de 2%','Dois dias sobre oito equivalem a 25%. Outras mudanças podem ter contribuído.'],
+ ['Na feira, localize duas mochilas e pergunte o preço delas em espanhol.','¿Dónde están las mochilas? ¿Cuánto cuestan?','¿Dónde está las mochilas? ¿Cuánto cuesta?','Ambos os verbos concordam com o plural mochilas. Como diria no singular?'],
+ ['Lia pediu a Bia que ela enviasse a ata logo. Bia fará o envio hoje. Como evitar dúvida?','Bia enviará a ata hoje até as 16h.','Ela encaminhará a ata em breve.','Nomeie a pessoa, a entrega e o prazo. Confirme se o horário é viável.']
+]
+function assessPath(i=schoolData().current,j=0,hits=[]){
+ const c=schoolTopics[i],t=c.lessons[j],r=schoolRecord(i)
+ if(!t){
+  r.probe=hits
+  save()
+  return pathReport(i)
+ }
+ schoolShow('<div class="learn">'+btn('← Hoje','schoolGoto(&quot;hoje&quot;)')+'<p>'+e(c.title)+' · '+(j+1)+' de 3</p><h2>Por onde começar?</h2><p>Escolha sem consultar. A sondagem não altera seu XP nem suas aulas.</p><section><h3>'+e(t[2])+'</h3>'+
+ studioShuffle([3,4,5]).concat(6).map(k=>'<button type="button" class="answer" id="probe'+k+'">'+(k===6?'Não sei ainda':e(t[k]))+'</button>').join('')+'</section></div>')
+ for(const k of [3,4,5,6])el('probe'+k).onclick=()=>assessPath(i,j+1,[...hits,Number(k===3)])
+}
+function probeOK(h){return Array.isArray(h)&&h.length===3&&h.every(k=>k===1||k===0)}
+function pathReport(i){
+ const r=schoolRecord(i),c=schoolTopics[i],gap=r.probe.indexOf(0)
+ schoolShow('<div class="learn">'+btn('← Hoje','schoolGoto(&quot;hoje&quot;)')+'<h2>'+r.probe.reduce((x,y)=>x+y)+' de 3 · '+e(c.title)+'</h2>'+
+ (gap<0?btn('Aplicar em um caso novo','fieldTrial('+i+')','primary'):a('Revisar '+e(c.lessons[gap][0]),'aula-'+i+'-'+gap,'primary'))+
+ c.lessons.map((t,j)=>panel((r.probe[j]?'Acertou':'Revisar')+' · '+e(t[0]),'<p>'+e(t[2])+'</p><strong>'+e(t[3])+'</strong><p>'+e(t[6])+'</p>')).join('')+a('Ver trilha','trilha-'+i)+'</div>')
+}
+function fieldTrial(i,choice){
+ const r=schoolRecord(i),[q,right,other,why]=fieldCases[i]
+ let body=''
+ if(choice===undefined){
+  body=studioShuffle([1,2]).map(k=>btn(e(k===1?right:other),'fieldTrial('+i+','+k+')','answer')).join('')
+ }else{
+  const ok=choice===1
+  r.returnOn=touchDate(ok?7:1)
+  log('Caso prático',ok,q)
+  body='<div class="example"><strong>'+(ok?'Acertou':'Confira a solução')+' · '+e(right)+'</strong><p>'+e(why)+'</p></div><p>Ensine a ideia com suas palavras e invente outro exemplo. O que faltou?</p>'+
+   btn('Preciso da regra','schoolGoto(&quot;aula-'+i+'-'+weakLesson(i)+'&quot;)')+btn('Quero outro exemplo','schoolTransfer('+i+')')+a('Consigo aplicar','projeto-'+i)+
+   '<p>Volte em '+r.returnOn.split('-').reverse().join('/')+' para resolver outros casos sem pistas.</p>'
+ }
+ schoolShow('<div class="learn">'+btn('← Voltar à trilha','schoolGoto(&quot;trilha-'+i+'&quot;)')+'<h2>Caso prático · '+e(schoolTopics[i].title)+'</h2><section><p>'+e(q)+'</p>'+body+'</section></div>')
+}
+function weakLesson(i){
+ const r=schoolRecord(i),gap=probeOK(r.probe)?r.probe.indexOf(0):-1
+ if(gap>=0&&!r.done[gap])return gap
+ const k=r.done.findIndex(x=>!x)
+ return k<0?r.scores.indexOf(Math.min(...r.scores)):k
+}
+function pathMap(i){
+ const r=schoolRecord(i),n=schoolCount(i)*2
+ const solo=r.scores.reduce((x,y,j)=>x+(r.done[j]?y:0),0)
+ return '<section class="panel"><h3>Mapa de prática</h3><p>Pré-requisitos sugeridos para o projeto. Você pode estudar em qualquer ordem.</p><ol>'+
+ schoolTopics[i].lessons.map((t,j)=>'<li>'+a(e(t[0])+(r.done[j]?' ✓':probeOK(r.probe)&&!r.probe[j]?' · revisar':''),'aula-'+i+'-'+j)+'</li>').join('')+
+ '</ol><p>Autonomia experimental · '+(n?Math.round(100*solo/n)+'% ('+solo+' de '+n+' respostas sem ajuda nas últimas aulas concluídas).':'conclua uma aula para começar.')+' A sondagem e a autoavaliação não entram no cálculo.</p>'+
+ btn('Resolver caso prático','fieldTrial('+i+')','primary')+
+ (Number.isInteger(r.recall)?'<p>Última revisão de aplicação · '+r.recall+'/3 acertos, incluindo autoavaliações.</p>':'')+'</section>'
+}
+function pathEntry(i){
+ const r=schoolRecord(i),ready=r.returnOn&&r.returnOn<=today()
+ return '<div class="row">'+(ready?a('Revisão de aplicação disponível','reaplicar','primary'):'')+
+ (probeOK(r.probe)?btn('Ver meu diagnóstico','pathReport('+i+')'):'')+btn(probeOK(r.probe)?'Refazer diagnóstico':'Diagnóstico rápido · 3 toques','assessPath('+i+')')+'</div>'
+}
+
 function schoolHome(){
  const s=schoolData(),i=s.current,c=schoolTopics[i],r=schoolRecord(i)
  const due=pick(state.cards).length,last=r.done.findIndex(x=>!x),j=last<0?3:last
  const pending=r.run&&[0,1,2].includes(r.run.j)
- const now=pending?r.run.j:j
+ const now=pending?r.run.j:j===3?3:weakLesson(i)
  const finished=now===3&&r.project
  const roadmap=finished?'Teste em outro contexto':now===3?'Desafio final':c.lessons[now][0]
  const action=now===3?'Aplicar o que aprendi':pending?'Continuar de onde parei':'Começar aula'
  const choices=[i===0?13:0,i===2?1:2,i===3?4:3]
  const scene=atlasArt(s.bridge,s.reviewed,['book','workshop'].includes(s.look)?s.look:'atlas')
  schoolShow('<div class="topline"><label class="flag" for="atlasTrack">Minha trilha</label><select style="width:auto;max-width:100%;margin:0" id="atlasTrack">'+schoolTopics.map((x,k)=>'<option '+(i===k?'selected':'')+'>'+e(x.title)+'</option>').join('')+'</select></div>'+
- '<section class="feature"><div><div class="flag">'+e(c.title)+' · '+(finished?'Trilha concluída':now===3?'Projeto':'Aula '+(now+1)+' de 3')+'</div><h2>'+e(validSprint(r.session)?'Retomar meu treino':roadmap)+'</h2><p>'+(validSprint(r.session)?'Treino em andamento · questão '+(r.session.pos+1)+' de '+r.session.ids.length:finished?'Faça três questões sem alternativas e veja o que ainda merece revisão.':now===3?'Resolva um caso novo e compare com a solução comentada.':'Leia o exemplo e resolva dois exercícios por toque. Você recebe uma explicação a cada tentativa.')+'</p>'+(validSprint(r.session)?a('Continuar de onde parei','minuto','primary'):finished?btn('Testar o que aprendi','schoolTransfer('+i+')','primary'):a(action+' →',now===3?'projeto-'+i:'aula-'+i+'-'+now,'primary'))+'<div class="row">'+a('Ver trilha','trilha-'+i)+a('Trocar assunto','areas')+'</div></div>'+scene+'</section>'+sessionPanel(i)+
+ '<section class="feature"><div><div class="flag">'+e(c.title)+' · '+(finished?'Trilha concluída':now===3?'Projeto':'Aula '+(now+1)+' de 3')+'</div><h2>'+e(validSprint(r.session)?'Retomar meu treino':roadmap)+'</h2><p>'+(validSprint(r.session)?'Treino em andamento · questão '+(r.session.pos+1)+' de '+r.session.ids.length:finished?'Faça três questões sem alternativas e veja o que ainda merece revisão.':now===3?'Resolva um caso novo e compare com a solução comentada.':'Leia o exemplo e resolva dois exercícios por toque. Você recebe uma explicação a cada tentativa.')+'</p>'+(validSprint(r.session)?a('Continuar de onde parei','minuto','primary'):finished?btn('Testar o que aprendi','schoolTransfer('+i+')','primary'):a(action+' →',now===3?'projeto-'+i:'aula-'+i+'-'+now,'primary'))+'<div class="row">'+a('Ver trilha','trilha-'+i)+a('Trocar assunto','areas')+'</div></div>'+scene+'</section>'+pathEntry(i)+sessionPanel(i)+
  '<div class="choice"><a href="#deck">Revisar ('+due+')<span>'+(schoolErrors().length?schoolErrors().length+(schoolErrors().length===1?' questão':' questões')+' para corrigir agora.':due?'Retome cartões que já venceram.':'Seus exercícios geram revisões automaticamente.')+'</span></a><a href="#oficina">Praticar por conta própria<span>Teste, pares, escuta e correção de erros.</span></a></div><br>'+
  '<details><summary>Explorar e configurar</summary>'+touchLinks()+a('Perfil e jogos','laboratorio')+a('Importar material','importar')+'<div class="intro"><h3>Explore outras trilhas</h3><a href="#areas">Ver todas →</a></div><div class="topics">'+choices.map(schoolCard).join('')+'</div><div class="row">'+a('Jogar nas ilhas','mundo')+a('Só tenho 1 minuto','minuto')+a('Meus projetos','acervo')+'</div></details>')
  el('atlasTrack').onchange=ev=>{s.current=ev.target.selectedIndex;save();atlasRoute()}
@@ -1598,7 +1873,7 @@ function schoolOutline(i){
  s.current=i;save()
  schoolShow('<div class="topline"><a href="#areas">← Todas as trilhas</a><span class="flag">'+schoolCount(i)+' de 3 aulas</span></div><h2>'+e(c.title)+'</h2><p>'+e(c.summary)+'. Faça as aulas na ordem que preferir. Volte aos erros antes do desafio final.</p><progress max="3" value="'+schoolCount(i)+'" aria-label="Aulas concluídas"></progress>'+
  farolFilm(i)+c.lessons.map((t,j)=>'<section class="skill"><span class="stamp" style="--stamp:'+schoolTones[i%6]+'">'+(r.done[j]?'✓':'0'+(j+1))+'</span><div class="middle"><strong>'+e(t[0])+'</strong><p>'+(r.done[j]?'Concluída · '+Number(r.scores[j]||0)+'/2 sem ajuda':'Exemplo e duas questões por toque')+'</p></div>'+btn(r.runs?.[j]?'Continuar':r.done[j]?'Refazer':'Começar','schoolGoto(&quot;aula-'+i+'-'+j+'&quot;)','')+'</section>').join('')+
- '<section class="panel"><div class="flag">Desafio final</div><h3>Aplicar sem consultar</h3><p>'+e(c.challenge[0])+'</p>'+a(r.project?'Revisitar projeto':'Iniciar desafio','projeto-'+i,'')+'</section>'+
+ pathMap(i)+'<section class="panel"><div class="flag">Desafio final</div><h3>Aplicar sem consultar</h3><p>'+e(c.challenge[0])+'</p>'+a(r.project?'Revisitar projeto':'Iniciar desafio','projeto-'+i,'')+'</section>'+
  '<div class="row">'+btn('Treinar as 6 perguntas','schoolPractice('+i+')')+btn('Resolver 3 casos sem opções','schoolTransfer('+i+')','')+a('Revisões','deck')+(i===2?a('Jogar no Mercado','missao'):i===5?a('Experimento da Lua','lua'):'')+'</div>')
 }
 function schoolCardData(i,j,k){
@@ -1721,7 +1996,7 @@ function schoolFinish(i){
 // Route resolution validates the lesson and course before reading any saved state.
 function schoolRoute(){atlasRoute()}
 function schoolPages(h){
- const routes={'resultado-treino':()=>sprintView(true),laboratorio:farolLab,'perfil-estudo':farolProfile,jogos:farolGamesView,raciocinio:()=>farolQuiz(),importar:foxImport,nilo:niloScreen,lembretes:niloSettings,texto:schoolText,agenda:touchAgenda,manual:touchManual}
+ const routes={reaplicar:()=>schoolTransfer(schoolData().current),'resultado-treino':()=>sprintView(true),laboratorio:farolLab,'perfil-estudo':farolProfile,jogos:farolGamesView,raciocinio:()=>farolQuiz(),importar:foxImport,nilo:niloScreen,lembretes:niloSettings,texto:schoolText,agenda:touchAgenda,manual:touchManual}
  const match=/^(trilha|aula|projeto)-(\d{1,2})(?:-([012]))?$/.exec(h)
  if(match){
   const [,type,idx,unit]=match,i=Number(idx)
@@ -1811,6 +2086,12 @@ function schoolErrors(){
 function schoolRound(pack,pos=0,wrong=[],reviewing=false){
  if(pos>=pack.length){
   const n=pack.length
+  if(Number.isInteger(pack.recall)){
+   const r=schoolRecord(pack.recall)
+   r.returnOn=touchDate(wrong.length?1:7)
+   r.recall=n-wrong.length
+   save()
+  }
   const reflection=pack.sprint?panel('Explique em voz alta','<p>Sem olhar, explique a ideia de “'+e(pack[0].topic)+'” a alguém que nunca a estudou. Dê um exemplo e depois confira o que faltou.</p>'+a('Aplicar no projeto','projeto-'+schoolData().current)+a('Marcar nova tentativa','autonomia')):''
   schoolShow('<div class="learn"><div class="flag">Rodada concluída</div><h2>'+ (n-wrong.length)+' de '+n+' acertos</h2>'+
    (wrong.length?panel('O que revisar',wrong.map(c=>'<p>'+e(c.q)+'<br><b>'+e(c.a)+'</b></p>').join('')+'<button class="primary" id="retryErrors">Refazer só os erros</button>'):panel('Aplique em outro contexto','<p>Crie um exemplo diferente e tente resolvê-lo sem olhar as respostas.</p>'+a('Provar autonomia','autonomia','')))+
@@ -2002,8 +2283,9 @@ function schoolCases(i,n){
 function schoolTransfer(i){
  const s=schoolRecord(i)
  s.round=(s.round||0)+1;schoolData().current=i;save()
- const batch=schoolCases(i,s.round)
- schoolRound(studioShuffle(batch))
+ const batch=studioShuffle(schoolCases(i,s.round))
+ if(s.returnOn&&s.returnOn<=today())batch.recall=i
+ schoolRound(batch)
 }
 
 // Keep only recognised learning data during encrypted profile transfer.
@@ -2016,6 +2298,9 @@ function schoolSnapshot(atlas){
   const prev=atlas.classes[i]
   if(!schoolObj(prev))return
   const rec=safe.classes[i]={runs:{},done:[0,0,0],scores:[0,0,0]}
+  if([0,1,2,3].includes(prev.recall))rec.recall=prev.recall
+  if(probeOK(prev.probe))rec.probe=prev.probe
+  if(typeof prev.returnOn==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(prev.returnOn))rec.returnOn=prev.returnOn
   if(validSprint(prev.session))rec.session=prev.session
   if(validSprint(prev.result,true))rec.result=prev.result
   if(Number.isSafeInteger(prev.turn)&&prev.turn>=0)rec.turn=prev.turn
@@ -2418,9 +2703,9 @@ function farolScript(i,j){
   return [['Sua investigação','Estude '+topic+' com uma pergunta, uma fonte e um exemplo seu.'],['Por que praticar','Comparar sua previsão com uma evidência ajuda a distinguir o que você lembra do que só reconhece.'],['Teste em sete dias','Antes de reler a fonte, explique a regra e aplique em outro caso. Registre se conseguiu as duas etapas sem pistas.']]
  }
  const c=schoolTopics[i],t=c.lessons[j]
- return [['O que você vai aprender',t?t[0]+'. '+t[1]:c.summary+'. Você vai praticar com exemplos e testar um caso diferente.'],
- ['Por que isso importa',farolWhy[i]],
- ['Como medir sua autonomia',t?'Resolva sem pista e explique por que sua resposta funciona. Depois de sete dias, troque o exemplo e tente de novo.':'Compare as duas tentativas. Você consegue aplicar a regra sem ajuda e justificar a decisão? No projeto, confira este critério → '+c.challenge[1]]]
+ const first=i===4&&j===0?'Ei, vamos brincar com variáveis? Em Python, xis começa em três. Some dois e guarde o resultado em xis. Tcharam! Agora vale cinco!':t?t[0]+'! '+t[1]:c.title+'! '+c.summary+'. Vamos praticar com exemplos e testar um caso diferente.'
+ return [['O que você vai aprender',first],['Por que isso importa',farolWhy[i]],
+ ['Como medir sua autonomia',t?'Sua vez! Resolva sem pista e explique o motivo. Daqui a sete dias, tente outro exemplo sem ajuda.':'Consegue aplicar a regra sem ajuda? '+c.challenge[1]]]
 }
 function farolFilm(i,j){
  const lines=farolScript(i,j)
@@ -2443,10 +2728,10 @@ function farolPlay(i,j){
  window.addEventListener('hashchange',stop,{once:true})
  const say=()=>{
   cancel()
-  if(!local||!reading||vid.paused||!vid.isConnected)return
+  if(!local||!reading||vid.paused||!vid.isConnected||prev<0)return
   if(!synth||!window.SpeechSynthesisUtterance){note('Voz indisponível neste aparelho. Abra o roteiro.');return}
   const u=new SpeechSynthesisUtterance(lines[prev][1])
-  speech=u;u.lang='pt-BR';u.pitch=[1.45,1.32,1.4][prev];u.rate=1.07
+  speech=u;u.lang='pt-BR';u.pitch=[1.45,1.32,1.4][prev];u.rate=1.07;u.volume=vid.volume
   const voice=synth.getVoices().find(v=>v.lang.replace('_','-')==='pt-BR'&&v.localService)
   if(voice)u.voice=voice
   u.onerror=()=>{if(speech===u)note('A voz do aparelho falhou. Consulte o roteiro abaixo.')}
@@ -2471,6 +2756,25 @@ function farolPlay(i,j){
   label();say()
  }
  const refresh=()=>{prev=-1;sync()}
+ let captions
+ vid.onloadedmetadata=()=>{
+  if(!vid.addTextTrack||!window.VTTCue||!Number.isFinite(vid.duration)||vid.duration<=0)return
+  if(!captions){
+   captions=vid.addTextTrack('captions','Português','pt-BR')
+   captions.mode='hidden'
+  }
+  for(const cue of Array.from(captions.cues||[]))captions.removeCue(cue)
+  const span=vid.duration/3
+  lines.forEach(([,text],i)=>{
+   const parts=text.match(/.{1,65}(?:\s+|$)|\S+/g)||[text]
+   let offset=i*span
+   parts.forEach((part,k)=>{
+    const end=k===parts.length-1?(i+1)*span:offset+span*part.length/text.length
+    if(end>offset)captions.addCue(new VTTCue(offset,end,part.trim().replaceAll('&','&amp;').replaceAll('<','&lt;')))
+    offset=end
+   })
+  })
+ }
  vid.onvolumechange=()=>{reading=!vid.muted&&vid.volume>0;refresh()}
  vid.onplay=refresh
  vid.onpause=()=>{cancel();refresh()}
@@ -2709,7 +3013,7 @@ async function foxReceive(){
   if(data.text)foxAppend(box,data.text)
   const file=data.file
   if(!file){status.textContent='Texto recebido. Confira antes de guardar.';return}
-  const type=file.type.startsWith('image/')?'Image':file.type.startsWith('audio/')||/\.(ogg|opus|mp3|wav|webm|m4a)$/i.test(file.name)?'Audio':/\.(txt|md)$/i.test(file.name)?'Text':null
+  const type=/\.(pdf|docx|pptx|xlsx)$/i.test(file.name)?'Document':file.type.startsWith('video/')?'Video':file.type.startsWith('image/')?'Image':file.type.startsWith('audio/')||/\.(ogg|opus|mp3|wav|webm|m4a)$/i.test(file.name)?'Audio':/\.(txt|md)$/i.test(file.name)?'Text':null
   if(!type){fail();return}
   status.textContent='Material recebido. Escolha o idioma acima. '
   const b=document.createElement('button')
@@ -2720,13 +3024,103 @@ async function foxReceive(){
  controller.postMessage({type:'vozilha-receber',code},[ch.port2])
 }
 
+// Apenas o texto dos XML necessários. Nunca abrir links ou objetos embutidos.
+async function foxOffice(data,ext){
+ const z=new DataView(data),u=i=>z.getUint16(i,true),v=i=>z.getUint32(i,true)
+ let end=data.byteLength-22
+ while(end>=0&&end>data.byteLength-65558&&v(end)!==0x06054b50)end--
+ if(end<0||v(end)!==0x06054b50||u(end+10)>1500)throw Error()
+ const files=[],pattern={docx:/^word\/document\.xml$/,pptx:/^ppt\/slides\/slide\d+\.xml$/,xlsx:/^xl\/(workbook|sharedStrings|worksheets\/sheet\d+)\.xml$/}[ext]
+ let budget=6000000,shared=[],text=''
+ for(let i=0,p=v(end+16);i<u(end+10);i++){
+  if(v(p)!==0x02014b50)throw Error()
+  const name=new TextDecoder().decode(new Uint8Array(data,p+46,u(p+28)))
+  if(pattern.test(name))files.push([name==="xl/workbook.xml"?-1:Number(name.match(/\d+/)?.[0]||0),p])
+  p+=46+u(p+28)+u(p+30)+u(p+32)
+ }
+ if(!files.length)throw Error()
+ for(const [n,p] of files.sort((a,b)=>a[0]-b[0])){
+  const h=v(p+42),method=u(p+10),length=v(p+24)
+  if(v(h)!==0x04034b50||u(p+8)&1||![0,8].includes(method)||length>budget)throw Error()
+  budget-=length
+  const chunk=new Uint8Array(data,h+30+u(h+26)+u(h+28),v(p+20))
+  let bytes=chunk
+  if(method===8){
+   const reader=new Blob([chunk]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader()
+   bytes=new Uint8Array(length)
+   let offset=0
+   for(;;){
+    const {value,done}=await reader.read()
+    if(done)break
+    if(offset+value.length>length){await reader.cancel();throw Error()}
+    bytes.set(value,offset);offset+=value.length
+   }
+   if(offset!==length)throw Error()
+  }
+  if(bytes.length!==length)throw Error()
+  const xml=new TextDecoder('utf-8',{fatal:true}).decode(bytes)
+  if(/<!DOCTYPE|<!ENTITY/i.test(xml))throw Error()
+  if(n===-1){
+   if(/\bstate\s*=\s*["'](?:very)?hidden["']/i.test(xml))throw Error('hiddenSheet')
+   continue
+  }
+  let value='',ref=false,read=false,skip=''
+  for(const [part] of xml.matchAll(/<[^<>]*>|[^<]+/g)){
+   if(!part.startsWith('<')){if(read)value+=part;continue}
+   const tag=/^<(\/?)(?:[\w.-]+:)?(\w+)/.exec(part)
+   if(!tag)continue
+   const [,close,t]=tag
+   if(!close&&!part.endsWith('/>')&&(t==='del'||t==='row'&&/\bhidden=["'](?:true|1)["']/.test(part)))skip=t
+   if(skip){if(close&&t===skip)skip='';read=false;continue}
+   read=!close&&(t==='t'||t==='v')&&!part.endsWith('/>')
+   if(!close&&t==='c')ref=/\bt=["']s["']/.test(part)
+   if(close&&t==='si'){shared.push(value);value=''}
+   if(close&&(t==='p'||t==='c')){
+    text+=(ref?shared[Number(value)]||'':value)+(t==='p'?'\n':' ')
+    value='';ref=false
+   }
+   if(close&&t==='row')text+='\n'
+   if(text.length>16000)break
+  }
+  if(text.length>16000)break
+ }
+ return text.replace(/&(lt|gt|amp|quot|apos|#\d{1,7}|#x[\da-fA-F]{1,6});/g,(_,k)=>k[0]==='#'?String.fromCodePoint(k[1]==='x'?parseInt(k.slice(2),16):Number(k.slice(1))):({lt:'<',gt:'>',amp:'&',quot:'"',apos:"'"})[k])
+}
+async function foxDocument(file,status){
+ const ext=file.name.toLowerCase().split('.').pop()
+ if(!['pdf','pptx','docx','xlsx'].includes(ext))throw Error()
+ const data=await file.arrayBuffer()
+ if(ext!=='pdf')return foxOffice(data,ext)
+ if(new TextDecoder().decode(data.slice(0,5))!=='%PDF-')throw Error()
+ status.textContent='Carregando leitor de PDF…'
+ const base='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/'
+ const pdf=await import(base+'pdf.min.mjs')
+ pdf.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.mjs'
+ const task=pdf.getDocument({data,isEvalSupported:false,disableFontFace:true,enableXfa:false})
+ try{
+  const doc=await task.promise
+  if(doc.numPages>30)status.dataset.truncated="1"
+  let text=''
+  for(let i=1;i<=Math.min(doc.numPages,30)&&text.length<=16000;i++){
+   status.textContent='Lendo página '+i
+   const page=await doc.getPage(i)
+   const content=await page.getTextContent()
+   text+=content.items.map(t=>t.str).join(' ')+'\n'
+   page.cleanup()
+  }
+  return text
+ }finally{await task.destroy()}
+}
+
 function foxImport(){
  schoolShow('<div class="learn"><div class="topline"><a href="#audio">← Capturar</a><a href="#fontes">Minhas fontes</a></div><h2>Importar para estudar</h2><p>Escolha um material autorizado. Revise nomes, números e palavras antes de guardar.</p><section>'+sel('foxLang','Idioma',['Português','English','Español','Français','Deutsch','Italiano'])+
  '<label class="tick upload">Foto ou captura de tela · OCR<input id="foxImage" type="file" accept="image/png,image/webp,image/jpeg"></label>'+
  sel('foxModel','Transcrição de arquivos',['Whisper Base · mais preciso','Whisper Tiny · mais leve'])+'<label class="tick upload">Áudio do WhatsApp ou arquivo<input id="foxAudio" type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.wav,.webm"></label>'+
+ '<label class="tick upload">Documento · PDF, Word, PowerPoint ou Excel<input id="foxDocument" type="file" accept=".pdf,.docx,.pptx,.xlsx"></label><p class="mini">Até 8 MB. Extraímos texto de DOCX, PPTX e XLSX e das primeiras 30 páginas de PDFs com texto. O leitor de PDF é baixado no navegador. Revise a ordem e os números. Remova abas ocultas antes de importar. Use uma cópia sem dados privados.</p>'+
+ '<label class="tick upload">Vídeo · transcrever a fala neste aparelho<input id="foxVideo" type="file" accept="video/mp4,video/webm"></label><p class="mini">MP4 ou WebM com áudio compatível, até 16 MB e 5 minutos. Use somente gravações autorizadas.</p>'+
  '<label class="tick upload">Conversa exportada · TXT ou Markdown<input id="foxText" type="file" accept=".txt,.md,text/plain"></label>'+
  '<div class="quickRow">'+btn('Falar agora','foxDictate()','')+btn('Parar ditado','voice?.stop()')+'</div><p class="mini">Por padrão, imagem e áudio usam Tesseract e Whisper neste aparelho. O primeiro uso baixa modelos externos e pode consumir muitos dados e memória. O ditado pode usar o serviço do navegador.</p><details><summary>Como trazer do WhatsApp</summary><p>No Android compatível, instale o Vozilha, abra uma mensagem no WhatsApp e escolha Compartilhar → Vozilha. Se a opção não aparecer, use o arquivo. Salve uma mensagem de voz como arquivo ou exporte a conversa sem mídia. Extraia o TXT se vier dentro de um ZIP. Também pode colar uma mensagem abaixo. Só importe com autorização. O app não acessa sua conta.</p></details><p id="foxStatus" role="status"></p></section><section>'+field('foxTitle','Título','Anotação de '+today())+area('foxReview','Texto para conferir ou colar',foxNote)+'<div class="quickRow">'+btn('Criar exercícios','foxUse(false)','')+btn('Guardar em fontes','foxUse(true)')+btn('Remover remetentes','foxClean()')+btn('Limpar','foxClear()')+'</div></section></div>')
- for(const type of ['Image','Audio','Text'])el('fox'+type).onchange=ev=>foxRead(type,ev.target.files[0])
+ for(const type of ['Image','Audio','Text','Document','Video'])el('fox'+type).onchange=ev=>foxRead(type,ev.target.files[0])
  el('foxReview').oninput=ev=>foxNote=ev.target.value
  if(typeof window.location?.href==='string')foxReceive()
  if(location.protocol==='https:'&&!location.hostname.endsWith('.github.io')){
@@ -2767,11 +3161,12 @@ async function foxRead(type,file){
  const status=el('foxStatus'),box=el('foxReview'),i=el('foxLang').selectedIndex
  el('fox'+type).value=''
  if(foxReading)return note('Aguarde a leitura atual.')
- if(file.size>({Text:2,Audio:16,Image:10}[type])*1048576)return note('Limite por arquivo • 2 MB para texto, 10 MB para foto, 16 MB para áudio.')
- foxReading=true;status.dataset.busy='1';status.textContent='Preparando leitura…'
+ if(file.size>({Text:2,Audio:16,Image:10,Video:16,Document:8}[type])*1048576)return note('Limite por arquivo • 2 MB para texto, 8 MB para documento, 10 MB para foto, 16 MB para áudio ou vídeo.')
+ delete status.dataset.truncated;foxReading=true;status.dataset.busy='1';status.textContent='Preparando leitura…'
  try{
   let result=''
   if(type==='Text')result=await file.text()
+  if(type==='Document')result=await foxDocument(file,status)
   if(type==='Image'){
    status.textContent='Baixando o leitor de texto e reconhecendo a imagem…'
    const {default:ocr}=await import('https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.esm.min.js')
@@ -2788,7 +3183,7 @@ async function foxRead(type,file){
    const reply=await fetch('./api/v1/transcriptions?language='+lang,{method:'POST',body:file,headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(50000)})
    if(!reply.ok){status.textContent='Falha na nuvem ('+reply.status+'). Tente o Whisper local.';return}
    result=(await reply.json()).text
-  }else if(type==='Audio'){
+  }else if(type==='Audio'||type==='Video'){
    status.textContent='Preparando áudio…'
    const ctx=new AudioContext({sampleRate:16000})
    let decoded
@@ -2807,21 +3202,27 @@ async function foxRead(type,file){
    const samples=decoded.getChannelData(0)
    result=(await foxSpeechModel.run(samples,{language:['portuguese','english','spanish','french','german','italian'][i],task:'transcribe',chunk_length_s:25,stride_length_s:4})).text
   }
-  if(!result?.trim()){status.textContent='Nenhum texto identificado. Tente uma imagem mais nítida ou um áudio sem ruído.';return}
-  foxAppend(box,result)
-  status.textContent='Texto adicionado. Confira antes de usar.'
- }catch{status.textContent='Não foi possível ler. Confira a conexão, a memória e o formato. Tente PNG, WAV ou TXT.'}
+  if(!result?.trim()){status.textContent=type==='Document'?'Sem texto legível. Para páginas digitalizadas, use uma foto.':'Nenhum texto identificado. Tente uma imagem mais nítida ou um áudio sem ruído.';return}
+  if(!box.isConnected)return
+  const max=Math.max(0,16000-box.value.trim().length-(box.value.trim()?1:0))
+  foxAppend(box,result.slice(0,max))
+  status.textContent=status.dataset.truncated?'Leitura parcial. Apenas as primeiras 30 páginas, até 16 mil caracteres.':result.length>max?'Trecho parcial. O campo comporta 16 mil caracteres. Revise e reduza a 8 mil para criar exercícios.':'Texto adicionado. Confira antes de usar.'
+ }catch(err){
+  if(err.message==='hiddenSheet'){status.textContent='Remova as abas ocultas de uma cópia antes de importar.';return}
+  if(type==='Document'){status.textContent='Confira a conexão, o formato e a proteção do documento. Para páginas digitalizadas, use foto ou captura.';return}
+  if(type==='Video'){status.textContent='Não foi possível transcrever o vídeo. Confira a conexão ou extraia a faixa de áudio e importe como WAV.';return}
+  status.textContent='Não foi possível ler. Confira a conexão, a memória e o formato. Tente PNG, WAV ou TXT.'}
  finally{foxReading=false;delete status.dataset.busy}
 }
-function foxUse(store){
+async function foxUse(store){
  const text=v('foxReview'),title=v('foxTitle')||'Anotação'
  if(!text||text.length>(store?16000:8000)||title.length>250)return note('Escolha um trecho de até '+(store?16000:8000)+' caracteres e título de até 250.')
  if(store){
   const s=studioState()
   if(s.sources.some(x=>x.text===text))return note('Esse trecho já está no acervo.')
   if(vault)return note('Saia do cofre antes de guardar a fonte local.')
-  s.sources.push({title,text})
-  if(!persistProfile(state)){s.sources.pop();return note('Sem espaço. O texto continua disponível para revisão.')}
+  const source={title,text};s.sources.push(source)
+  if(!await persistProfile(state)){s.sources=s.sources.filter(item=>item!==source);return}
   foxNote='';location.hash='fontes'
  }else{
   foxNote=text;schoolText()
@@ -2974,10 +3375,10 @@ async function studioImport(f){
   const keys=new Set(state.cards.map(c=>JSON.stringify([c.q,c.a])))
   const fresh=arr.filter(c=>{const k=JSON.stringify([c.q,c.a]);if(keys.has(k))return false;keys.add(k);return true})
   box.innerHTML='<p>'+fresh.length+' novos • '+(arr.length-fresh.length)+' repetidos</p>'+fresh.slice(0,3).map(c=>'<p>'+e(c.q)+' → '+e(c.a)+'</p>').join('')+(fresh.length?'<button id="studioAccept">Importar selecionados</button>':'')
-  if(fresh.length)el('studioAccept').onclick=()=>{
+  if(fresh.length)el('studioAccept').onclick=async()=>{
    if(vault)return note('Saia do cofre antes de importar.')
    const candidate={...state,cards:state.cards.concat(fresh)}
-   if(!persistProfile(candidate))return
+   if(!await persistProfile(candidate))return
    state=candidate;studioState().deck='';save();studio();note('Cartões importados.')
   }
  }catch{box.textContent='Use um arquivo de até 2 MB com 2 a 4 colunas e aspas balanceadas.'}
@@ -3068,13 +3469,13 @@ function studioSources(){
   el('newSource').onclick=()=>{el('srcTitle').value='';el('srcBody').value='';el('srcTitle').focus()}
  }
 }
-function studioStore(){
+async function studioStore(){
  const title=v('srcTitle'),text=v('srcBody'),s=studioState()
  if(!title||!text||text.length>16000||title.length>250)return note('Informe título de até 250 caracteres e texto de até 16 mil.')
  if(s.sources.some(x=>x.text===text))return note('Esse texto já está na biblioteca.')
  if(vault)return note('Saia do cofre para salvar uma fonte local.')
- s.sources.push({title,text})
- if(!persistProfile(state)){s.sources.pop();return note('Espaço insuficiente. Exporte seu perfil.')}
+ const source={title,text};s.sources.push(source)
+ if(!await persistProfile(state)){s.sources=s.sources.filter(item=>item!==source);return}
  studioSources()
  note('Fonte salva na biblioteca.')
 }
@@ -3125,7 +3526,7 @@ atlasCSS.textContent=`
 body{font:1.0625rem/1.5 "Segoe UI",system-ui,sans-serif}*{min-width:0}
 header{max-width:1060px;gap:8px;padding:12px 4%;flex-wrap:wrap}
 .brand{letter-spacing:-1px;font-size:1.45rem}.brand i{color:var(--accent)}
-button,.btn{font:700 1rem/1.25 inherit;font-family:inherit;font-size:1rem;line-height:1.28;min-height:48px;min-width:48px;max-width:100%;padding:12px 16px;overflow-wrap:anywhere;background:var(--accent);color:var(--actionInk);text-align:center}
+button,.btn{font-weight:700;font-family:inherit;font-size:1rem;line-height:1.28;min-height:48px;min-width:48px;max-width:100%;padding:12px 16px;overflow-wrap:anywhere;background:var(--accent);color:var(--actionInk);text-align:center}
 button.soft,.btn.soft{background:var(--soft);color:var(--ink)}button:active,.btn:active{transform:scale(.98)}button:disabled{opacity:.7;cursor:wait}
 a{color:var(--focus)}:focus-visible{outline:3px solid var(--focus)!important;outline-offset:4px;box-shadow:0 0 0 3px var(--bg)}
 input,select,textarea{font-size:1rem;border-color:var(--dim)}p{max-width:68ch}h2{font-size:clamp(1.65rem,3vw,2.7rem);text-wrap:balance;letter-spacing:-.035em}h3{line-height:1.25}
@@ -3150,7 +3551,7 @@ nav svg{width:22px;height:22px;flex-shrink:0}body{padding-left:180px}#status:not
 #bird{vertical-align:middle;width:38px;height:32px}#voiceBand{position:sticky;top:0;background:var(--panel);padding:12px;border:2px solid var(--danger);z-index:4;color:var(--danger);border-radius:16px}
 #voiceBand[hidden],body.task nav#nav{display:none}body.task{padding-left:0}.map button{max-width:60%;background:#d6f3e9;color:#102733}.map button.won{background:#ffda95}.atlasStack>*{margin-block:8px}
 @media(max-width:899px){body{padding-left:100px}nav#nav{width:100px;padding:48px 4px}nav#nav a{font-size:.85rem;flex-direction:column;text-align:center;padding:10px 2px}#status:not(:empty){left:110px}.atlasToday{grid-template-columns:1fr}.atlasScene svg{max-height:280px}}
-@media(max-width:599px){body{padding-left:0}header{padding:8px 16px}.brand{font-size:1.25rem}main{padding:8px 16px calc(132px + env(safe-area-inset-bottom))}nav#nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));top:auto;bottom:0;left:0;right:0;width:100%;height:auto;max-height:35dvh;gap:0;padding:4px 0 calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-right:0}nav#nav a:last-child{grid-column:auto}nav#nav a{font-size:.78rem;line-height:1.25;gap:4px;padding:8px 0;justify-content:center;overflow-wrap:anywhere}#status:not(:empty){left:12px;bottom:90px}.atlasToday{gap:12px}.atlasToday .lead{padding:16px}.atlasScene svg{max-height:25svh}.atlasHead{margin-bottom:8px}.atlasToday .row>*{font-size:.9rem;padding:10px 4px;flex:1 1 110px}body:has(input:focus,textarea:focus) nav#nav{display:none}.panel .btn,main button{margin-block:3px}.row button{margin:0}#hero #pitch p{max-width:100%}}
+@media(max-width:599px){body{padding-left:0}header{padding:8px 16px}.brand{font-size:1.25rem}main{padding:8px 16px calc(132px + env(safe-area-inset-bottom))}nav#nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));top:auto;bottom:0;left:0;right:0;width:100%;height:auto;max-height:35dvh;gap:0;padding:4px 0 calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-right:0}nav#nav a:last-child{grid-column:auto}nav#nav a{font-size:.78rem;line-height:1.25;gap:4px;padding:8px 0;justify-content:center;overflow-wrap:anywhere}#status:not(:empty){left:12px;bottom:90px}.atlasToday{gap:12px}.atlasToday .lead{padding:16px}.atlasScene svg{max-height:25svh}.atlasHead{margin-bottom:8px}.atlasToday .row>*{font-size:.9rem;padding:10px 4px;flex:1 1 110px}body:has(input:not([type=checkbox],[type=radio],[type=file],[type=range]):focus,textarea:focus) nav#nav{display:none}.panel .btn,main button{margin-block:3px}.row button{margin:0}#hero #pitch p{max-width:100%}}
 @media(max-height:580px){.atlasScene svg{max-height:110px}.atlasToday{gap:8px}nav#nav{padding-top:4px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* O tema do aplicativo é independente da página institucional. */
@@ -3168,7 +3569,31 @@ body.light .school .watch small{color:#9aefda}
 body.light .school .watch video{align-self:center}
 body.light progress{accent-color:#5942af}
 body.light .school .topic:hover,body.light .school .routeCard:hover{border-color:#846bdc}
-@media (prefers-reduced-motion:reduce){.school .topic:hover{transform:none}}
+/* Mantém as ações visíveis com zoom, foco e telas baixas. */
+#atlasSkip[hidden]{display:none}#atlasSkip{position:fixed;inset:12px auto auto 12px;z-index:12;max-width:calc(100% - 24px);transform:translateY(-150%)}
+#atlasSkip:focus{transform:none}
+#atlasNetwork:not(:empty){flex-basis:100%;margin:4px 0;background:var(--soft);padding:10px 14px;border-radius:14px;font-size:.94rem}
+#nav a:focus-visible{outline-offset:-4px;box-shadow:none}
+nav#nav{flex-wrap:nowrap}
+nav#nav a{flex-shrink:0;white-space:normal;overflow-wrap:anywhere}
+#view:focus-visible{outline-offset:-4px;box-shadow:none}
+main :is(input,select,textarea,button,summary,a){scroll-margin-block:20px}
+main :is(input[type=checkbox],input[type=radio]){inline-size:1.5rem;block-size:1.5rem;vertical-align:middle;margin:8px 6px 8px 0;accent-color:var(--accent)}
+main :is(select,input,textarea){max-width:100%;font-size:max(1rem,16px)}
+main input[type=file]::file-selector-button{max-width:100%;white-space:normal;min-height:44px;border:0;border-radius:8px;background:var(--soft);color:var(--ink);font:inherit;padding:6px 10px}
+main :is(pre,code){white-space:pre-wrap;overflow-wrap:anywhere}
+main :is(video,audio){max-width:100%}
+#status{overflow-wrap:anywhere}
+@media(max-width:599px){
+ nav#nav a{min-width:0;padding-inline:2px}
+ #status:not(:empty){right:12px;bottom:calc(96px + env(safe-area-inset-bottom))}
+ .school .topline #atlasTrack{width:100%!important;max-width:100%!important}
+ body:has(textarea:focus,input:focus) #status:not(:empty){bottom:auto;top:8px}
+}
+@media(min-width:600px) and (max-height:460px){nav#nav{padding-block:8px;gap:4px}}
+@media(prefers-reduced-motion:reduce){main :is(button,.btn,.topic,.routeCard):is(:hover,:active){transform:none!important}}
+@media(forced-colors:active){#nav a.current,button,.btn{border:2px solid ButtonText}#nav a.current{text-decoration:underline}}
+
 `
 document.head.append(atlasCSS)
 const atlasBird='<svg id="bird" viewBox="0 0 60 48" aria-hidden="true"><path fill="#ef7c4b" d="M9 24Q12 6 30 8Q49 8 48 28L57 40 32 37Q13 44 9 24"/><path fill="#fff1d4" d="M14 21Q19 12 25 23Q31 13 38 23Q34 40 19 36Z"/><path fill="#143946" d="M27 27Q39 10 48 32L55 37Q37 37 27 27"/><circle cx="18" cy="19" r="3"/><path fill="#ffc452" d="M12 19L0 24 13 26Z"/></svg>'
@@ -3303,7 +3728,7 @@ function atlasShelf(){
 }
 function atlasProfile(){
  const attempts=state.logs.filter(x=>x.kind==='Mercado independente')
- show('<h2>Perfil de '+e(state.name)+'</h2><div class="row">'+a('Conta e privacidade','settings')+a('Transferir perfil','transferir')+a('Dispositivos','clip')+a('Desenvolvimento','desenvolvimento')+'</div><br>'+panel('Minha evolução','<p>'+state.xp+' XP · '+state.cards.length+' cartões · '+state.projects.length+' projetos</p><p>Mercado • '+attempts.filter(x=>x.ok).length+' acertos em '+attempts.length+' tentativas independentes. '+state.logs.filter(x=>x.kind==='Mercado assistido').length+' tentativas assistidas no histórico mantido.</p>'+a('Diário e agenda','diary')+' '+a('Metas','study'))+
+ show('<h2>Perfil de '+e(state.name)+'</h2><div class="row">'+a('Conta e privacidade','settings')+a('Transferir perfil','transferir')+a('Desafiar um amigo','desafio')+a('Dispositivos','clip')+a('Desenvolvimento','desenvolvimento')+'</div><br>'+panel('Minha evolução','<p>'+state.xp+' XP · '+state.cards.length+' cartões · '+state.projects.length+' projetos</p><p>Mercado • '+attempts.filter(x=>x.ok).length+' acertos em '+attempts.length+' tentativas independentes. '+state.logs.filter(x=>x.kind==='Mercado assistido').length+' tentativas assistidas no histórico mantido.</p>'+a('Diário e agenda','diary')+' '+a('Metas','study'))+
  panel('Acessibilidade',btn(atlasState().focus?'Sair do modo foco':'Modo foco','atlasFocus()')+' '+btn('Alternar tema','theme()')+' '+btn(atlasState().mute?'Ativar leitura':'Desativar leitura','atlasMute()')+'<p>O modo foco remove o cenário e as animações. A leitura só começa quando solicitada.</p>')+
  panel('Estudos visuais','<p>Compare a mesma missão. O atlas mantém a rota inteira visível. A oficina amplia a vila. O caderno reduz a cor.</p><div class="row">'+['Atlas','Oficina','Caderno'].map((x,i)=>btn(x,'atlasLook('+i+')')).join('')+'</div>')+a('Planos','plans')+' '+a('Sobre o Vozilha','home'))
 }
@@ -3399,6 +3824,37 @@ home=function(){
  if(playLink)playLink.href='#hoje'
  if(createLink)createLink.href='#areas'
 }
+const atlasOriginalTitle=document.title
+function atlasConnection(){
+ const hint=el('atlasNetwork')
+ if(!hint||hint.hidden)return
+ hint.textContent=navigator.onLine===false?'Sem conexão. Continue com o material já carregado. A nuvem e novos downloads precisam de internet.':''
+}
+function atlasAccess(landing){
+ if(!document.body.prepend)return
+ if(!el('atlasSkip')){
+  const skip=document.createElement('button'),hint=document.createElement('div')
+  skip.id='atlasSkip';skip.type='button';skip.textContent='Pular para o conteúdo'
+  skip.onclick=()=>{el('view').focus();el('view').scrollIntoView({block:'start'})}
+  hint.id='atlasNetwork';hint.setAttribute('role','status')
+  document.body.prepend(skip);document.querySelector('header').append(hint)
+  window.addEventListener('online',atlasConnection)
+  window.addEventListener('offline',atlasConnection)
+ }
+ el('atlasSkip').hidden=el('atlasNetwork').hidden=landing
+ el('atlasSkip').style.display=landing?'none':''
+ if(landing){
+  document.title=atlasOriginalTitle
+  el('nav').removeAttribute('aria-label');el('view').removeAttribute('aria-label')
+  return
+ }
+ atlasConnection()
+ el('nav').setAttribute('aria-label','Navegação principal')
+ const page=el('nav').querySelector('[aria-current]')?.textContent.trim()||'Estudo'
+ // Keep personal information, profile names and imported text out of the tab title.
+ document.title=page+' • Vozilha'
+ el('view').setAttribute('aria-label',page)
+}
 function atlasRoute(){
  const h=location.hash.slice(1)||'home'
  const landing=h==='home'
@@ -3411,6 +3867,7 @@ function atlasRoute(){
   if(play)play.href='#hoje'
   const learn=el('nav').querySelector('a[href="#study"]')
   if(learn)learn.href='#areas'
+  atlasAccess(true)
   return
  }
  const pages={...(typeof schoolPages==='function'?schoolPages(h):{}),oficina:studio,fontes:studioSources,autonomia:studioProof,areas:atlasAreas,hoje:atlasToday,mundo:atlasWorld,missao:atlasMission,lua:()=>atlasFree(true),livre:()=>atlasFree(false),minuto:atlasMinute,acervo:atlasShelf,perfil:atlasProfile,audio:atlasCapture}
@@ -3421,11 +3878,12 @@ function atlasRoute(){
   el('hero').hidden=true;route=h;pages[h]()
  }else if(Object.hasOwn(Object.prototype,h))location.hash='hoje'
  else labRoute()
- const group=[['hoje','home','minuto','agenda','manual'],['areas','texto','study','mundo','map','play','missao','lua','livre','treino'],['audio','clip','importar'],['acervo','deck','tutor','nilo','diary','oficina','fontes','autonomia'],['perfil','laboratorio','perfil-estudo','jogos','raciocinio','lembretes','settings','desenvolvimento','transferir','piloto','plans']]
+ const group=[['hoje','home','minuto','resultado-treino','agenda','manual'],['areas','texto','study','mundo','map','play','missao','lua','livre','treino'],['audio','clip','importar'],['acervo','deck','tutor','nilo','diary','oficina','fontes','autonomia'],['perfil','desafio','laboratorio','perfil-estudo','jogos','raciocinio','lembretes','settings','desenvolvimento','transferir','piloto','plans']]
  const labels=[...(atlasLabels[state.lang]||atlasLabels.pt)]
  labels[1]=({pt:'Trilhas',en:'Paths',es:'Rutas'})[state.lang]||'Trilhas'
  if(/^(?:trilha|aula|projeto)-/.test(h))group[1].push(h)
  el('nav').innerHTML=group.map((list,i)=>'<a '+(list.includes(h)?'class="current" aria-current="page" ':'')+'href="#'+list[0]+'"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="'+atlasIcons[i]+'"/></svg>'+labels[i]+'</a>').join('')
+ atlasAccess(false)
  if(['acervo','deck','treino','tutor','study','diary'].includes(h))el('view').insertAdjacentHTML('afterbegin',studioLinks())
  if(typeof schoolExtras==='function')schoolExtras(h)
  if(h==='desenvolvimento')el('view').insertAdjacentHTML('afterbegin','<details><summary>Recursos de estudo e limites</summary><p>Oficina • cartões reversíveis, associação, escuta, testes, erros, metas e importação CSV ou TSV. Fontes • busca literal com trechos e criação de lacunas. Autonomia • uma segunda tarefa após sete dias.</p><p>Em desenvolvimento • pronúncia avaliada por modelo, colaboração online, transcrição pública em nuvem, importação de PDF e pacotes APKG, tutoria multimodal, aulas de especialistas, sincronização e cobrança. O catálogo orienta o estudo de qualquer tema. Não oferece curso pronto para cada assunto.</p>'+studioLinks()+'</details>')

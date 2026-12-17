@@ -61,15 +61,20 @@ function labDev(){
 }
 function labPilot(){
  show('<small>HIPÓTESE COMERCIAL</small><h2>Oficina de sete dias</h2>'+panel('Primeiro cliente','Convide um adulto que precisa apresentar resultados em inglês. Use um relatório fictício, peça uma explicação antes e depois da oficina e avalie clareza, números e autonomia. Teste interesse pelo preço antes de cobrar. Nenhum pagamento está ativo.')+
- panel('Simular uma turma',field('students','Pessoas',10,'number')+field('price','Preço por pessoa em R$',49,'number')+field('minutes','Suporte por pessoa em minutos',45,'number')+field('hour','Custo da hora em R$',40,'number')+field('fixed','Outros custos da turma em R$',0,'number')+'<p id="pilotResult" role="status"></p><a target="_blank" rel="noopener" href="'+labRows[24].url+'">Planilha financeira ↗</a>')+a('Voltar','desenvolvimento'))
+ panel('Simular uma turma',field('students','Pessoas',10,'number')+field('price','Preço por pessoa em R$',49,'number')+field('minutes','Suporte por pessoa em minutos',45,'number')+field('hour','Custo da hora em R$',40,'number')+field('fixed','Outros custos da turma em R$',0,'number')+'<p>IA por turma · hipótese editável. Use o custo médio estimado por consulta, incluindo o processamento de voz quando aplicável. O zero inicial não representa uma tarifa garantida.</p>'+field('aiCalls','Consultas por pessoa',10,'number')+field('aiPrice','Custo por consulta em R$',0,'number')+'<p id="pilotResult" role="status"></p><a target="_blank" rel="noopener" href="'+labRows[24].url+'">Planilha financeira ↗</a>')+a('Comparar planos','plans')+a('Voltar','desenvolvimento'))
  const ids=['students','price','minutes','hour','fixed']
  function calcPilot(){
   const [n,p,m,h,f]=ids.map(id=>v(id)===''?NaN:Number(v(id)))
   const money=x=>x.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
-  const unit=p-m*h/60
-  el('pilotResult').textContent=(!Number.isInteger(n)||[n,p,m,h,f].some(x=>!Number.isFinite(x)||x<0||x>1000000))?'Confira os valores.':'Receita bruta '+money(n*p)+' • Suporte '+money(n*m*h/60)+' • Saldo '+money(n*unit-f)+' antes de tributos, taxas e custos omitidos. '+(unit>0?'Para cobrir os custos informados, '+Math.max(1,Math.ceil(f/unit))+' participante(s).':'A turma não gera contribuição positiva.')
+  const input=id=>v(id)===''?NaN:Number(v(id))
+  const calls=input('aiCalls'),price=input('aiPrice')
+  const ai=calls*price,unit=p-m*h/60-ai
+  el('pilotResult').textContent=(!Number.isInteger(n)||n===0||!Number.isInteger(calls)||[n,p,m,h,f,calls,price].some(x=>!Number.isFinite(x)||x<0||x>1000000))?'Confira os valores.':'Receita bruta '+money(n*p)+' • Suporte '+money(n*m*h/60)+' • IA '+money(n*ai)+' • Saldo '+money(n*unit-f)+' antes de tributos, taxas e custos omitidos. '+(unit>0?'Para cobrir os custos informados, '+Math.max(1,Math.ceil(f/unit))+' participante(s).':'A turma não gera contribuição positiva.')
  }
- ids.forEach(id=>el(id).oninput=calcPilot);calcPilot()
+ el('aiCalls').value='10';el('aiPrice').value='0'
+ el('aiPrice').step='any'
+ for(const id of [...ids,'aiCalls','aiPrice']){el(id).min=id==='students'?1:0;el(id).oninput=calcPilot}
+ calcPilot()
 }
 function labWav(buffer){
  const d=new DataView(buffer),str=i=>String.fromCharCode(...new Uint8Array(buffer,i,4)),num=i=>d.getUint32(i,true)
@@ -142,7 +147,7 @@ async function labMove(read){
    const next=labProfile(JSON.parse(new TextDecoder().decode(await labCrypt(await file.arrayBuffer(),pass,true))))
    if(!msg.isConnected||vault)throw Error()
    if(!confirm('Substituir este perfil por uma cópia com '+next.cards.length+' cartões e '+next.xp+' XP? Salve o atual antes.')){msg.textContent='Cancelado. Perfil mantido.';return}
-   if(!persistProfile(next)){msg.textContent='Cópia não aplicada. Verifique outras abas e o armazenamento.';return}
+   if(!await persistProfile(next)){msg.textContent='Cópia não aplicada. Verifique outras abas e o armazenamento.';return}
    state=next;prune();location.hash='settings';note('Perfil restaurado.')
   }
  }catch{msg.textContent='Falha. Confira a senha, o arquivo .voz, o limite de 6 MB e o espaço disponível. Saia da conta local antes de restaurar.'}
@@ -214,8 +219,95 @@ async function labAI(){
  finally{session?.destroy()}
 }
 const labOriginal=go
+// This rehearsal never requests a payment or writes to an account.
+const trialKey='vozilha-demo-plan'
+let trialPlan=0
+try{
+ const saved=Number(sessionStorage.getItem(trialKey))
+ if(Number.isInteger(saved)&&saved>0&&saved<=4)trialPlan=saved
+}catch{}
+function trialSetup(){
+ el('view').insertAdjacentHTML('beforeend',panel('Ensaiar uma assinatura',
+  '<p>Simulação sem cobrança. Escolha um plano no comparador acima. O ensaio fica nesta aba, sem dados de pagamento ou benefícios reais.</p><div id="trialBox" tabindex="-1" aria-live="polite"></div>'+
+  a('Estimar custos de IA','piloto')+' '+a('Desafiar um amigo','desafio')))
+ trialView()
+}
+function trialView(mode='idle',index=0){
+ const box=el('trialBox')
+ const names=['Local','Essencial','Profissional','Avançado','Família']
+ const current='<p>Plano simulado · <strong>'+names[trialPlan]+'</strong></p>'
+ const action=(id,label)=>'<button id="'+id+'" type="button">'+label+'</button>'
+ const active=mode==='review'||mode==='cancel'
+ let text=''
+ if(mode==='cancel')text='Voltar ao plano Local agora? Seus exercícios e seu histórico serão preservados.'
+ if(mode==='review')text=names[index]+' · '+amount().toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' por mês no cenário proposto. Total a pagar hoje R$ 0,00. Sem renovação real.'
+ if(mode==='done')text=index?'Simulação confirmada. Nenhuma taxa gerada.':'Cancelamento simulado concluído. Nenhum pagamento pendente.'
+ if(mode==='same')text='Selecione um plano diferente no comparador.'
+ box.innerHTML=current+(text?'<p>'+text+'</p>':'')+'<div class="row">'+(active?
+  action('trialApprove',mode==='cancel'?'Confirmar cancelamento simulado':'Confirmar simulação')+action('trialBack','Voltar sem alterar'):
+  action('trialPreview','Revisar seleção')+(trialPlan?action('trialCancel','Simular cancelamento'):''))+'</div>'
+ if(active){
+  el('trialApprove').onclick=()=>{
+   trialPlan=index
+   try{if(index)sessionStorage.setItem(trialKey,String(index));else sessionStorage.removeItem(trialKey)}catch{note('Ensaio disponível até atualizar a página.')}
+   trialView('done',index)
+  }
+  el('trialBack').onclick=()=>trialView('back')
+ }else{
+  el('trialPreview').onclick=()=>{
+   const i=el('plan').selectedIndex
+   if(i<0||i>=names.length||i===trialPlan)return trialView('same')
+   trialView(i?'review':'cancel',i)
+  }
+  if(trialPlan)el('trialCancel').onclick=()=>trialView('cancel')
+ }
+ el('plan').onchange=()=>{el('order').textContent='';trialView()}
+ if(mode!=='idle')box.focus()
+}
+// Invitations refer only to published curriculum indices, never a learner's profile.
+function labDuel(hash){
+ if(typeof schoolData!=='function')return
+ const link=/^convite-(\d{1,2})-(\d{1,2})$/.exec(hash)
+ if(hash==='desafio'){
+  schoolShow('<div class="flag">Em dupla</div><h2>Desafiar um amigo</h2><p>Escolham uma pergunta e comparem as explicações depois. O link contém apenas a trilha e a aula. Não inclui nomes, respostas ou progresso.</p>'+
+   panel('Montar convite',sel('duelTopic','Trilha',schoolTopics.map(c=>e(c.title)),schoolData().current)+'<div id="duelUnits"></div><div id="duelLink"></div>')+a('Voltar ao perfil','perfil'))
+  function invitation(){
+   const i=el('duelTopic').selectedIndex,j=el('duelUnit').selectedIndex
+   if(!schoolTopics[i]?.lessons[j])return
+   const code='convite-'+i+'-'+j
+   const root=location.hostname==='dev-kenshi.github.io'?'https://dev-kenshi.github.io/APP-Voice/':'https://app-voice.vercel.app/'
+   const share=root+'#'+code
+   el('duelLink').innerHTML=(location.hostname!=='app-voice.vercel.app'&&location.hostname!=='dev-kenshi.github.io'?'<p>O link público exige a publicação desta versão. Aqui você pode testar a pergunta.</p>':'')+'<label>Link para o site público<input readonly id="duelAddress" value="'+share+'"></label><div class="row"><button type="button" id="copyDuel">Copiar link</button>'+a('Testar pergunta',code)+'</div><p role="status" id="duelMsg"></p>'
+   el('copyDuel').onclick=async()=>{
+    const msg=el('duelMsg')
+    try{await navigator.clipboard.writeText(share);msg.textContent='Link copiado. Você decide com quem compartilhar.'}
+    catch{el('duelAddress')?.select();msg.textContent='Copie o texto selecionado para compartilhar.'}
+   }
+  }
+  function options(){
+   const i=el('duelTopic').selectedIndex
+   el('duelUnits').innerHTML=sel('duelUnit','Aula',schoolTopics[i].lessons.map(t=>e(t[0])),0)
+   el('duelUnit').onchange=invitation
+   invitation()
+  }
+  el('duelTopic').onchange=options;options()
+  return
+ }
+ const i=Number(link?.[1]),j=Number(link?.[2]),course=schoolTopics[i],t=course?.lessons[j]
+ if(!t)return schoolShow('<h2>Convite indisponível</h2><p>Escolha uma aula do catálogo para criar outro desafio.</p>'+a('Novo desafio','desafio'))
+ const order=studioShuffle([3,4,5])
+ schoolShow('<div class="flag">Desafio em dupla · '+e(course.title)+'</div><h2>'+e(t[0])+'</h2><p>Responda sem consultar a aula. Só você vê sua tentativa.</p>'+
+  panel(e(t[2]),'<div id="duelChoices">'+order.map((k,n)=>'<button type="button" class="answer" id="duelPick'+n+'">'+e(t[k])+'</button>').join('')+'</div><div id="duelReview" tabindex="-1" role="status"></div>')+a('Criar outro desafio','desafio'))
+ order.forEach((k,n)=>el('duelPick'+n).onclick=()=>{
+  el('duelChoices').hidden=true
+  const result=el('duelReview')
+  result.innerHTML='<strong>'+(k===3?'Acertou!':'Vamos revisar.')+'</strong><p>Resposta · '+e(t[3])+'</p><p>'+e(t[6])+'</p><p>Agora explique a regra a seu amigo usando outro exemplo.</p>'+a('Praticar esta aula','aula-'+i+'-'+j)
+  result.focus()
+ })
+}
 function labRoute(){
  const hash=location.hash.slice(1),custom={desenvolvimento:labDev,treino:labTrain,clip:labClip,piloto:labPilot,transferir:labTransfer}
+ if(hash==='desafio'||hash.startsWith('convite-'))custom[hash]=()=>labDuel(hash)
  if(Object.hasOwn(custom,hash)){
   stop();voice?.abort();if(url)URL.revokeObjectURL(url);blob=null
   if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel()
@@ -224,6 +316,7 @@ function labRoute(){
  }else labOriginal()
  const links=[['map','Jogar'],['study','Aprender'],['treino','Treino'],['audio','Gravar'],['deck','Revisar'],['tutor','Tutor'],['diary','Diário'],['settings','Conta'],['clip','Clip'],['desenvolvimento','Desenvolvimento']]
  el('nav').innerHTML=links.map(([h,t])=>'<a class="'+(h===route?'current':'')+'" href="#'+h+'">'+t+'</a>').join('')
+ if(route==='plans')trialSetup()
  if(route==='settings')el('view').insertAdjacentHTML('afterbegin',a('Transferir perfil protegido','transferir',''))
  if(route==='audio')el('view').insertAdjacentHTML('beforeend',a('Analisar WAV do Clip','clip'))
  if(route==='tutor')el('reply').insertAdjacentHTML('beforebegin',sel('aiLang','Idioma do modelo já instalado',['English','Español','Português'],2)+btn('Consultar IA do aparelho','labAI()')+'<p>Experimental. Sem download automático. Se indisponível, uso busca textual.</p>')

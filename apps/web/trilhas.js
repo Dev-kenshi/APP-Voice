@@ -1095,18 +1095,94 @@ function sessionPanel(i){
  '<div class="quickRow">'+[1,5,15,30].map(m=>btn(m+' min','startSprint('+m+')')).join('')+'</div><details><summary>Outro tempo</summary>'+field('duration','Minutos disponíveis · 1 a 60',10,'number')+btn('Preparar treino','startSprint(Number(v(&quot;duration&quot;)))')+'</details><p class="mini">Duração estimada. Use o tempo restante para explicar a solução em voz alta.</p></section>'
 }
 
+// Order follows the stable course IDs. Each case joins multiple skills.
+const fieldCases=[
+ ['Na reunião, as vendas passaram de 52 para 60. Peça uma revisão antes da próxima reunião.','Sales rose by eight. Could you review the figures before our next meeting?','Sales rose to eight. Could you review the figures by Friday?','By eight mede o aumento. Before exclui o início da reunião. Como pediria o envio até sexta?'],
+ ['Um curso de R$ 180 tem desconto de 25%. Você paga em três parcelas iguais sem juros. Quanto sai cada uma?','R$ 45','R$ 15','Sobra ¾ do preço, ou R$ 135. R$ 15 é o desconto por parcela.'],
+ ['Venda a prazo de R$ 800 com custo de R$ 500 já pago no mês anterior. Qual o efeito hoje?','Lucro bruto de R$ 300 e nenhum recebimento','Entrada de R$ 300 no caixa','A receita e o custo entram no resultado. O cliente ainda não pagou.'],
+ ['A coluna B guarda entregas. F1 contém a meta fixa positiva. Qual fórmula copiar para baixo para calcular a fração atingida?','=B2/$F$1','=B2/F1','Só B2 deve mudar de linha. Formate o resultado como porcentagem.'],
+ ['Em Python, n começa em 3. Para cada x em [1, 4, 6], faça n = n + x apenas se x > n. Como termina?','7','13','Ignore 1. Some 4 para obter 7. Como 6 é menor que 7, o total fica em 7.'],
+ ['Dois carrinhos percorrem 12 m em 4 s e 6 s. Só o primeiro recebeu rodas novas. A pista também mudou.','O primeiro foi mais rápido, mas a causa é incerta','As rodas novas explicam toda a diferença','Compare 3 m/s e 2 m/s. Para isolar as rodas, mantenha a mesma pista.'],
+ ['Uma entrega rende R$ 32 e custa R$ 20 em gastos variáveis. Com R$ 600 fixos, 48 entregas bastam?','Faltam duas','Sobram duas','Cada entrega cobre R$ 12. O equilíbrio exige 50 entregas.'],
+ ['Um diário de 1897 relata uma greve. Qual conclusão respeita a evidência?','Há um relato do século XIX','Toda a cidade apoiou a greve','O autor testemunha uma perspectiva. Procure registros de outros grupos.'],
+ ['Cartaz em tela com data escondida entre cinco títulos do mesmo tamanho. O que testar?','Isolar a data e reforçar o contraste','Aumentar tudo igualmente','O espaço vazio e o contraste guiam o olhar. Peça que alguém localize a data.'],
+ ['Em escala 1 para 100, um quarto mede 4 por 3 cm. Quanto rodapé cobre todo o perímetro, sem descontar portas?','14 m','12 m','Na realidade são 4 por 3 m. Some quatro lados. A área seria 12 m².'],
+ ['Regra fictícia da biblioteca. Visitantes podem entrar aos sábados, exceto em feriados. Um sábado é feriado.','A permissão geral não se aplica','A entrada é obrigatória','Identifique o destinatário, a permissão e a exceção antes de concluir.'],
+ ['Entre voluntários de uma academia, a média semanal passou de 40 a 50 minutos. O que publicar?','O grupo aumentou a média em 25%','A cidade inteira aumentou em 10%','Divida 10 por 40. A seleção de voluntários limita a generalização.'],
+ ['Em 4/4, a semínima vale um pulso a 120 BPM. Quanto duram oito compassos completos?','16 segundos','32 segundos','São 32 pulsos a dois por segundo. Marque quatro batidas e confira.'],
+ ['Você releu um capítulo e reconheceu o exemplo. Como verificar se aprendeu a regra?','Fechar o texto e resolver outra situação','Destacar as frases conhecidas','Explique a regra sem olhar e aplique-a a dados diferentes. Depois confira.'],
+ ['Choveu 30 mm em três dias e 42 mm em seis dias. Qual período teve maior média diária?','O primeiro','O segundo','Compare períodos na mesma unidade. As médias são 10 e 7 mm por dia.'],
+ ['Uma receita para quatro leva 200 g de arroz. Há pacotes de 250 g a R$ 4 e 500 g a R$ 7. Para oito pessoas, qual escolha custa menos?','Um de 500 g','Dois de 250 g','Você precisa de 400 g. Dois pacotes pequenos custam R$ 8 para os mesmos 500 g.'],
+ ['Após uma mudança, o prazo médio caiu de oito para seis dias. Como registrar o resultado sem presumir a causa?','O prazo médio caiu 25% no período','Minha ação garantiu ganho de 2%','Dois dias sobre oito equivalem a 25%. Outras mudanças podem ter contribuído.'],
+ ['Na feira, localize duas mochilas e pergunte o preço delas em espanhol.','¿Dónde están las mochilas? ¿Cuánto cuestan?','¿Dónde está las mochilas? ¿Cuánto cuesta?','Ambos os verbos concordam com o plural mochilas. Como diria no singular?'],
+ ['Lia pediu a Bia que ela enviasse a ata logo. Bia fará o envio hoje. Como evitar dúvida?','Bia enviará a ata hoje até as 16h.','Ela encaminhará a ata em breve.','Nomeie a pessoa, a entrega e o prazo. Confirme se o horário é viável.']
+]
+function assessPath(i=schoolData().current,j=0,hits=[]){
+ const c=schoolTopics[i],t=c.lessons[j],r=schoolRecord(i)
+ if(!t){
+  r.probe=hits
+  save()
+  return pathReport(i)
+ }
+ schoolShow('<div class="learn">'+btn('← Hoje','schoolGoto(&quot;hoje&quot;)')+'<p>'+e(c.title)+' · '+(j+1)+' de 3</p><h2>Por onde começar?</h2><p>Escolha sem consultar. A sondagem não altera seu XP nem suas aulas.</p><section><h3>'+e(t[2])+'</h3>'+
+ studioShuffle([3,4,5]).concat(6).map(k=>'<button type="button" class="answer" id="probe'+k+'">'+(k===6?'Não sei ainda':e(t[k]))+'</button>').join('')+'</section></div>')
+ for(const k of [3,4,5,6])el('probe'+k).onclick=()=>assessPath(i,j+1,[...hits,Number(k===3)])
+}
+function probeOK(h){return Array.isArray(h)&&h.length===3&&h.every(k=>k===1||k===0)}
+function pathReport(i){
+ const r=schoolRecord(i),c=schoolTopics[i],gap=r.probe.indexOf(0)
+ schoolShow('<div class="learn">'+btn('← Hoje','schoolGoto(&quot;hoje&quot;)')+'<h2>'+r.probe.reduce((x,y)=>x+y)+' de 3 · '+e(c.title)+'</h2>'+
+ (gap<0?btn('Aplicar em um caso novo','fieldTrial('+i+')','primary'):a('Revisar '+e(c.lessons[gap][0]),'aula-'+i+'-'+gap,'primary'))+
+ c.lessons.map((t,j)=>panel((r.probe[j]?'Acertou':'Revisar')+' · '+e(t[0]),'<p>'+e(t[2])+'</p><strong>'+e(t[3])+'</strong><p>'+e(t[6])+'</p>')).join('')+a('Ver trilha','trilha-'+i)+'</div>')
+}
+function fieldTrial(i,choice){
+ const r=schoolRecord(i),[q,right,other,why]=fieldCases[i]
+ let body=''
+ if(choice===undefined){
+  body=studioShuffle([1,2]).map(k=>btn(e(k===1?right:other),'fieldTrial('+i+','+k+')','answer')).join('')
+ }else{
+  const ok=choice===1
+  r.returnOn=touchDate(ok?7:1)
+  log('Caso prático',ok,q)
+  body='<div class="example"><strong>'+(ok?'Acertou':'Confira a solução')+' · '+e(right)+'</strong><p>'+e(why)+'</p></div><p>Ensine a ideia com suas palavras e invente outro exemplo. O que faltou?</p>'+
+   btn('Preciso da regra','schoolGoto(&quot;aula-'+i+'-'+weakLesson(i)+'&quot;)')+btn('Quero outro exemplo','schoolTransfer('+i+')')+a('Consigo aplicar','projeto-'+i)+
+   '<p>Volte em '+r.returnOn.split('-').reverse().join('/')+' para resolver outros casos sem pistas.</p>'
+ }
+ schoolShow('<div class="learn">'+btn('← Voltar à trilha','schoolGoto(&quot;trilha-'+i+'&quot;)')+'<h2>Caso prático · '+e(schoolTopics[i].title)+'</h2><section><p>'+e(q)+'</p>'+body+'</section></div>')
+}
+function weakLesson(i){
+ const r=schoolRecord(i),gap=probeOK(r.probe)?r.probe.indexOf(0):-1
+ if(gap>=0&&!r.done[gap])return gap
+ const k=r.done.findIndex(x=>!x)
+ return k<0?r.scores.indexOf(Math.min(...r.scores)):k
+}
+function pathMap(i){
+ const r=schoolRecord(i),n=schoolCount(i)*2
+ const solo=r.scores.reduce((x,y,j)=>x+(r.done[j]?y:0),0)
+ return '<section class="panel"><h3>Mapa de prática</h3><p>Pré-requisitos sugeridos para o projeto. Você pode estudar em qualquer ordem.</p><ol>'+
+ schoolTopics[i].lessons.map((t,j)=>'<li>'+a(e(t[0])+(r.done[j]?' ✓':probeOK(r.probe)&&!r.probe[j]?' · revisar':''),'aula-'+i+'-'+j)+'</li>').join('')+
+ '</ol><p>Autonomia experimental · '+(n?Math.round(100*solo/n)+'% ('+solo+' de '+n+' respostas sem ajuda nas últimas aulas concluídas).':'conclua uma aula para começar.')+' A sondagem e a autoavaliação não entram no cálculo.</p>'+
+ btn('Resolver caso prático','fieldTrial('+i+')','primary')+
+ (Number.isInteger(r.recall)?'<p>Última revisão de aplicação · '+r.recall+'/3 acertos, incluindo autoavaliações.</p>':'')+'</section>'
+}
+function pathEntry(i){
+ const r=schoolRecord(i),ready=r.returnOn&&r.returnOn<=today()
+ return '<div class="row">'+(ready?a('Revisão de aplicação disponível','reaplicar','primary'):'')+
+ (probeOK(r.probe)?btn('Ver meu diagnóstico','pathReport('+i+')'):'')+btn(probeOK(r.probe)?'Refazer diagnóstico':'Diagnóstico rápido · 3 toques','assessPath('+i+')')+'</div>'
+}
+
 function schoolHome(){
  const s=schoolData(),i=s.current,c=schoolTopics[i],r=schoolRecord(i)
  const due=pick(state.cards).length,last=r.done.findIndex(x=>!x),j=last<0?3:last
  const pending=r.run&&[0,1,2].includes(r.run.j)
- const now=pending?r.run.j:j
+ const now=pending?r.run.j:j===3?3:weakLesson(i)
  const finished=now===3&&r.project
  const roadmap=finished?'Teste em outro contexto':now===3?'Desafio final':c.lessons[now][0]
  const action=now===3?'Aplicar o que aprendi':pending?'Continuar de onde parei':'Começar aula'
  const choices=[i===0?13:0,i===2?1:2,i===3?4:3]
  const scene=atlasArt(s.bridge,s.reviewed,['book','workshop'].includes(s.look)?s.look:'atlas')
  schoolShow('<div class="topline"><label class="flag" for="atlasTrack">Minha trilha</label><select style="width:auto;max-width:100%;margin:0" id="atlasTrack">'+schoolTopics.map((x,k)=>'<option '+(i===k?'selected':'')+'>'+e(x.title)+'</option>').join('')+'</select></div>'+
- '<section class="feature"><div><div class="flag">'+e(c.title)+' · '+(finished?'Trilha concluída':now===3?'Projeto':'Aula '+(now+1)+' de 3')+'</div><h2>'+e(validSprint(r.session)?'Retomar meu treino':roadmap)+'</h2><p>'+(validSprint(r.session)?'Treino em andamento · questão '+(r.session.pos+1)+' de '+r.session.ids.length:finished?'Faça três questões sem alternativas e veja o que ainda merece revisão.':now===3?'Resolva um caso novo e compare com a solução comentada.':'Leia o exemplo e resolva dois exercícios por toque. Você recebe uma explicação a cada tentativa.')+'</p>'+(validSprint(r.session)?a('Continuar de onde parei','minuto','primary'):finished?btn('Testar o que aprendi','schoolTransfer('+i+')','primary'):a(action+' →',now===3?'projeto-'+i:'aula-'+i+'-'+now,'primary'))+'<div class="row">'+a('Ver trilha','trilha-'+i)+a('Trocar assunto','areas')+'</div></div>'+scene+'</section>'+sessionPanel(i)+
+ '<section class="feature"><div><div class="flag">'+e(c.title)+' · '+(finished?'Trilha concluída':now===3?'Projeto':'Aula '+(now+1)+' de 3')+'</div><h2>'+e(validSprint(r.session)?'Retomar meu treino':roadmap)+'</h2><p>'+(validSprint(r.session)?'Treino em andamento · questão '+(r.session.pos+1)+' de '+r.session.ids.length:finished?'Faça três questões sem alternativas e veja o que ainda merece revisão.':now===3?'Resolva um caso novo e compare com a solução comentada.':'Leia o exemplo e resolva dois exercícios por toque. Você recebe uma explicação a cada tentativa.')+'</p>'+(validSprint(r.session)?a('Continuar de onde parei','minuto','primary'):finished?btn('Testar o que aprendi','schoolTransfer('+i+')','primary'):a(action+' →',now===3?'projeto-'+i:'aula-'+i+'-'+now,'primary'))+'<div class="row">'+a('Ver trilha','trilha-'+i)+a('Trocar assunto','areas')+'</div></div>'+scene+'</section>'+pathEntry(i)+sessionPanel(i)+
  '<div class="choice"><a href="#deck">Revisar ('+due+')<span>'+(schoolErrors().length?schoolErrors().length+(schoolErrors().length===1?' questão':' questões')+' para corrigir agora.':due?'Retome cartões que já venceram.':'Seus exercícios geram revisões automaticamente.')+'</span></a><a href="#oficina">Praticar por conta própria<span>Teste, pares, escuta e correção de erros.</span></a></div><br>'+
  '<details><summary>Explorar e configurar</summary>'+touchLinks()+a('Perfil e jogos','laboratorio')+a('Importar material','importar')+'<div class="intro"><h3>Explore outras trilhas</h3><a href="#areas">Ver todas →</a></div><div class="topics">'+choices.map(schoolCard).join('')+'</div><div class="row">'+a('Jogar nas ilhas','mundo')+a('Só tenho 1 minuto','minuto')+a('Meus projetos','acervo')+'</div></details>')
  el('atlasTrack').onchange=ev=>{s.current=ev.target.selectedIndex;save();atlasRoute()}
@@ -1137,7 +1213,7 @@ function schoolOutline(i){
  s.current=i;save()
  schoolShow('<div class="topline"><a href="#areas">← Todas as trilhas</a><span class="flag">'+schoolCount(i)+' de 3 aulas</span></div><h2>'+e(c.title)+'</h2><p>'+e(c.summary)+'. Faça as aulas na ordem que preferir. Volte aos erros antes do desafio final.</p><progress max="3" value="'+schoolCount(i)+'" aria-label="Aulas concluídas"></progress>'+
  farolFilm(i)+c.lessons.map((t,j)=>'<section class="skill"><span class="stamp" style="--stamp:'+schoolTones[i%6]+'">'+(r.done[j]?'✓':'0'+(j+1))+'</span><div class="middle"><strong>'+e(t[0])+'</strong><p>'+(r.done[j]?'Concluída · '+Number(r.scores[j]||0)+'/2 sem ajuda':'Exemplo e duas questões por toque')+'</p></div>'+btn(r.runs?.[j]?'Continuar':r.done[j]?'Refazer':'Começar','schoolGoto(&quot;aula-'+i+'-'+j+'&quot;)','')+'</section>').join('')+
- '<section class="panel"><div class="flag">Desafio final</div><h3>Aplicar sem consultar</h3><p>'+e(c.challenge[0])+'</p>'+a(r.project?'Revisitar projeto':'Iniciar desafio','projeto-'+i,'')+'</section>'+
+ pathMap(i)+'<section class="panel"><div class="flag">Desafio final</div><h3>Aplicar sem consultar</h3><p>'+e(c.challenge[0])+'</p>'+a(r.project?'Revisitar projeto':'Iniciar desafio','projeto-'+i,'')+'</section>'+
  '<div class="row">'+btn('Treinar as 6 perguntas','schoolPractice('+i+')')+btn('Resolver 3 casos sem opções','schoolTransfer('+i+')','')+a('Revisões','deck')+(i===2?a('Jogar no Mercado','missao'):i===5?a('Experimento da Lua','lua'):'')+'</div>')
 }
 function schoolCardData(i,j,k){
@@ -1260,7 +1336,7 @@ function schoolFinish(i){
 // Route resolution validates the lesson and course before reading any saved state.
 function schoolRoute(){atlasRoute()}
 function schoolPages(h){
- const routes={'resultado-treino':()=>sprintView(true),laboratorio:farolLab,'perfil-estudo':farolProfile,jogos:farolGamesView,raciocinio:()=>farolQuiz(),importar:foxImport,nilo:niloScreen,lembretes:niloSettings,texto:schoolText,agenda:touchAgenda,manual:touchManual}
+ const routes={reaplicar:()=>schoolTransfer(schoolData().current),'resultado-treino':()=>sprintView(true),laboratorio:farolLab,'perfil-estudo':farolProfile,jogos:farolGamesView,raciocinio:()=>farolQuiz(),importar:foxImport,nilo:niloScreen,lembretes:niloSettings,texto:schoolText,agenda:touchAgenda,manual:touchManual}
  const match=/^(trilha|aula|projeto)-(\d{1,2})(?:-([012]))?$/.exec(h)
  if(match){
   const [,type,idx,unit]=match,i=Number(idx)
@@ -1350,6 +1426,12 @@ function schoolErrors(){
 function schoolRound(pack,pos=0,wrong=[],reviewing=false){
  if(pos>=pack.length){
   const n=pack.length
+  if(Number.isInteger(pack.recall)){
+   const r=schoolRecord(pack.recall)
+   r.returnOn=touchDate(wrong.length?1:7)
+   r.recall=n-wrong.length
+   save()
+  }
   const reflection=pack.sprint?panel('Explique em voz alta','<p>Sem olhar, explique a ideia de “'+e(pack[0].topic)+'” a alguém que nunca a estudou. Dê um exemplo e depois confira o que faltou.</p>'+a('Aplicar no projeto','projeto-'+schoolData().current)+a('Marcar nova tentativa','autonomia')):''
   schoolShow('<div class="learn"><div class="flag">Rodada concluída</div><h2>'+ (n-wrong.length)+' de '+n+' acertos</h2>'+
    (wrong.length?panel('O que revisar',wrong.map(c=>'<p>'+e(c.q)+'<br><b>'+e(c.a)+'</b></p>').join('')+'<button class="primary" id="retryErrors">Refazer só os erros</button>'):panel('Aplique em outro contexto','<p>Crie um exemplo diferente e tente resolvê-lo sem olhar as respostas.</p>'+a('Provar autonomia','autonomia','')))+
@@ -1541,8 +1623,9 @@ function schoolCases(i,n){
 function schoolTransfer(i){
  const s=schoolRecord(i)
  s.round=(s.round||0)+1;schoolData().current=i;save()
- const batch=schoolCases(i,s.round)
- schoolRound(studioShuffle(batch))
+ const batch=studioShuffle(schoolCases(i,s.round))
+ if(s.returnOn&&s.returnOn<=today())batch.recall=i
+ schoolRound(batch)
 }
 
 // Keep only recognised learning data during encrypted profile transfer.
@@ -1555,6 +1638,9 @@ function schoolSnapshot(atlas){
   const prev=atlas.classes[i]
   if(!schoolObj(prev))return
   const rec=safe.classes[i]={runs:{},done:[0,0,0],scores:[0,0,0]}
+  if([0,1,2,3].includes(prev.recall))rec.recall=prev.recall
+  if(probeOK(prev.probe))rec.probe=prev.probe
+  if(typeof prev.returnOn==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(prev.returnOn))rec.returnOn=prev.returnOn
   if(validSprint(prev.session))rec.session=prev.session
   if(validSprint(prev.result,true))rec.result=prev.result
   if(Number.isSafeInteger(prev.turn)&&prev.turn>=0)rec.turn=prev.turn

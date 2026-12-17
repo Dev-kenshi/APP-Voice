@@ -45,9 +45,9 @@ function farolScript(i,j){
   return [['Sua investigação','Estude '+topic+' com uma pergunta, uma fonte e um exemplo seu.'],['Por que praticar','Comparar sua previsão com uma evidência ajuda a distinguir o que você lembra do que só reconhece.'],['Teste em sete dias','Antes de reler a fonte, explique a regra e aplique em outro caso. Registre se conseguiu as duas etapas sem pistas.']]
  }
  const c=schoolTopics[i],t=c.lessons[j]
- return [['O que você vai aprender',t?t[0]+'. '+t[1]:c.summary+'. Você vai praticar com exemplos e testar um caso diferente.'],
- ['Por que isso importa',farolWhy[i]],
- ['Como medir sua autonomia',t?'Resolva sem pista e explique por que sua resposta funciona. Depois de sete dias, troque o exemplo e tente de novo.':'Compare as duas tentativas. Você consegue aplicar a regra sem ajuda e justificar a decisão? No projeto, confira este critério → '+c.challenge[1]]]
+ const first=i===4&&j===0?'Ei, vamos brincar com variáveis? Em Python, xis começa em três. Some dois e guarde o resultado em xis. Tcharam! Agora vale cinco!':t?t[0]+'! '+t[1]:c.title+'! '+c.summary+'. Vamos praticar com exemplos e testar um caso diferente.'
+ return [['O que você vai aprender',first],['Por que isso importa',farolWhy[i]],
+ ['Como medir sua autonomia',t?'Sua vez! Resolva sem pista e explique o motivo. Daqui a sete dias, tente outro exemplo sem ajuda.':'Consegue aplicar a regra sem ajuda? '+c.challenge[1]]]
 }
 function farolFilm(i,j){
  const lines=farolScript(i,j)
@@ -70,10 +70,10 @@ function farolPlay(i,j){
  window.addEventListener('hashchange',stop,{once:true})
  const say=()=>{
   cancel()
-  if(!local||!reading||vid.paused||!vid.isConnected)return
+  if(!local||!reading||vid.paused||!vid.isConnected||prev<0)return
   if(!synth||!window.SpeechSynthesisUtterance){note('Voz indisponível neste aparelho. Abra o roteiro.');return}
   const u=new SpeechSynthesisUtterance(lines[prev][1])
-  speech=u;u.lang='pt-BR';u.pitch=[1.45,1.32,1.4][prev];u.rate=1.07
+  speech=u;u.lang='pt-BR';u.pitch=[1.45,1.32,1.4][prev];u.rate=1.07;u.volume=vid.volume
   const voice=synth.getVoices().find(v=>v.lang.replace('_','-')==='pt-BR'&&v.localService)
   if(voice)u.voice=voice
   u.onerror=()=>{if(speech===u)note('A voz do aparelho falhou. Consulte o roteiro abaixo.')}
@@ -98,6 +98,25 @@ function farolPlay(i,j){
   label();say()
  }
  const refresh=()=>{prev=-1;sync()}
+ let captions
+ vid.onloadedmetadata=()=>{
+  if(!vid.addTextTrack||!window.VTTCue||!Number.isFinite(vid.duration)||vid.duration<=0)return
+  if(!captions){
+   captions=vid.addTextTrack('captions','Português','pt-BR')
+   captions.mode='hidden'
+  }
+  for(const cue of Array.from(captions.cues||[]))captions.removeCue(cue)
+  const span=vid.duration/3
+  lines.forEach(([,text],i)=>{
+   const parts=text.match(/.{1,65}(?:\s+|$)|\S+/g)||[text]
+   let offset=i*span
+   parts.forEach((part,k)=>{
+    const end=k===parts.length-1?(i+1)*span:offset+span*part.length/text.length
+    if(end>offset)captions.addCue(new VTTCue(offset,end,part.trim().replaceAll('&','&amp;').replaceAll('<','&lt;')))
+    offset=end
+   })
+  })
+ }
  vid.onvolumechange=()=>{reading=!vid.muted&&vid.volume>0;refresh()}
  vid.onplay=refresh
  vid.onpause=()=>{cancel();refresh()}
@@ -336,7 +355,7 @@ async function foxReceive(){
   if(data.text)foxAppend(box,data.text)
   const file=data.file
   if(!file){status.textContent='Texto recebido. Confira antes de guardar.';return}
-  const type=file.type.startsWith('image/')?'Image':file.type.startsWith('audio/')||/\.(ogg|opus|mp3|wav|webm|m4a)$/i.test(file.name)?'Audio':/\.(txt|md)$/i.test(file.name)?'Text':null
+  const type=/\.(pdf|docx|pptx|xlsx)$/i.test(file.name)?'Document':file.type.startsWith('video/')?'Video':file.type.startsWith('image/')?'Image':file.type.startsWith('audio/')||/\.(ogg|opus|mp3|wav|webm|m4a)$/i.test(file.name)?'Audio':/\.(txt|md)$/i.test(file.name)?'Text':null
   if(!type){fail();return}
   status.textContent='Material recebido. Escolha o idioma acima. '
   const b=document.createElement('button')
@@ -347,13 +366,103 @@ async function foxReceive(){
  controller.postMessage({type:'vozilha-receber',code},[ch.port2])
 }
 
+// Apenas o texto dos XML necessários. Nunca abrir links ou objetos embutidos.
+async function foxOffice(data,ext){
+ const z=new DataView(data),u=i=>z.getUint16(i,true),v=i=>z.getUint32(i,true)
+ let end=data.byteLength-22
+ while(end>=0&&end>data.byteLength-65558&&v(end)!==0x06054b50)end--
+ if(end<0||v(end)!==0x06054b50||u(end+10)>1500)throw Error()
+ const files=[],pattern={docx:/^word\/document\.xml$/,pptx:/^ppt\/slides\/slide\d+\.xml$/,xlsx:/^xl\/(workbook|sharedStrings|worksheets\/sheet\d+)\.xml$/}[ext]
+ let budget=6000000,shared=[],text=''
+ for(let i=0,p=v(end+16);i<u(end+10);i++){
+  if(v(p)!==0x02014b50)throw Error()
+  const name=new TextDecoder().decode(new Uint8Array(data,p+46,u(p+28)))
+  if(pattern.test(name))files.push([name==="xl/workbook.xml"?-1:Number(name.match(/\d+/)?.[0]||0),p])
+  p+=46+u(p+28)+u(p+30)+u(p+32)
+ }
+ if(!files.length)throw Error()
+ for(const [n,p] of files.sort((a,b)=>a[0]-b[0])){
+  const h=v(p+42),method=u(p+10),length=v(p+24)
+  if(v(h)!==0x04034b50||u(p+8)&1||![0,8].includes(method)||length>budget)throw Error()
+  budget-=length
+  const chunk=new Uint8Array(data,h+30+u(h+26)+u(h+28),v(p+20))
+  let bytes=chunk
+  if(method===8){
+   const reader=new Blob([chunk]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader()
+   bytes=new Uint8Array(length)
+   let offset=0
+   for(;;){
+    const {value,done}=await reader.read()
+    if(done)break
+    if(offset+value.length>length){await reader.cancel();throw Error()}
+    bytes.set(value,offset);offset+=value.length
+   }
+   if(offset!==length)throw Error()
+  }
+  if(bytes.length!==length)throw Error()
+  const xml=new TextDecoder('utf-8',{fatal:true}).decode(bytes)
+  if(/<!DOCTYPE|<!ENTITY/i.test(xml))throw Error()
+  if(n===-1){
+   if(/\bstate\s*=\s*["'](?:very)?hidden["']/i.test(xml))throw Error('hiddenSheet')
+   continue
+  }
+  let value='',ref=false,read=false,skip=''
+  for(const [part] of xml.matchAll(/<[^<>]*>|[^<]+/g)){
+   if(!part.startsWith('<')){if(read)value+=part;continue}
+   const tag=/^<(\/?)(?:[\w.-]+:)?(\w+)/.exec(part)
+   if(!tag)continue
+   const [,close,t]=tag
+   if(!close&&!part.endsWith('/>')&&(t==='del'||t==='row'&&/\bhidden=["'](?:true|1)["']/.test(part)))skip=t
+   if(skip){if(close&&t===skip)skip='';read=false;continue}
+   read=!close&&(t==='t'||t==='v')&&!part.endsWith('/>')
+   if(!close&&t==='c')ref=/\bt=["']s["']/.test(part)
+   if(close&&t==='si'){shared.push(value);value=''}
+   if(close&&(t==='p'||t==='c')){
+    text+=(ref?shared[Number(value)]||'':value)+(t==='p'?'\n':' ')
+    value='';ref=false
+   }
+   if(close&&t==='row')text+='\n'
+   if(text.length>16000)break
+  }
+  if(text.length>16000)break
+ }
+ return text.replace(/&(lt|gt|amp|quot|apos|#\d{1,7}|#x[\da-fA-F]{1,6});/g,(_,k)=>k[0]==='#'?String.fromCodePoint(k[1]==='x'?parseInt(k.slice(2),16):Number(k.slice(1))):({lt:'<',gt:'>',amp:'&',quot:'"',apos:"'"})[k])
+}
+async function foxDocument(file,status){
+ const ext=file.name.toLowerCase().split('.').pop()
+ if(!['pdf','pptx','docx','xlsx'].includes(ext))throw Error()
+ const data=await file.arrayBuffer()
+ if(ext!=='pdf')return foxOffice(data,ext)
+ if(new TextDecoder().decode(data.slice(0,5))!=='%PDF-')throw Error()
+ status.textContent='Carregando leitor de PDF…'
+ const base='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/'
+ const pdf=await import(base+'pdf.min.mjs')
+ pdf.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.mjs'
+ const task=pdf.getDocument({data,isEvalSupported:false,disableFontFace:true,enableXfa:false})
+ try{
+  const doc=await task.promise
+  if(doc.numPages>30)status.dataset.truncated="1"
+  let text=''
+  for(let i=1;i<=Math.min(doc.numPages,30)&&text.length<=16000;i++){
+   status.textContent='Lendo página '+i
+   const page=await doc.getPage(i)
+   const content=await page.getTextContent()
+   text+=content.items.map(t=>t.str).join(' ')+'\n'
+   page.cleanup()
+  }
+  return text
+ }finally{await task.destroy()}
+}
+
 function foxImport(){
  schoolShow('<div class="learn"><div class="topline"><a href="#audio">← Capturar</a><a href="#fontes">Minhas fontes</a></div><h2>Importar para estudar</h2><p>Escolha um material autorizado. Revise nomes, números e palavras antes de guardar.</p><section>'+sel('foxLang','Idioma',['Português','English','Español','Français','Deutsch','Italiano'])+
  '<label class="tick upload">Foto ou captura de tela · OCR<input id="foxImage" type="file" accept="image/png,image/webp,image/jpeg"></label>'+
  sel('foxModel','Transcrição de arquivos',['Whisper Base · mais preciso','Whisper Tiny · mais leve'])+'<label class="tick upload">Áudio do WhatsApp ou arquivo<input id="foxAudio" type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.wav,.webm"></label>'+
+ '<label class="tick upload">Documento · PDF, Word, PowerPoint ou Excel<input id="foxDocument" type="file" accept=".pdf,.docx,.pptx,.xlsx"></label><p class="mini">Até 8 MB. Extraímos texto de DOCX, PPTX e XLSX e das primeiras 30 páginas de PDFs com texto. O leitor de PDF é baixado no navegador. Revise a ordem e os números. Remova abas ocultas antes de importar. Use uma cópia sem dados privados.</p>'+
+ '<label class="tick upload">Vídeo · transcrever a fala neste aparelho<input id="foxVideo" type="file" accept="video/mp4,video/webm"></label><p class="mini">MP4 ou WebM com áudio compatível, até 16 MB e 5 minutos. Use somente gravações autorizadas.</p>'+
  '<label class="tick upload">Conversa exportada · TXT ou Markdown<input id="foxText" type="file" accept=".txt,.md,text/plain"></label>'+
  '<div class="quickRow">'+btn('Falar agora','foxDictate()','')+btn('Parar ditado','voice?.stop()')+'</div><p class="mini">Por padrão, imagem e áudio usam Tesseract e Whisper neste aparelho. O primeiro uso baixa modelos externos e pode consumir muitos dados e memória. O ditado pode usar o serviço do navegador.</p><details><summary>Como trazer do WhatsApp</summary><p>No Android compatível, instale o Vozilha, abra uma mensagem no WhatsApp e escolha Compartilhar → Vozilha. Se a opção não aparecer, use o arquivo. Salve uma mensagem de voz como arquivo ou exporte a conversa sem mídia. Extraia o TXT se vier dentro de um ZIP. Também pode colar uma mensagem abaixo. Só importe com autorização. O app não acessa sua conta.</p></details><p id="foxStatus" role="status"></p></section><section>'+field('foxTitle','Título','Anotação de '+today())+area('foxReview','Texto para conferir ou colar',foxNote)+'<div class="quickRow">'+btn('Criar exercícios','foxUse(false)','')+btn('Guardar em fontes','foxUse(true)')+btn('Remover remetentes','foxClean()')+btn('Limpar','foxClear()')+'</div></section></div>')
- for(const type of ['Image','Audio','Text'])el('fox'+type).onchange=ev=>foxRead(type,ev.target.files[0])
+ for(const type of ['Image','Audio','Text','Document','Video'])el('fox'+type).onchange=ev=>foxRead(type,ev.target.files[0])
  el('foxReview').oninput=ev=>foxNote=ev.target.value
  if(typeof window.location?.href==='string')foxReceive()
  if(location.protocol==='https:'&&!location.hostname.endsWith('.github.io')){
@@ -394,11 +503,12 @@ async function foxRead(type,file){
  const status=el('foxStatus'),box=el('foxReview'),i=el('foxLang').selectedIndex
  el('fox'+type).value=''
  if(foxReading)return note('Aguarde a leitura atual.')
- if(file.size>({Text:2,Audio:16,Image:10}[type])*1048576)return note('Limite por arquivo • 2 MB para texto, 10 MB para foto, 16 MB para áudio.')
- foxReading=true;status.dataset.busy='1';status.textContent='Preparando leitura…'
+ if(file.size>({Text:2,Audio:16,Image:10,Video:16,Document:8}[type])*1048576)return note('Limite por arquivo • 2 MB para texto, 8 MB para documento, 10 MB para foto, 16 MB para áudio ou vídeo.')
+ delete status.dataset.truncated;foxReading=true;status.dataset.busy='1';status.textContent='Preparando leitura…'
  try{
   let result=''
   if(type==='Text')result=await file.text()
+  if(type==='Document')result=await foxDocument(file,status)
   if(type==='Image'){
    status.textContent='Baixando o leitor de texto e reconhecendo a imagem…'
    const {default:ocr}=await import('https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.esm.min.js')
@@ -415,7 +525,7 @@ async function foxRead(type,file){
    const reply=await fetch('./api/v1/transcriptions?language='+lang,{method:'POST',body:file,headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(50000)})
    if(!reply.ok){status.textContent='Falha na nuvem ('+reply.status+'). Tente o Whisper local.';return}
    result=(await reply.json()).text
-  }else if(type==='Audio'){
+  }else if(type==='Audio'||type==='Video'){
    status.textContent='Preparando áudio…'
    const ctx=new AudioContext({sampleRate:16000})
    let decoded
@@ -434,21 +544,27 @@ async function foxRead(type,file){
    const samples=decoded.getChannelData(0)
    result=(await foxSpeechModel.run(samples,{language:['portuguese','english','spanish','french','german','italian'][i],task:'transcribe',chunk_length_s:25,stride_length_s:4})).text
   }
-  if(!result?.trim()){status.textContent='Nenhum texto identificado. Tente uma imagem mais nítida ou um áudio sem ruído.';return}
-  foxAppend(box,result)
-  status.textContent='Texto adicionado. Confira antes de usar.'
- }catch{status.textContent='Não foi possível ler. Confira a conexão, a memória e o formato. Tente PNG, WAV ou TXT.'}
+  if(!result?.trim()){status.textContent=type==='Document'?'Sem texto legível. Para páginas digitalizadas, use uma foto.':'Nenhum texto identificado. Tente uma imagem mais nítida ou um áudio sem ruído.';return}
+  if(!box.isConnected)return
+  const max=Math.max(0,16000-box.value.trim().length-(box.value.trim()?1:0))
+  foxAppend(box,result.slice(0,max))
+  status.textContent=status.dataset.truncated?'Leitura parcial. Apenas as primeiras 30 páginas, até 16 mil caracteres.':result.length>max?'Trecho parcial. O campo comporta 16 mil caracteres. Revise e reduza a 8 mil para criar exercícios.':'Texto adicionado. Confira antes de usar.'
+ }catch(err){
+  if(err.message==='hiddenSheet'){status.textContent='Remova as abas ocultas de uma cópia antes de importar.';return}
+  if(type==='Document'){status.textContent='Confira a conexão, o formato e a proteção do documento. Para páginas digitalizadas, use foto ou captura.';return}
+  if(type==='Video'){status.textContent='Não foi possível transcrever o vídeo. Confira a conexão ou extraia a faixa de áudio e importe como WAV.';return}
+  status.textContent='Não foi possível ler. Confira a conexão, a memória e o formato. Tente PNG, WAV ou TXT.'}
  finally{foxReading=false;delete status.dataset.busy}
 }
-function foxUse(store){
+async function foxUse(store){
  const text=v('foxReview'),title=v('foxTitle')||'Anotação'
  if(!text||text.length>(store?16000:8000)||title.length>250)return note('Escolha um trecho de até '+(store?16000:8000)+' caracteres e título de até 250.')
  if(store){
   const s=studioState()
   if(s.sources.some(x=>x.text===text))return note('Esse trecho já está no acervo.')
   if(vault)return note('Saia do cofre antes de guardar a fonte local.')
-  s.sources.push({title,text})
-  if(!persistProfile(state)){s.sources.pop();return note('Sem espaço. O texto continua disponível para revisão.')}
+  const source={title,text};s.sources.push(source)
+  if(!await persistProfile(state)){s.sources=s.sources.filter(item=>item!==source);return}
   foxNote='';location.hash='fontes'
  }else{
   foxNote=text;schoolText()

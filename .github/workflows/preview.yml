@@ -1,0 +1,52 @@
+name: Validar Vozilha sem publicar
+on:
+  push:
+    branches: ['work/vozilha-400']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vozilha-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Testes isolados
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python scripts/check.py
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - name: Cofre local em dois perfis do Chrome
+        run: |
+          profile_dir=$(mktemp -d)
+          VOZ_HOME="$profile_dir" python -m uvicorn services.api.server:app --host 127.0.0.1 --port 8082 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true; wait "$api_pid" 2>/dev/null || true; rm -rf "$profile_dir"' EXIT
+          curl --retry 6 --retry-connrefused -fsS http://127.0.0.1:8082/ -o /dev/null
+          node tests/vault_browser.cjs
+      - name: Prévia local em Chrome
+        run: |
+          python app.py --pages
+          python -m http.server 8081 --bind 127.0.0.1 --directory _site >/dev/null 2>&1 &
+          trap 'kill $!' EXIT
+          curl --retry 6 --retry-connrefused -fsS http://127.0.0.1:8081/ -o /dev/null
+          node tests/atlas.cjs
+          if test -f tests/viewport.cjs; then node tests/viewport.cjs; fi
+          node tests/preview.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Vozilha-Preview
+          path: evidence/
+          retention-days: 7
