@@ -13,10 +13,10 @@ const locks={request(name,fn){
  queue=result.catch(()=>{})
  return result
 }}
-function tab(useLocks=true,manager=locks){
+function tab(useLocks=true,manager=locks,cache=new Map()){
  const banner={hidden:true},events={}
  const ctx=vm.createContext({isSecureContext:true,document:{getElementById:()=>banner,querySelector:()=>null},
-  location:{hash:'#minuto'},navigator:useLocks?{locks:manager}:{},localStorage:storage,islands:[],
+  location:{hash:'#minuto'},navigator:useLocks?{locks:manager}:{},sessionStorage:{getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v),removeItem:k=>cache.delete(k)},localStorage:storage,islands:[],
   addEventListener:(k,f)=>events[k]=f,setTimeout:()=>0,clearTimeout(){}})
  const run=code=>vm.runInContext(code,ctx)
  run(setup)
@@ -51,6 +51,15 @@ async function verify(){
   assert.equal(JSON.parse(value).xp,results[0]?31:32)
   console.log('OK • Web Locks do Node com dois contextos.')
  }
+ const cache=new Map()
+ const delayed=tab(true,{request:()=>new Promise(()=>{})},cache)
+ delayed.run('state.xp=45;save()')
+ delayed.events.pagehide()
+ const recovered=tab(true,locks,cache)
+ await queue
+ assert.equal(recovered.run('state.xp'),45)
+ assert.equal(JSON.parse(value).xp,45)
+ assert.equal(cache.size,0)
  console.log('OK • disputa entre abas, cópia recuperável, ordem das gravações, modo sem bloqueios e cofre.')
 }
 verify().catch(err=>{console.error(err);process.exitCode=1})

@@ -1,3 +1,4 @@
+import logging
 import hashlib,hmac,json,os,re,secrets,sqlite3,time,threading,io
 from contextlib import contextmanager
 from pathlib import Path
@@ -14,14 +15,20 @@ if not key.exists():
 box=Fernet(key.read_bytes())
 @contextmanager
 def db():
- c=sqlite3.connect(folder/'v.db')
+ database=folder/'v.db'
+ if os.name=='posix' and not database.exists():
+  try:os.close(os.open(database,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600))
+  except FileExistsError:pass
+ c=sqlite3.connect(database)
  try:
   with c:
    c.execute('PRAGMA secure_delete=ON')
    yield c
  finally:c.close()
 with db() as c:c.executescript((root/'database/schema.sql').read_text())
-app=FastAPI(title='Vozilha • API local',version='2.0')
+app=FastAPI(title='Vozilha • API local',version='2.0',openapi_url=None if os.getenv('VOZ_RESTRICTED')=='1' else '/openapi.json')
+def audit_event(event):
+ logging.getLogger('vozilha.audit').info(event)
 def fail(n=400):raise HTTPException(n,'Operação recusada')
 def digest(t):return hashlib.sha256(t.encode()).hexdigest()
 def password(s,salt=None):
@@ -42,6 +49,8 @@ async def guard(r:Request,call_next):
  out=await call_next(r)
  out.headers['X-Content-Type-Options']='nosniff'
  out.headers['X-Frame-Options']='DENY'
+ out.headers['Referrer-Policy']='no-referrer'
+ out.headers['Permissions-Policy']='camera=(), geolocation=()'
  if r.url.path.startswith('/api/'):out.headers['Cache-Control']='no-store'
  return out
 attempts={}
@@ -61,6 +70,7 @@ def register(d:dict,r:Request):
  try:
   with db() as c:c.execute('insert into users values(?,?,?,?)',(u,password(p),digest(code),box.encrypt(b'{}')))
  except sqlite3.IntegrityError:fail(409)
+ audit_event('account.register')
  return {'code':code}
 @app.post('/api/login')
 def login(d:dict,r:Request,response:Response):
@@ -72,7 +82,30 @@ def login(d:dict,r:Request,response:Response):
   c.execute('delete from sessions where until<=?',(time.time(),))
   c.execute('insert into sessions values(?,?,?)',(digest(token),u,time.time()+28800))
   response.set_cookie('voz',token,httponly=True,samesite='strict',secure=r.url.scheme=='https',max_age=28800)
-  return {'profile':json.loads(box.decrypt(row[1]))}
+  profile=json.loads(box.decrypt(row[1]))
+ audit_event('account.login')
+ return {'profile':profile,'version':revision(row[1]),'client':client_tag(token)}
+
+def revision(data):
+ return hashlib.sha256(data).hexdigest()
+
+def client_tag(token):
+ # Bind this tab to its login without exposing the session cookie.
+ return digest('vault-client:'+token)
+
+def same_login(r,client):
+ if client!=client_tag(r.cookies.get('voz','')):fail(409)
+
+@app.post('/api/sync')
+def sync(d:dict,r:Request):
+ with db() as c:
+  owner=user(c,r)
+  same_login(r,d.get('client'))
+  raw=c.execute('select data from users where name=?',(owner,)).fetchone()[0]
+  version=revision(raw)
+  if d.get('version')==version:return {'version':version}
+  return {'version':version,'profile':json.loads(box.decrypt(raw))}
+
 @app.post('/api/recover')
 def recover(d:dict,r:Request):
  rate(r);u=d.get('user','');p=d.get('password','')
@@ -81,6 +114,7 @@ def recover(d:dict,r:Request):
   code=secrets.token_urlsafe(24)
   if not c.execute('update users set pw=?,recovery=? where name=? and recovery=?',(password(p),digest(code),u,digest(d.get('code','')))).rowcount:fail(401)
   c.execute('delete from sessions where name=?',(u,))
+ audit_event('account.recover')
  return {'code':code}
 @app.post('/api/save')
 def save(d:dict,r:Request):
@@ -92,18 +126,34 @@ def save(d:dict,r:Request):
  if 'stage' in data and (len(data['stage'])!=11 or any(type(x)!=int or not 0<=x<=3 for x in data['stage'])):fail()
  for field in ['xp','coins','days']:
   if field in data and type(data[field])!=int:fail()
- with db() as c:c.execute('update users set data=? where name=?',(box.encrypt(json.dumps(data).encode()),user(c,r)))
- return {'saved':True}
+ # Compare and write under a single SQLite writer lock. No schema migration.
+ with db() as c:
+  c.execute('BEGIN IMMEDIATE')
+  owner=user(c,r)
+  raw=c.execute('select data from users where name=?',(owner,)).fetchone()[0]
+  if 'version' in d or 'client' in d:
+   same_login(r,d.get('client'))
+   if d.get('version')!=revision(raw):fail(409)
+  elif box.decrypt(raw)!=b'{}':
+   # Older clients can initialize empty profiles but cannot replace existing data.
+   fail(409)
+  encrypted=box.encrypt(json.dumps(data).encode())
+  c.execute('update users set data=? where name=?',(encrypted,owner))
+ return {'saved':True,'version':revision(encrypted)}
 @app.post('/api/logout')
-def logout(r:Request,response:Response):
+def logout(r:Request,response:Response,d:dict|None=None):
+ if d and 'client' in d:same_login(r,d['client'])
  with db() as c:c.execute('delete from sessions where token=?',(digest(r.cookies.get('voz','')),))
+ audit_event('account.logout')
  response.delete_cookie('voz');return {}
 @app.post('/api/delete')
-def delete(r:Request,response:Response):
+def delete(r:Request,response:Response,d:dict|None=None):
+ if d and 'client' in d:same_login(r,d['client'])
  with db() as c:
   u=user(c,r)
   c.execute('delete from sessions where name=?',(u,))
   c.execute('delete from users where name=?',(u,))
+ audit_event('account.delete')
  response.delete_cookie('voz');return {}
 @app.post('/api/checkout')
 def checkout(d:dict):

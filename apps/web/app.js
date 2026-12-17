@@ -83,7 +83,7 @@ async function respond(model){let q=v('ask'),s=v('source'),mode=el('mode').selec
 function diary(){let fail=state.logs.filter(x=>!x.ok)
  show('<h2>Diário de bordo</h2><div class="grid">'+[today(),today().slice(0,7)].map(d=>{let r=state.logs.filter(x=>x.date.startsWith(d)&&x.kind!='Áudio');return panel(d,r.filter(x=>x.ok).length+' acertos / '+r.length+' tentativas')}).join('')+'</div>'+panel('Calendário',state.cards.filter(x=>x.due).sort((a,b)=>a.due-b.due).map(x=>'<p>'+new Date(x.due).toLocaleDateString()+' • '+e(x.q)+'</p>').join('')||'Jogue para agendar revisões.')+panel('Lacunas',fail.slice(-8).map(x=>'<p>'+e(x.detail)+'</p>').join('')||'Sem erros registrados.')+panel('Projetos',state.projects.map(x=>'<p>'+e(x.vals.join('\n'))+'</p>').join('')||'Registre sua primeira entrega.')+panel('Histórico de clipes',state.logs.filter(x=>x.kind=='Áudio').map(x=>'<p>'+x.date+' • '+e(x.detail)+'</p>').join('')||'Sem registros.'))}
 async function api(path,data){let res=await fetch('/api/'+path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json','X-Voz':'1'},body:data?JSON.stringify(data):undefined});if(!res.ok)throw Error('Falha '+res.status);return res.json()}
-function settings(){show('<h2>Conta e privacidade</h2>'+panel('Perfil deste navegador',field('name','Nome',state.name)+sel('avatar','Personagem',['🦊','🐢','🦉','🐬'],['🦊','🐢','🦉','🐬'].indexOf(state.avatar))+'<label><input type="checkbox" id="mem" '+(state.memory?'checked':'')+'> Memorizar dez consultas e a última fonte neste aparelho</label>'+sel('days','Dias de retenção do histórico de tentativas',[1,7,30,90],[1,7,30,90].indexOf(state.days))+btn('Salvar','profile()','')+' '+btn('Exportar JSON','backup()')+' '+btn('Apagar locais','wipe()'))+panel('Cofre opcional • servidor local','<p>Use um perfil de navegador por pessoa. O modo visitante mantém dados locais sem criptografia. Ao entrar, o cofre substitui o perfil desta aba. Exporte antes. Salve sua recuperação em local seguro. Piloto exclusivo para adultos.</p>'+field('user','Usuário (3 a 48 letras ou números)')+field('pass','Senha de 12 ou mais caracteres','','password')+field('code','Código para recuperar a conta')+'<label><input type="checkbox" id="adult"> Confirmo que tenho 18 anos ou mais.</label><div class="row">'+['Cadastrar','Entrar','Redefinir senha','Enviar perfil ao cofre','Sair','Excluir conta'].map((x,i)=>btn(x,'account('+i+')')).join('')+'</div><p id="accountResult"></p>')+panel('Central de ajuda','<p>Como revisar? Abra Revisar quando o cartão vencer. Como importar? Use Gravar e escolha um WAV autorizado. Como obter suporte? Registre uma solicitação no servidor local.</p>'+area('msg','Mensagem sem dados pessoais')+btn('Registrar no servidor local','sendLocal(&quot;support&quot;)')+' '+a('Administração','admin')+' '+a('Planos','plans'))+panel('Termos e privacidade','<p>Versão experimental para uso pessoal de adultos. Sem cobranças ou venda de dados. Não registre terceiros sem autorização. Áudio sai da memória ao fechar, exceto arquivos baixados. O ditado pode usar serviço externo. A exclusão local não apaga cópias exportadas, cadastros ou solicitações no servidor. Para remover uma solicitação anote seu protocolo.</p>'+field('ticket','Protocolo')+btn('Remover solicitação','revoke()')))}
+function settings(){show('<h2>Conta e privacidade</h2>'+panel('Perfil deste navegador',field('name','Nome',state.name)+sel('avatar','Personagem',['🦊','🐢','🦉','🐬'],['🦊','🐢','🦉','🐬'].indexOf(state.avatar))+'<label><input type="checkbox" id="mem" '+(state.memory?'checked':'')+'> Memorizar dez consultas e a última fonte no perfil</label>'+sel('days','Histórico em dias',[1,7,30,90],[1,7,30,90].indexOf(state.days))+btn('Salvar','profile()','')+' '+btn('Exportar JSON','backup()')+' '+(vault?'':btn('Apagar locais','wipe()')))+panel('Cofre opcional • servidor local','<p>Visitante sem criptografia. Exporte antes de entrar e proteja o código de recuperação. Só adultos.</p>'+field('user','Usuário (3 a 48 letras ou números)')+field('pass','Senha de 12 ou mais caracteres','','password')+field('code','Código para recuperar a conta')+(vault?'<label><input type="checkbox" id="autoVault" onchange="vault.auto=this.checked;vaultPush()" '+(vault.auto?'checked':'')+'> Sincronizar perfil, fontes e histórico nesta sessão. Atualiza em Hoje a cada 15 s.</label>':'')+'<label><input type="checkbox" id="adult"> Confirmo que tenho 18 anos ou mais.</label><div class="row">'+['Cadastrar','Entrar','Redefinir senha','Enviar perfil ao cofre','Sair','Excluir conta'].map((x,i)=>btn(x,'account('+i+')')).join('')+'</div><p id="accountResult"></p>')+panel('Central de ajuda','<p>Revise cartões vencidos ou importe WAV em Gravar.</p>'+area('msg','Mensagem sem dados pessoais')+btn('Registrar no servidor local','sendLocal(&quot;support&quot;)')+' '+a('Administração','admin')+' '+a('Planos','plans'))+panel('Termos e privacidade','<p>Versão experimental para uso pessoal de adultos. Sem cobranças ou venda de dados. Não registre terceiros sem autorização. Áudio sai da memória ao fechar, exceto arquivos baixados. O ditado pode usar serviço externo. A exclusão local não apaga cópias exportadas, cadastros ou solicitações no servidor. Para remover uma solicitação anote seu protocolo.</p>'+field('ticket','Protocolo')+btn('Remover solicitação','revoke()')))}
 function profile(){state.name=v('name');state.avatar=v('avatar');state.days=+v('days');state.memory=el('mem').checked;if(!state.memory){state.journal=[];state.source=''}save();prune();note('Perfil atualizado.')}
 function prune(){state.logs=state.logs.filter(x=>Date.parse(x.date+'T00:00:00')>=new Date().setHours(0,0,0,0)-(state.days-1)*day);save()}
 function backup(){let t=document.createElement('a');t.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));t.download='vozilha.json';t.click();setTimeout(()=>URL.revokeObjectURL(t.href),2000)}
@@ -93,10 +93,10 @@ function storageConflict(){
  const banner=el('syncWarning')
  if(banner){
   banner.hidden=false
-  banner.innerHTML='Há progresso mais recente em outra aba. Esta aba está com gravação suspensa. '+a('Proteger esta cópia','transferir')+btn('Carregar versão salva','location.reload()')
+  banner.innerHTML='Progresso alterado em outra aba. Salvamento pausado. '+a('Proteger esta cópia','transferir')+btn('Carregar versão salva','location.reload()')
  }
 }
-function save(){return persistProfile(state)}
+function save(){if(vault){vaultPush();return false}return persistProfile(state)}
 function persistProfile(profile){
  if(vault)return false
  const owner=state
@@ -118,8 +118,25 @@ function persistProfile(profile){
   }catch{pendingWrites--;return failed()}
  }catch{return failed()}
 }
+const rescueKey=key+'-pending'
+globalThis.addEventListener?.('pagehide',()=>{
+ if(!vault&&pendingWrites)try{sessionStorage.setItem(rescueKey,JSON.stringify([lastSaved,state]))}catch{}
+})
+function rescueGuest(){
+ try{
+  const raw=sessionStorage.getItem(rescueKey)
+  if(!raw)return
+  sessionStorage.removeItem(rescueKey)
+  const [base,copy]=JSON.parse(raw)
+  if(!copy||!Array.isArray(copy.cards)||JSON.stringify(copy)===lastSaved)return
+  state=copy
+  lastSaved=base
+  save()
+ }catch{note('Confira o progresso antes de continuar.')}
+}
+rescueGuest()
 globalThis.addEventListener?.('beforeunload',ev=>{
- if(pendingWrites){ev.preventDefault();ev.returnValue=true}
+ if(vaultDirty()){ev.preventDefault();ev.returnValue=true}
 })
 globalThis.addEventListener?.('storage',ev=>{
  if(vault||(ev.key!==key&&ev.key!==null)||localStorage.getItem(key)===lastSaved)return
@@ -127,17 +144,63 @@ globalThis.addEventListener?.('storage',ev=>{
   state=restoreGuest();atlasRoute()
  }else storageConflict()
 })
+function vaultDirty(){return vault&&vault.last!==JSON.stringify(state)}
+function vaultPush(){
+ if(!vault?.auto)return
+ clearTimeout(vault.timer)
+ vault.timer=setTimeout(()=>vaultSync(false),600)
+}
+async function vaultSync(manual){
+ const v=vault
+ if(!v||v.busy||!manual&&!v.auto)return
+ const snap=JSON.stringify(state),push=manual||snap!==v.last
+ const idle=()=>location.hash==='#hoje'&&!document.hidden&&!document.querySelector('input:focus,textarea:focus,select:focus')
+ if(!push&&!idle())return
+ v.busy=true
+ try{
+  const r=await api(push?'save':'sync',{version:v.version,client:v.client,profile:push?state:undefined})
+  if(v!==vault)return
+  if(!push&&r.profile){
+   if(!v.auto||!idle()||vaultDirty())return
+   state={...initial(),...r.profile};v.last=JSON.stringify(state)
+   atlasRoute();note('Cofre atualizado.')
+  }
+  if(push){v.last=snap;if(manual)note('Perfil salvo no cofre.')}
+  v.version=r.version
+ }catch(err){
+  if(v!==vault)return
+  const b=el('syncWarning')
+  b.hidden=false
+  if(err.message==='Falha 409'){
+   v.auto=false
+   if(el('autoVault'))el('autoVault').checked=false
+   b.innerHTML='Cofre alterado. Exporte antes de sair e entre novamente. '+btn('Exportar JSON sem senha','backup()')
+  }else b.innerHTML='Cofre indisponível. Mantenha esta aba aberta. '+btn('Tentar salvar','vaultSync(true)')
+  return
+ }finally{v.busy=false}
+ el('syncWarning').hidden=true
+ if(vaultDirty())vaultPush()
+}
 async function account(i){try{
+ if(vault?.busy)return note('Sincronizando…')
+ if(i===3)return vault?vaultSync(true):note('Entre primeiro.')
+ if(vault&&i<3)return note('Saia antes de trocar de conta.')
+ if(i>=4&&!vault)return note('Entre primeiro.')
+ if(i>=4&&vaultDirty()&&!confirm('Descartar alterações não enviadas?'))return
  if(i===0&&!el('adult').checked)return note('Piloto para maiores de idade.')
  if(i===5&&!confirm('Apagar sua conta e o cofre no servidor?'))return
- if(i===3&&!vault)return note('Entre primeiro.')
- let r=await api(['register','login','recover','save','logout','delete'][i],i===3?{profile:state}:i>=4?{}:{user:v('user'),password:v('pass'),code:v('code'),adult:el('adult').checked})
- if(i===1){vault=true;state={...initial(),...r.profile};prune();settings()}
- if(i>=4){vault=false;state=restoreGuest();settings()}
- el('accountResult').textContent=r.code?'Guarde o código e entre • '+r.code:i===1?'Você entrou. Envie o perfil ao cofre antes de fechar ou sair.':'Operação concluída.'
+ let r=await api(['register','login','recover','save','logout','delete'][i],i>=4?{client:vault.client}:{user:v('user'),password:v('pass'),code:v('code'),adult:el('adult').checked})
+ if(i===1){
+  state={...initial(),...r.profile}
+  vault={client:r.client,version:r.version,last:JSON.stringify(state)}
+  vault.poll=setInterval(()=>vaultSync(false),15000)
+  prune();settings()
+ }
+ if(i>=4){clearInterval(vault.poll);clearTimeout(vault.timer);el('syncWarning').hidden=true;vault=false;state=restoreGuest();settings()}
+ el('accountResult').textContent=r.code?'Guarde o código e entre • '+r.code:i===1?'Salve ou ative a sincronização.':'Operação concluída.'
  el('pass').value=''
- }catch{note('Confira o servidor, a conta e os campos. Use 12 ou mais caracteres.')}}
-async function sendLocal(kind){if(!v('msg'))return note('Preencha o campo.');try{let r=await api('contact',{kind,text:v('msg')});el('msg').value='';prompt('Protocolo local para exclusão. Copie agora.',r.id)}catch{note('Requer o servidor local.')}}
+ }catch{note('Confira servidor, usuário e senha.')}}
+async function sendLocal(kind){if(!v('msg'))return note('Preencha o campo.');try{let r=await api('contact',{kind,text:v('msg')});el('msg').value='';prompt('Copie o protocolo de exclusão.',r.id)}catch{note('Requer o servidor local.')}}
 async function revoke(){try{await api('revoke',{id:v('ticket')});note('Solicitação processada.')}catch{note('Confira o servidor.')}}
 function plans(){show('<h2>Planos em teste</h2><p>Preços em reais por mês. Simulação sem cobrança, sem cartão e sem ativação de benefícios pagos.</p>'+panel('Experimente gratuitamente','<p>Trilhas, jogos e revisões locais estão disponíveis agora. '+a('Experimentar aula','trilha-0')+'</p>')+panel('O que mudaria nos planos propostos','<p>Essencial · mais revisões guiadas. Profissional · análise de projetos. Avançado · devolutivas individuais. Família · perfis separados.</p><p>Em estudo. Não há assinatura ativa, renovação ou cobrança para cancelar. Os dados ficam neste navegador.</p>')+panel('Comparar custo',sel('plan','Plano',['Local • 0','Essencial • 9,90','Profissional • 19,90','Avançado • 39,90','Família • 59,90'])+field('cost','Seu gasto mensal atual',0,'number')+btn('Calcular diferença','calc()')+' '+btn('Checkout de teste','checkout()','')+'<p id="order"></p>')+panel('Lista de interesse local','<p>Apenas para adultos. O contato fica no servidor deste piloto por até 30 dias. Não envia e-mail.</p>'+field('msg','E-mail para contato','','email')+btn('Registrar interesse','sendLocal(&quot;wait&quot;)')))}
 function amount(){return [0,9.9,19.9,39.9,59.9][el('plan').selectedIndex]}

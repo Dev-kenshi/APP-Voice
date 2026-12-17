@@ -27,7 +27,7 @@ for f in ['app.js','campaign.js','engine.js','arte.js','sw.js']:check('Sintaxe N
 check('Compilação Python',all(ast.parse(p.read_text()) for p in Path('.').glob('**/*.py') if '.venv' not in p.parts))
 check('Motor sincronizado',read('apps/web/engine.js')==read('services/learning-engine/engine.js'))
 check('Campanha sincronizada',read('apps/web/campaign.js')==read('apps/game/campaign.js'))
-check('Rotas declaradas no OpenAPI',len(app.openapi()['paths']),12)
+check('Rotas declaradas no OpenAPI',len(app.openapi()['paths']),13)
 check('Entrada da PWA',json.loads(read('apps/web/app.webmanifest'))['start_url'],'/')
 for i in range(10,17):js(i)
 H={'X-Voz':'1'}

@@ -15,7 +15,7 @@ def asset(name):
     if name == "app.webmanifest":
         text = text.replace('"/', '"./')
     elif name == "sw.js":
-        text = text.replace("'/", "'./").replace("vozilha-offline-v13", "vozilha-public-v17")
+        text = text.replace("'/", "'./").replace("vozilha-offline-v14", "vozilha-public-v18")
         text = text.replace("!new URL(ev.request.url).pathname.startsWith('./api/')",
                             "ev.request.url.startsWith(self.registration.scope) && !new URL(ev.request.url).pathname.includes('/api/')")
     elif name == "app.js":
@@ -48,10 +48,21 @@ if __name__ == "__main__" and "--pages" in sys.argv:
 
 from fastapi import FastAPI, HTTPException, Response
 from mimetypes import guess_type
-app = FastAPI(title="Vozilha Web", version="1.2")
+import os
+app=FastAPI(title="Vozilha Web", version="1.2",openapi_url=None if os.getenv("VOZ_RESTRICTED")=="1" else "/openapi.json")
+
+@app.middleware("http")
+async def private_headers(request,call_next):
+    out=await call_next(request)
+    out.headers["Permissions-Policy"]="camera=(), geolocation=()"
+    out.headers["Referrer-Policy"]="no-referrer"
+    out.headers["X-Content-Type-Options"]="nosniff"
+    out.headers["X-Frame-Options"]="DENY"
+    if request.url.path.startswith("/api/"):
+        out.headers["Cache-Control"]="no-store"
+    return out
 
 import hmac
-import os
 import httpx
 from fastapi import Request
 
