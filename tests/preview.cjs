@@ -54,10 +54,23 @@ async function main(){
   for(const r of ['trilha-0','trilha-4','agenda','manual','laboratorio','reaplicar','piloto','perfil','transferir'])await go(r)
   const pages=await Promise.all([ctx.newPage(),ctx.newPage()])
   for(const tab of pages)await tab.goto(url+'#transferir')
-  await Promise.all(pages.map(tab=>tab.evaluate(()=>{state=restoreGuest()})))
-  const writes=await Promise.all(pages.map((tab,i)=>tab.evaluate(i=>{state.xp=100+i;return save()},i)))
-  assert.equal(writes.filter(Boolean).length,1)
-  await pages[writes.indexOf(false)].locator('#syncWarning').waitFor()
+  for(let round=0;round<12;round++){
+   const base=10000+2*round
+   // Both edits must already exist before either tab starts saving.
+   const snapshots=await Promise.all(pages.map((tab,i)=>tab.evaluate(xp=>{
+    state=restoreGuest()
+    state.xp=xp
+    el('syncWarning').hidden=true
+    return lastSaved
+   },base+i)))
+   assert.ok(snapshots[0]===snapshots[1])
+   const writes=await Promise.all(pages.map(tab=>tab.evaluate(()=>save())))
+   assert.equal(writes.filter(Boolean).length,1,'rodada '+round+' '+JSON.stringify(writes))
+   const loser=writes.indexOf(false),winner=writes.indexOf(true)
+   await pages[loser].locator('#syncWarning').waitFor()
+   assert.equal(await pages[loser].evaluate(()=>state.xp),base+loser)
+   for(const tab of pages)await tab.waitForFunction(xp=>JSON.parse(localStorage.getItem(key)).xp===xp,base+winner,{timeout:3000})
+  }
   report.conflict=true
   assert.deepEqual(report.errors,[])
   console.log(JSON.stringify(report))

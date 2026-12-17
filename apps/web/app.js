@@ -97,6 +97,25 @@ function storageConflict(){
  }
 }
 function save(){if(vault){vaultPush();return false}return persistProfile(state)}
+let writeTail=Promise.resolve()
+function lockedWrite(commit){
+ const locks=navigator.locks
+ if(typeof MessageChannel==='undefined'||!locks.query)return locks.request(key,commit)
+ // Serialize this tab locally. Never queue another tab's stale snapshot behind a writer.
+ const task=writeTail.then(()=>locks.request(key,{ifAvailable:true},lock=>{
+  if(!lock){storageConflict();return false}
+  const saved=commit()
+  if(!saved)return false
+  // Keep the lock across a task boundary while storage notifications propagate.
+  return new Promise(resolve=>{
+   const {port1,port2}=new MessageChannel()
+   port1.onmessage=()=>{port1.close();port2.close();resolve(true)}
+   port2.postMessage(0)
+  })
+ }))
+ writeTail=task.catch(()=>false)
+ return task
+}
 function persistProfile(profile){
  if(vault)return false
  const owner=state
@@ -114,7 +133,7 @@ function persistProfile(profile){
   if(!globalThis.isSecureContext||!globalThis.navigator?.locks?.request)return commit()
   pendingWrites++
   try{
-   return navigator.locks.request(key,commit).catch(failed).finally(()=>pendingWrites--)
+   return lockedWrite(commit).catch(failed).finally(()=>pendingWrites--)
   }catch{pendingWrites--;return failed()}
  }catch{return failed()}
 }
