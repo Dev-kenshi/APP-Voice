@@ -55,8 +55,9 @@ from mimetypes import guess_type
 import os
 app=FastAPI(title="Vozilha Web", version="1.2",openapi_url=None if os.getenv("VOZ_RESTRICTED")=="1" else "/openapi.json")
 
-# Only an explicitly configured long-running host can share SQLite rooms.
-ARENA_ENABLED = os.getenv("VOZ_ARENA") == "1" and not os.getenv("VERCEL")
+# Salas ligam com o Supabase configurado ou, fora da Vercel, com SQLite e VOZ_ARENA=1.
+from services.arena_supabase import config as supabase_config, socket_origin
+ARENA_ENABLED = bool(supabase_config()) or (os.getenv("VOZ_ARENA") == "1" and not os.getenv("VERCEL"))
 if ARENA_ENABLED:
     from services.arena import router as arena_router
     app.include_router(arena_router)
@@ -79,7 +80,8 @@ def arena_view(request: Request):
         "Cache-Control": "no-store",
         "Content-Security-Policy": (
             "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; "
-            "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; "
+            f"connect-src {' '.join(filter(None, [chr(39) + 'self' + chr(39), socket_origin()]))}; "
+            "frame-ancestors 'none'; base-uri 'none'; form-action 'none'; "
             "script-src 'self' " + hashes
         )
     })
@@ -150,7 +152,7 @@ async def transcriptions(request: Request, response: Response, language: str="pt
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "storage": "browser+arena-sqlite" if ARENA_ENABLED else "browser", "audio_upload": cloud_ready()}
+    return {"status": "ok", "storage": "browser+arena-" + ("supabase" if supabase_config() else "sqlite") if ARENA_ENABLED else "browser", "audio_upload": cloud_ready()}
 
 # As telas usam #rota. Um endereço sem # (por exemplo /hoje) leva à mesma tela.
 SCREENS = set(re.findall(r'href="\./#([a-z0-9-]+)"', asset("rotas.html").decode()))
@@ -165,6 +167,10 @@ def frontend(name: str = "index.html"):
         raise HTTPException(404)
     mime = guess_type(name)[0] or "application/octet-stream"
     data = asset(name)
+    if ARENA_ENABLED and name == "atlas.js":
+        data = data.replace("card('Treino da raposa','Cinco perguntas por tema, sem cronômetro.',page('Treinar'".encode(),
+                            "card('Arena','Duelo ou dupla com código de sala, ou treino individual.',page('Abrir Arena'".encode(), 1)
+        data = data.replace(" Todos os jogos desta tela funcionam sem outra pessoa conectada.".encode(), b"", 1)
     return Response(data, media_type=mime, headers={
         "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
         "Cache-Control": "no-cache", "Referrer-Policy": "no-referrer"})

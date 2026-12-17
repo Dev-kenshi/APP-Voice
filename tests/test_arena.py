@@ -11,7 +11,10 @@ from unittest.mock import patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from services.arena import TTL, router
+from supabase_fake import ENV, Fake
 
 
 def cliente():
@@ -178,6 +181,47 @@ class TestArena(unittest.TestCase):
                 placar[i] += opcoes[i] == retorno["correct"]
             self.assertEqual(estado["scores"], placar)
         self.assertEqual(estado["status"], "done")
+
+
+class TestArenaSupabase(TestArena):
+    """Repete todas as regras da sala com o armazenamento do Supabase simulado."""
+
+    def setUp(self):
+        super().setUp()
+        self.banco = Fake()
+        for p in (patch.dict(os.environ, ENV), patch("services.arena_supabase._client", self.banco.client)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_aviso_sem_segredos(self):
+        partida = self.iniciar()
+        self.assertEqual(partida["live"]["url"], "wss://teste.supabase.co")
+        self.assertNotIn(ENV["SUPABASE_SECRET_KEY"], str(partida))
+        self.banco.sent.clear()
+        self.ok(0, "state", **self.cred[0])
+        self.assertEqual(self.banco.sent, [])
+        self.ok(0, "answer", **self.cred[0], round=1, choice=0)
+        self.assertEqual(self.banco.sent, [{"topic": partida["live"]["channel"], "event": "move",
+                                            "payload": {"by": 0}, "private": False}])
+
+    def test_csp_libera_so_o_projeto(self):
+        import app
+        with patch.object(app, "ARENA_ENABLED", True), TestClient(app.app) as c:
+            r = c.get("/arena.html")
+            self.assertIn("connect-src 'self' wss://teste.supabase.co; frame", r.headers["content-security-policy"])
+            self.assertIn('data-rooms="on"', r.text)
+            self.assertIn("Abrir Arena", c.get("/atlas.js").text)
+
+    def test_supabase_fora_do_ar(self):
+        self.banco.down = True
+        self.assertEqual(self.enviar(0, "create", topic="contas", mode="duelo").status_code, 503)
+
+    def test_chave_incompleta_nao_liga(self):
+        from services.arena_supabase import config
+        with patch.dict(os.environ, SUPABASE_PUBLISHABLE_KEY=""):
+            self.assertIsNone(config())
+        with patch.dict(os.environ, SUPABASE_PUBLISHABLE_KEY=ENV["SUPABASE_SECRET_KEY"]):
+            self.assertIsNone(config())
 
 
 if __name__ == "__main__":
