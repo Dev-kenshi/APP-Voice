@@ -21,7 +21,7 @@ with TestClient(app.app) as c:
             assert 'data-rooms="off"' in r.text and 'if(!online || busy)' in r.text
         if name=='rotas.html':
             links=re.findall(r'class="item" href="\./(#[^"]+)"',r.text)
-            assert len(links)==len(set(links))==194 and '#jogar' in links
+            assert len(links)==len(set(links))==195 and '#jogar' in links
             # Telas simuladas ou internas ficam fora da central até ficarem prontas.
             assert not {'#admin','#plans','#piloto','#desenvolvimento'} & set(links)
             for i in range(19):
@@ -33,4 +33,4 @@ with TestClient(app.app) as c:
             digest=base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
             assert 'sha256-'+digest in r.headers['Content-Security-Policy']
             subprocess.run(['node','--check'],input=script.encode(),check=True)
-print('OK • 194 links únicos, 5 arquivos, scripts e CSP, sem salas no modo Vercel')
+print('OK • 195 links únicos, 5 arquivos, scripts e CSP, sem salas no modo Vercel')

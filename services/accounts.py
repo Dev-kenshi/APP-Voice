@@ -128,7 +128,7 @@ def _id(data, field):
     return value
 
 
-async def _body(request):
+async def _body(request, cap=4096):
     # JSON obrigatório e origem própria barram formulários de outros sites.
     if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
         raise HTTPException(415, "Envie os dados em JSON.")
@@ -136,7 +136,7 @@ async def _body(request):
         raise HTTPException(403, "Origem recusada.")
     raw = bytearray()
     async for chunk in request.stream():
-        if len(raw) + len(chunk) > 4096:
+        if len(raw) + len(chunk) > cap:
             raise HTTPException(413, "Pedido muito grande.")
         raw.extend(chunk)
     try:
@@ -158,6 +158,17 @@ def _session(out, session):
     _cookie(out, "vz_at", session["access_token"], int(session.get("expires_in", 3600)))
     _cookie(out, "vz_rt", session["refresh_token"], 30 * 86400)
     return out
+
+
+def _arrive(request, out, session):
+    """Abre a sessão. No modo Kids, só o responsável daquela criança pode entrar."""
+    if request.cookies.get("vz_kid"):
+        from services.family import leave_kid
+        user = _auth("GET", "user", session["access_token"])
+        if user.status_code != 200 or not leave_kid(request, user.json()["id"]):
+            raise HTTPException(403, "Só o responsável por este perfil pode sair do Kids.")
+        out.delete_cookie("vz_kid", path="/")
+    return _session(out, session)
 
 
 def _clear(out):
@@ -272,7 +283,7 @@ def _login(request, data):
     if res.status_code != 200:
         _attempt(keys)
         raise HTTPException(401, "E-mail ou senha incorretos, ou e-mail ainda não confirmado.")
-    return _session(JSONResponse({"ok": True}), res.json())
+    return _arrive(request, JSONResponse({"ok": True}), res.json())
 
 
 def _recover(request, data):
@@ -312,7 +323,7 @@ def _set_birth(request, data):
 
 def _logout(request, data):
     if request.cookies.get("vz_at"):
-        _auth("POST", "logout", request.cookies["vz_at"])
+        _auth("POST", "logout", request.cookies["vz_at"], params={"scope": "local"})  # os outros aparelhos continuam
     return _clear(JSONResponse({"ok": True}))
 
 
@@ -342,8 +353,9 @@ def _approve(request, data):
         raise HTTPException(404, "Código inválido ou vencido.")
     minor = found[0]["minor"]
     _db("DELETE", "guardian_codes", {"minor": f"eq.{minor}"})
-    _db("PATCH", "guardian_consents", {"minor": f"eq.{minor}", "revoked_at": "is.null"}, {"revoked_at": "now"})
-    _db("POST", "guardian_consents", body={"minor": minor, "guardian": person.id, "scope": sorted(set(scope)), "terms_version": TERMS})
+    old = _db("PATCH", "guardian_consents", {"minor": f"eq.{minor}", "revoked_at": "is.null"}, {"revoked_at": "now"})
+    _db("POST", "guardian_consents", body={"minor": minor, "guardian": person.id, "scope": sorted(set(scope)), "terms_version": TERMS,
+                                           "minutes": old[0]["minutes"] if old else 0})  # nova aprovação mantém o limite de tempo
     return _reply(person, {"ok": True})
 
 
@@ -384,12 +396,15 @@ def _child_enter(request, data):
     if not secrets.compare_digest(stored, _pin(str(data.get("pin", ""))[:6], bytes.fromhex(stored.split(":")[0]))):
         _attempt(keys)
         raise HTTPException(403, "PIN incorreto.")
-    return _reply(person, {"apelido": rows[0]["nickname"], "recursos": sorted(policy.allowed("kids"))})
+    from services.family import enter_kid
+    return enter_kid(JSONResponse({"apelido": rows[0]["nickname"], "recursos": sorted(policy.allowed("kids"))}), child)
 
 
 def _child_remove(request, data):
     person = _adult(request)
-    _db("DELETE", "children", {"id": f"eq.{_id(data, 'id')}", "guardian": f"eq.{person.id}"})
+    child = _id(data, "id")
+    if _db("DELETE", "children", {"id": f"eq.{child}", "guardian": f"eq.{person.id}"}):
+        _db("DELETE", "usage_days", {"subject": f"eq.{child}"})
     return _reply(person, {"ok": True})
 
 
@@ -417,7 +432,7 @@ def status():
 async def me(request: Request):
     def read():
         person = _person(request, need_row=False)
-        out = {"email": person.user.get("email"), "confirmado": person.confirmed, "faixa": person.band,
+        out = {"id": person.id, "email": person.user.get("email"), "confirmado": person.confirmed, "faixa": person.band,
                "falta_idade": person.row is None, "aguarda_responsavel": person.band == "teen" and not person.consented,
                "recursos": sorted(person.caps), "perfis": [], "vinculos": []}
         if person.band == "adulto":
@@ -460,14 +475,14 @@ async def social_end(request: Request, code: str = ""):
         if verifier and re.fullmatch(r"[\w-]{8,200}", code):
             res = _auth("POST", "token", params={"grant_type": "pkce"}, json={"auth_code": code, "code_verifier": verifier})
             if res.status_code == 200:
-                _session(out, res.json())
+                _arrive(request, out, res.json())
         out.delete_cookie("vz_pk", path=PATH)
         return out
     return await _run(finish)
 
 
 @router.get("/confirm")
-async def confirm(token_hash: str = "", type: str = ""):
+async def confirm(request: Request, token_hash: str = "", type: str = ""):
     """Destino dos links de e-mail. Os modelos do Supabase precisam apontar para cá."""
     def finish():
         if type not in ("email", "recovery") or not re.fullmatch(r"[\w-]{16,200}", token_hash):
@@ -475,7 +490,7 @@ async def confirm(token_hash: str = "", type: str = ""):
         res = _auth("POST", "verify", json={"type": type, "token_hash": token_hash})
         if res.status_code != 200:
             return RedirectResponse("/#entrar", 303)
-        out = _session(RedirectResponse("/#nova-senha" if type == "recovery" else "/#entrar", 303), res.json())
+        out = _arrive(request, RedirectResponse("/#nova-senha" if type == "recovery" else "/#entrar", 303), res.json())
         if type == "recovery":
             _cookie(out, "vz_pw", "1", 900, "strict")
         return out
@@ -486,7 +501,7 @@ async def confirm(token_hash: str = "", type: str = ""):
 async def act(action: str, request: Request):
     if action not in ACTIONS:
         raise HTTPException(404, "Ação inexistente.")
-    return await _run(ACTIONS[action], request, await _body(request))
+    return await _run(ACTIONS[action], request, await _body(request, 2_000_000 if action == "progress" else 4096))
 
 
 @metrics.post("/onboarding")

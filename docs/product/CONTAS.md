@@ -49,7 +49,19 @@ Instagram não foi implementado. A [API de exibição básica terminou em 4/12/2
 
 Compras nunca são liberadas para menores. Anúncios personalizados não são liberados para ninguém.
 
+## Progresso entre aparelhos
+
+A pessoa liga a sincronização em cada aparelho, na tela Conta online. O servidor guarda uma cópia com número de versão e recusa gravações baseadas em versão antiga. Se os dois aparelhos mudaram, o app mostra os dois resumos e pede uma escolha. A versão trocada pode ser recuperada no mesmo aparelho. Não há junção automática dos dois progressos. O limite é de 2 MB e os áudios ficam de fora.
+
+## Vozilha Kids
+
+O responsável abre o perfil com o PIN. O servidor encerra a sessão dele naquele navegador e cria uma sessão Kids de 12 horas, que só acessa jogos, tempo e estrelas. Para sair, o mesmo responsável entra de novo. São seis ilhas em duas faixas, de 4 a 7 e de 8 a 13 anos, com narração do aparelho e limite diário de 5, 10 ou 15 minutos. As estrelas vêm dos acertos, nunca do tempo.
+
 ## Limites
+
+- Quem limpa os dados do navegador sai da tela do Kids e volta à pergunta de idade. Para crianças pequenas, use também o controle do próprio aparelho.
+- O tempo conta de 30 em 30 segundos, com a tela aberta e internet. O dia segue o horário de Brasília.
+- As perguntas do Kids e as ideias do guia Bebê ainda não foram revisadas por educador ou pediatra.
 
 - Chat global, mensagens, compras e perfil público ainda não existem no aplicativo. O bloqueio está pronto e cada recurso novo precisa consultar `allow` ou `Person.caps` no servidor.
 - O estudo sem conta roda no aparelho. Nele, a faixa de idade vale só no navegador e pode ser apagada por quem limpa os dados.
@@ -67,7 +79,7 @@ LGPD art. 14 e ECA Digital, [Lei 15.211/2025](https://www.planalto.gov.br/ccivil
 |---|---|
 | Autodeclaração não basta para conteúdo impróprio ou proibido (art. 9) | o app não oferece esse conteúdo. Contato aberto e compras ficam fechados |
 | Dado de idade com finalidade única (art. 13) | o aparelho guarda só a faixa. O servidor usa a data apenas para permissões |
-| Ferramentas do responsável (arts. 17 e 18) | aprovação, revogação e escolha de recursos. Faltam limite e relatório de tempo |
+| Ferramentas do responsável (arts. 17 e 18) | aprovação, revogação e escolha de recursos. Limite diário e relatório de 7 dias. O limite do adolescente vale com a conta aberta |
 | Caixas de recompensa (art. 20) | não existem |
 | Perfilamento para anúncios (arts. 22 e 26) | não existe |
 | Conta vinculada (art. 24) | vínculo com registro de data, versão dos termos e permissões |

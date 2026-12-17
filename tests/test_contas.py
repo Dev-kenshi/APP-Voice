@@ -1,18 +1,21 @@
 """Na raiz, rode python -m unittest discover -s tests -p test_contas.py."""
 import os
 import sys
+import time
 import unittest
 from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parent)]
 import app
 from contas_fake import ENV, FakeContas
-from services import accounts, age_policy as policy
+from services import accounts, age_policy as policy, family
+from services.arena import router as arena_router
 
 SENHA = "Barco-verde-42"
 API = "/api/v1/account/"
@@ -180,6 +183,8 @@ class TestContas(unittest.TestCase):
         perfil = pai.get(API + "me").json()["perfis"][0]
         self.assertNotIn("4821", str(self.fake.tables["children"]))
         self.assertEqual(self.post(pai, "child-enter", id=perfil["id"], pin="4821")["recursos"], ["estudo"])
+        self.assertEqual(pai.get(API + "me").status_code, 401)  # a criança não herda a sessão do responsável
+        self.post(pai, "login", email="g@exemplo.test", senha=SENHA)
         self.post(outro, "child-enter", 404, id=perfil["id"], pin="4821")
         for _ in range(5):
             self.post(pai, "child-enter", 403, id=perfil["id"], pin="0000")
@@ -188,6 +193,90 @@ class TestContas(unittest.TestCase):
         self.assertEqual(len(self.fake.tables["children"]), 1)
         self.post(pai, "child-remove", id=perfil["id"])
         self.assertFalse(self.fake.tables["children"])
+
+    def test_modo_kids_e_tempo(self):
+        pai = self.criar("k@exemplo.test", 35)
+        self.criar("m@exemplo.test", 35)
+        self.post(pai, "child", apelido="Lia", nascimento=nasc(9), avatar=1, pin="4821", aceite=True, versao=accounts.TERMS)
+        crianca = pai.get(API + "me").json()["perfis"][0]["id"]
+        self.post(pai, "minutes", 422, tipo="kids", id=crianca, minutos=60)
+        self.post(pai, "minutes", tipo="kids", id=crianca, minutos=5)
+        self.assertEqual(pai.get(API + "kid").status_code, 401)
+        self.post(pai, "child-enter", id=crianca, pin="4821")
+        casa = pai.get(API + "kid").json()
+        self.assertEqual((casa["grupo"], casa["minutos"], casa["livre"], casa["estrelas"]), ("8-13", 5, True, 0))
+        self.assertNotIn("birth", casa)
+        salas = FastAPI()
+        salas.include_router(arena_router)
+        self.assertEqual(TestClient(salas).post("/api/arena", json={}, headers={"Cookie": "vz_kid=x"}).status_code, 403)
+        self.post(pai, "kid-done", estrelas=3)
+        self.post(pai, "kid-done", 422, estrelas=99)
+        self.post(pai, "kid-done", estilo=2)
+        self.assertEqual(pai.get(API + "kid").json()["estilo"], 2)
+        linha, agora = self.fake.tables["usage_days"][0], time.time()
+        for passo, esperado in ((30, 30), (30, 60), (600, 60), (74, 134)):  # dez minutos parado não contam
+            agora += passo
+            with patch.object(family.time, "time", lambda: agora):
+                self.assertAlmostEqual(self.post(pai, "tick")["segundos"], esperado, delta=2)
+        linha["seconds"] = 300
+        self.assertFalse(pai.get(API + "kid").json()["livre"])
+        self.post(pai, "kid-done", 403, estrelas=3)
+        self.post(pai, "login", 403, email="m@exemplo.test", senha=SENHA)  # outro adulto não encerra
+        self.assertEqual(pai.get(API + "me").status_code, 401)
+        self.post(pai, "login", email="k@exemplo.test", senha=SENHA)
+        self.assertEqual(pai.get(API + "kid").status_code, 401)
+        pessoa = pai.get(API + "family").json()["pessoas"][0]
+        self.assertEqual((pessoa["nome"], pessoa["uso"][0]["segundos"], pessoa["uso"][0]["estrelas"]), ("Lia", 300, 3))
+        falso = self.pessoa()
+        falso.cookies.set("vz_kid", f"{crianca}.{int(time.time()) + 999}.{'0' * 64}")
+        self.assertEqual(falso.get(API + "kid").status_code, 401)
+
+    def test_tempo_do_adolescente(self):
+        pai, filho = self.criar("n@exemplo.test", 40), self.criar("o@exemplo.test", 15)
+        self.post(filho, "tick", 403)
+        self.post(pai, "guardian-approve", codigo=self.post(filho, "guardian-request")["codigo"], declaro=True, liberar=[])
+        menor = pai.get(API + "me").json()["vinculos"][0]["minor"]
+        self.assertTrue(self.post(filho, "tick")["livre"])
+        self.post(self.criar("p@exemplo.test", 40), "minutes", 404, tipo="teen", id=menor, minutos=30)
+        self.post(filho, "minutes", 403, tipo="teen", id=menor, minutos=0)
+        self.post(pai, "minutes", tipo="teen", id=menor, minutos=30)
+        self.fake.tables["usage_days"][0]["seconds"] = 1800
+        self.assertFalse(self.post(filho, "tick")["livre"])
+        self.post(pai, "tick")
+        self.assertEqual(len(self.fake.tables["usage_days"]), 1)  # adulto não é medido
+
+    def test_progresso_entre_aparelhos(self):
+        a = self.criar("q@exemplo.test", 30)
+        b = self.pessoa()
+        self.post(b, "login", email="q@exemplo.test", senha=SENHA)
+        self.assertEqual(a.get(API + "progress").json(), {"versao": 0, "dados": None})
+        self.post(a, "progress", base=0, dados={"xp": 5, "nome": "ação"})
+        self.post(b, "progress", 409, base=0, dados={"xp": 1})
+        self.assertEqual(b.get(API + "progress").json(), {"versao": 1, "dados": {"xp": 5, "nome": "ação"}})
+        self.post(b, "progress", base=1, dados={"xp": 9})
+        self.post(a, "progress", 409, base=1, dados={"xp": 6})
+        self.assertEqual(a.get(API + "progress").json()["dados"]["xp"], 9)
+        self.post(a, "progress", 422, base=2, dados=[1])
+        self.post(a, "progress", 413, base=2, dados={"x": "a" * 2_000_001})
+        self.assertEqual(self.pessoa().get(API + "progress").status_code, 401)
+        self.assertEqual(self.criar("r@exemplo.test", 15).get(API + "progress").status_code, 403)
+        self.assertIsNone(self.criar("s@exemplo.test", 30).get(API + "progress").json()["dados"])
+        self.post(b, "logout")
+        self.assertEqual((a.get(API + "me").status_code, b.get(API + "me").status_code), (200, 401))  # sair vale só neste aparelho
+        self.post(b, "login", email="q@exemplo.test", senha=SENHA)
+        self.post(a, "progress-remove")
+        self.assertEqual(b.get(API + "progress").json()["versao"], 0)
+
+    def test_excluir_conta(self):
+        a, b = self.criar("t@exemplo.test", 30), self.criar("u@exemplo.test", 30)
+        for c in (a, b):
+            self.post(c, "child", apelido="Lia", nascimento=nasc(7), avatar=1, pin="4821", aceite=True, versao=accounts.TERMS)
+            self.post(c, "progress", base=0, dados={"xp": 1})
+        self.post(a, "account-remove", 422, email="u@exemplo.test")
+        self.post(a, "account-remove", email="t@exemplo.test")
+        self.assertEqual(a.get(API + "me").status_code, 401)
+        self.assertEqual([len(self.fake.tables[t]) for t in ("accounts", "children", "progress")], [1, 1, 1])
+        self.assertEqual(b.get(API + "progress").json()["versao"], 1)
 
     def test_login_social_pede_idade(self):
         for i, provedor in enumerate(("google", "apple", "spotify", "twitter")):

@@ -255,6 +255,8 @@ def _transaction(data):
 
 @router.post("/api/arena")
 async def arena(request: Request, response: Response):
+    if request.cookies.get("vz_kid"):
+        raise HTTPException(403, "As salas não abrem no modo Kids.")
     response.headers["Cache-Control"] = "no-store"
     if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
         raise HTTPException(415, "Envie os dados em JSON.")

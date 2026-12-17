@@ -2,7 +2,7 @@
 if (typeof location !== 'undefined' && typeof localStorage !== 'undefined') {
   let x = null;
   try { x = JSON.parse(localStorage.getItem('vozilha-idade')) } catch {}
-  if (!['teen', 'adulto'].includes(x?.faixa)) location.replace('./#hoje');
+  if (localStorage.getItem('vozilha-kids') || !['teen', 'adulto'].includes(x?.faixa)) location.replace('./#hoje');
 }
 // Exercícios locais independentes das perguntas de partidas entre jogadores.
 (() => {

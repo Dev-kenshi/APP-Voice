@@ -7,7 +7,7 @@ from pathlib import Path
 
 WEB = Path(__file__).resolve().parent / "apps" / "web"
 FILES = ("index.html", "style.css", "app.js", "arte.js", "engine.js",
-         "campaign.js", "clip.jpg", "app.webmanifest", "logo.svg", "sw.js", "lab.js", "atlas.js", "trilhas.js", "farol.js", "comecar.js", "comecar.js",
+         "campaign.js", "clip.jpg", "app.webmanifest", "logo.svg", "sw.js", "lab.js", "atlas.js", "trilhas.js", "farol.js", "comecar.js", "familia.js",
          "rotas.html", "arena.html", "ilhas.html", "arena-pratica.js")
 
 
@@ -63,11 +63,7 @@ if ARENA_ENABLED:
     app.include_router(arena_router)
 
 # Sem as chaves do Supabase, estas rotas respondem 503 e o app segue só no aparelho.
-from services.accounts import router as account_router, metrics as metrics_router, enabled as accounts_enabled
-app.include_router(account_router)
-app.include_router(metrics_router)
-
-# Sem as chaves do Supabase, estas rotas respondem 503 e o app segue só no aparelho.
+from services import family  # registra progresso, tempo e Kids nas rotas de conta
 from services.accounts import router as account_router, metrics as metrics_router, enabled as accounts_enabled
 app.include_router(account_router)
 app.include_router(metrics_router)
@@ -181,8 +177,6 @@ def frontend(name: str = "index.html"):
         data = data.replace("card('Treino da raposa','Cinco perguntas por tema, sem cronômetro.',page('Treinar'".encode(),
                             "card('Arena','Duelo ou dupla com código de sala, ou treino individual.',page('Abrir Arena'".encode(), 1)
         data = data.replace(" Todos os jogos desta tela funcionam sem outra pessoa conectada.".encode(), b"", 1)
-    if accounts_enabled() and name == "comecar.js":
-        data = data.replace(b"const contasOnline=false", b"const contasOnline=true", 1)
     if accounts_enabled() and name == "comecar.js":
         data = data.replace(b"const contasOnline=false", b"const contasOnline=true", 1)
     return Response(data, media_type=mime, headers={
