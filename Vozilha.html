@@ -242,7 +242,8 @@ globalThis.addEventListener?.('storage',ev=>{
 })
 function hydrateVault(profile){
  state={...initial(),...profile}
- if(typeof atlasState==='function')atlasState()
+ if(typeof schoolRecord==='function')schoolRecord(schoolData().current)
+ else if(typeof atlasState==='function')atlasState()
  prune(false)
  return JSON.stringify(state)
 }
