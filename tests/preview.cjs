@@ -30,7 +30,7 @@ async function main(){
    report.routes.push(await p.evaluate(()=>({route:location.hash,controls:document.querySelectorAll('main button,main a,main input,main select').length,overflow:document.documentElement.scrollWidth-innerWidth})))
   }
   await go('hoje')
-  await p.getByRole('button',{name:'Diagnóstico rápido',exact:true}).click()
+  await p.getByRole('button',{name:'Diagnóstico rápido · 3 toques',exact:true}).click()
   for(const i of [3,4,6])await p.locator('#probe'+i).click()
   assert.match(await p.locator('main').innerText(),/1 de 3/)
   await p.screenshot({path:'evidence/diagnostico.png',fullPage:true})
