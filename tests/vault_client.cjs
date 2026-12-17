@@ -42,7 +42,7 @@ async function check(){
  b.run("location.hash='#minuto'")
  await b.timers.get(15000)()
  assert.equal(b.run('state.xp'),10)
- b.run("location.hash='#hoje'")
+ b.run("location.hash='#hoje'; state.atlas={} ; state.atlas.current=13")
  await b.timers.get(15000)()
  assert.equal(b.run('state.xp'),25)
  a.run('state.xp=35;save()')

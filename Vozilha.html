@@ -173,7 +173,12 @@ function storageConflict(){
   banner.innerHTML='Progresso alterado em outra aba. Salvamento pausado. '+a('Proteger esta cópia','transferir')+btn('Carregar versão salva','location.reload()')
  }
 }
-function save(){if(vault){vaultPush();return false}return persistProfile(state)}
+function save(){
+ if(!vault)return persistProfile(state)
+ vault.pending=JSON.stringify(state)
+ vaultPush()
+ return false
+}
 let writeTail=Promise.resolve()
 function lockedWrite(commit){
  const locks=navigator.locks
@@ -242,12 +247,9 @@ globalThis.addEventListener?.('storage',ev=>{
 })
 function hydrateVault(profile){
  state={...initial(),...profile}
- if(typeof schoolRecord==='function')schoolRecord(schoolData().current)
- else if(typeof atlasState==='function')atlasState()
  prune(false)
- return JSON.stringify(state)
 }
-function vaultDirty(){return vault&&vault.last!==JSON.stringify(state)}
+function vaultDirty(){return vault?.pending!=null}
 function vaultPush(){
  if(!vault?.auto)return
  clearTimeout(vault.timer)
@@ -256,19 +258,20 @@ function vaultPush(){
 async function vaultSync(manual){
  const v=vault
  if(!v||v.busy||!manual&&!v.auto)return
- const snap=JSON.stringify(state),push=manual||snap!==v.last
+ if(manual)v.pending=JSON.stringify(state)
+ const snap=v.pending,push=snap!=null
  const idle=()=>location.hash==='#hoje'&&!document.hidden&&!document.querySelector('input:focus,textarea:focus,select:focus')
  if(!push&&!idle())return
  v.busy=true
  try{
-  const r=await api(push?'save':'sync',{version:v.version,client:v.client,profile:push?state:undefined})
+  const r=await api(push?'save':'sync',{version:v.version,client:v.client,profile:push?JSON.parse(snap):undefined})
   if(v!==vault)return
   if(!push&&r.profile){
    if(!v.auto||!idle()||vaultDirty())return
-   v.last=hydrateVault(r.profile)
+   hydrateVault(r.profile)
    atlasRoute();note('Cofre atualizado.')
   }
-  if(push){v.last=snap;if(manual)note('Perfil salvo no cofre.')}
+  if(push){if(v.pending===snap)v.pending=null;if(manual)note('Perfil salvo no cofre.')}
   v.version=r.version
  }catch(err){
   if(v!==vault)return
@@ -294,7 +297,8 @@ async function account(i){try{
  if(i===5&&!confirm('Apagar sua conta e o cofre no servidor?'))return
  let r=await api(['register','login','recover','save','logout','delete'][i],i>=4?{client:vault.client}:{user:v('user'),password:v('pass'),code:v('code'),adult:el('adult').checked})
  if(i===1){
-  vault={client:r.client,version:r.version,last:hydrateVault(r.profile)}
+  hydrateVault(r.profile)
+  vault={client:r.client,version:r.version,pending:null}
   vault.poll=setInterval(()=>vaultSync(false),15000)
   settings()
  }

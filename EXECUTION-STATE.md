@@ -1,5 +1,5 @@
 FASE: Prévia de integração em work/vozilha-400, 17/12/2026.
-ÚLTIMO COMMIT: Confira o HEAD do PR #1. O cofre normaliza os valores padrão antes de marcar o perfil como sincronizado.
+ÚLTIMO COMMIT: Confira o HEAD do PR #1. O cofre envia alterações sinalizadas por um salvamento. A renderização não dispara escrita.
 CONCLUÍDO: Diagnóstico, 19 casos, retomada de rascunho, atalhos por teclado, importação de documentos, cofre opcional e simulação de planos.
 EM ANDAMENTO: Revisão da prévia antes de integrar na main.
 PENDENTE: Sincronização entre aparelhos físicos, transcrição em condições reais, piloto e validação do gravador.
