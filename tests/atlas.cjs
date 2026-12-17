@@ -1,5 +1,5 @@
 // Run on the isolated runner, with a new profile and synthetic data only.
-const {chromium}=require('playwright-core')
+const {chromium}=require('./com_idade.cjs')
 const fs=require('node:fs'),assert=require('node:assert/strict')
 async function main(){
  require('node:child_process').execFileSync(process.execPath,['tests/trilhas.cjs'],{stdio:'inherit'})
@@ -102,6 +102,7 @@ async function main(){
   await p.setViewportSize({width:390,height:844})
   for(const study of ['Oficina','Caderno','Atlas']){
    await visit('perfil')
+   await p.getByText('Aparência e acessibilidade').click();
    await p.getByRole('button',{name:study,exact:true}).click()
    await p.locator('#atlasTrack').waitFor()
    await shot('estudo-'+study)

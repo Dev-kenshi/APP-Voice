@@ -1,6 +1,6 @@
 /* Abre cada tela por URL direta (#rota e /rota) e depois recarrega. Exige o servidor app:app.
    Uso: BASE=http://127.0.0.1:8377/ node tests/direct_urls.cjs */
-const {chromium}=require('playwright-core'),fs=require('fs')
+const {chromium}=require('./com_idade.cjs'),fs=require('fs')
 const BASE=process.env.BASE||'http://127.0.0.1:8377/'
 const all=[...fs.readFileSync('apps/web/rotas.html','utf8').matchAll(/class="item" href="\.\/#([^"]+)"/g)].map(x=>x[1])
 ;(async()=>{

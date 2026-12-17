@@ -8,6 +8,6 @@ O servidor escolhe perguntas, guarda respostas e pontua. O navegador não lê a 
 
 Para desligar, remova SUPABASE_SECRET_KEY e publique de novo. O treino e as ilhas continuam funcionando.
 
-Limites. O plano gratuito informa 200 conexões simultâneas, 2 milhões de mensagens por mês, dois projetos ativos e pausa após uma semana sem uso (consultado em 17/12/2026). O limite de tentativas por endereço vale por instância da Vercel. Não há contas, ranking ou amigos nesta etapa.
+Limites. O plano gratuito informa 200 conexões simultâneas, 2 milhões de mensagens por mês, dois projetos ativos e pausa após uma semana sem uso (consultado em 17/12/2026). O limite de tentativas por endereço vale por instância da Vercel. As mesmas chaves ligam as [contas online](../product/CONTAS.md), então rode também contas.sql. Não há ranking ou amigos nesta etapa.
 
 Testes com Supabase simulado: tests/test_arena.py e tests/arena_live.cjs. Nenhum deles comprova o serviço real.

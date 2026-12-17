@@ -1,6 +1,6 @@
 const {randomBytes} = require('node:crypto')
 const assert = require('node:assert/strict')
-const {chromium} = require('playwright-core')
+const {chromium} = require('./com_idade.cjs')
 
 async function main() {
  const browser = await chromium.launch(process.env.VOZ_TEST_CHROMIUM

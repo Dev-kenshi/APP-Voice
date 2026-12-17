@@ -355,6 +355,7 @@ main :is(video,audio){max-width:100%}
  .school .topline #atlasTrack{width:100%!important;max-width:100%!important}
  body:has(textarea:focus,input:focus) #status:not(:empty){bottom:auto;top:8px}
 }
+.profileGroup{border:1px solid var(--line);border-radius:20px;background:var(--panel);padding:4px 16px;margin:12px 0}.profileGroup summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;font-weight:700;cursor:pointer}.profileGroup summary:after{content:'+';font-size:1.4rem}.profileGroup[open] summary:after{content:'−'}.profileGroup[open]{padding-bottom:16px}
 @media(max-width:374px){nav#nav a{font-size:.66rem}}
 @media(min-width:600px) and (max-height:460px){nav#nav{padding-block:8px;gap:4px}}
 @media(prefers-reduced-motion:reduce){main :is(button,.btn,.topic,.routeCard):is(:hover,:active){transform:none!important}}
@@ -493,14 +494,24 @@ function atlasShelf(){
  el('shelfQ').oninput=search;search()
 }
 function atlasProfile(){
- const attempts=state.logs.filter(x=>x.kind==='Mercado independente')
- show('<h2>Perfil de '+e(state.name)+'</h2><div class="row">'+a('Conta e privacidade','settings')+a('Transferir perfil','transferir')+a('Desafiar um amigo','desafio')+a('Dispositivos','clip')+'</div><br>'+panel('Minha evolução','<p>'+state.xp+' XP · '+state.cards.length+' cartões · '+state.projects.length+' projetos</p><p>Mercado • '+attempts.filter(x=>x.ok).length+' acertos em '+attempts.length+' tentativas independentes. '+state.logs.filter(x=>x.kind==='Mercado assistido').length+' tentativas assistidas no histórico mantido.</p>'+a('Diário e agenda','diary')+' '+a('Metas','study'))+
- panel('Acessibilidade',btn(atlasState().focus?'Sair do modo foco':'Modo foco','atlasFocus()')+' '+btn('Alternar tema','theme()')+' '+btn(atlasState().mute?'Ativar leitura':'Desativar leitura','atlasMute()')+'<p>O modo foco remove o cenário e as animações. A leitura só começa quando solicitada.</p>')+
- panel('Estudos visuais','<p>Compare a mesma missão. O atlas mantém a rota inteira visível. A oficina amplia a vila. O caderno reduz a cor.</p><div class="row">'+['Atlas','Oficina','Caderno'].map((x,i)=>btn(x,'atlasLook('+i+')')).join('')+'</div>')+a('Sobre o Vozilha','home')+(location.protocol==='file:'?'':' <a class="btn soft" href="./rotas.html">Todos os atalhos</a>'))
+ const attempts=state.logs.filter(x=>x.kind==='Mercado independente'),s=atlasState()
+ const school=typeof schoolTopics==='undefined'?[]:schoolTopics // o verificador carrega este arquivo sem as trilhas
+ const done=school.reduce((n,_,i)=>n+schoolCount(i),0)
+ const score=school.reduce((n,_,i)=>n+schoolRecord(i).scores.reduce((x,y)=>x+Number(y),0),0)
+ const group=(t,links)=>'<details class="profileGroup"><summary>'+t+'</summary><div class="row">'+links+'</div></details>'
+ show('<h2>Perfil de '+e(state.name)+'</h2>'+
+  panel('Seu progresso','<p><strong>'+done+'</strong> aulas · <strong>'+state.xp+'</strong> XP · <strong>'+state.cards.length+'</strong> cartões · <strong>'+state.projects.length+'</strong> projetos</p>'+
+   (done?'<p>'+score+' de '+2*done+' questões sem ajuda na última tentativa.</p>':'<p>Conclua a primeira aula para ver sua evolução aqui.</p>')+
+   (attempts.length?'<p>Mercado · '+attempts.filter(x=>x.ok).length+' acertos em '+attempts.length+' tentativas independentes.</p>':'')+
+   '<div class="row">'+a('Continuar aprendendo','hoje','primary')+a('Rever dificuldades','deck')+'</div>')+
+  panel('Meu estudo','<div class="row">'+(typeof comecarPaginas==='function'?a('Mapa de Evolução','mapa','primary'):'')+a('Minha agenda','agenda')+a('Meta e lembretes','lembretes')+a('Plano de estudo','study')+a('Diário','diary')+a('Assistente Nilo','nilo')+'</div>')+
+  '<details class="profileGroup" id="profileLook"><summary>Aparência e acessibilidade</summary><div class="row">'+btn(s.focus?'Sair do modo foco':'Modo foco','atlasFocus()')+btn('Alternar tema','theme()')+btn(s.mute?'Ativar leitura':'Desativar leitura','atlasMute()')+'</div><p>O modo foco remove o cenário e as animações. A leitura só começa quando solicitada.</p><p>Cenário da missão</p><div class="row">'+['Atlas','Oficina','Caderno'].map((x,i)=>btn(x,'atlasLook('+i+')')).join('')+'</div></details>'+
+  group('Conta, dados e dispositivos',(typeof contasOnline!=='undefined'&&contasOnline?a('Conta online','entrar'):'')+a('Conta e privacidade','settings')+a('Transferir perfil','transferir')+a('Dispositivos','clip'))+
+  group('Ajuda e sobre',a('Como usar','manual')+a('Termos','termos')+a('Privacidade','privacidade')+a('Sobre o Vozilha','home')+(location.protocol==='file:'?'':'<a class="btn soft" href="./rotas.html">Todos os atalhos</a>')))
 }
 function atlasLook(i){atlasState().look=['atlas','workshop','book'][i];save();location.hash='hoje'}
 function atlasFocus(){atlasState().focus=!atlasState().focus;save();atlasRoute()}
-function atlasMute(){atlasState().mute=!atlasState().mute;window.speechSynthesis?.cancel();save();atlasProfile()}
+function atlasMute(){atlasState().mute=!atlasState().mute;window.speechSynthesis?.cancel();save();atlasProfile();el('profileLook').open=true}
 const baseSpeak=speak
 speak=(text,lang)=>atlasState().mute?note('Leitura desativada no perfil.'):baseSpeak(text,lang)
 const atlasReview=review
@@ -650,15 +661,16 @@ function atlasRoute(){
   atlasAccess(true)
   return
  }
- const pages={...(typeof schoolPages==='function'?schoolPages(h):{}),oficina:studio,fontes:studioSources,autonomia:studioProof,areas:atlasAreas,hoje:atlasToday,jogar:atlasPlay,mundo:atlasWorld,missao:atlasMission,lua:()=>atlasFree(true),livre:()=>atlasFree(false),minuto:atlasMinute,acervo:atlasShelf,perfil:atlasProfile,audio:atlasCapture}
+ const pages={...(typeof comecarPaginas==='function'?comecarPaginas():{}),...(typeof schoolPages==='function'?schoolPages(h):{}),oficina:studio,fontes:studioSources,autonomia:studioProof,areas:atlasAreas,hoje:atlasToday,jogar:atlasPlay,mundo:atlasWorld,missao:atlasMission,lua:()=>atlasFree(true),livre:()=>atlasFree(false),minuto:atlasMinute,acervo:atlasShelf,perfil:atlasProfile,audio:atlasCapture}
  document.body.classList.toggle('focusMode',!!atlasState().focus)
  document.body.classList.toggle('task',h==='missao'||/^(?:aula|projeto)-[0-9]/.test(h))
+ if(typeof portaIdade==='function'&&portaIdade(h)){stop();window.speechSynthesis?.cancel();el('hero').hidden=true;route=h;atlasAccess(false);return}
  if(Object.hasOwn(pages,h)){
   stop();voice?.abort();if(url)URL.revokeObjectURL(url);blob=null;window.speechSynthesis?.cancel()
   el('hero').hidden=true;route=h;pages[h]()
  }else if(Object.hasOwn(Object.prototype,h))location.hash='hoje'
  else labRoute()
- const group=[['hoje','home','minuto','resultado-treino','agenda','manual'],['areas','texto','study','lua','livre','treino'],['jogar','mundo','map','play','missao','desafio','laboratorio','jogos','raciocinio'],['audio','clip','importar'],['acervo','deck','tutor','nilo','diary','oficina','fontes','autonomia'],['perfil','perfil-estudo','lembretes','settings','desenvolvimento','transferir','piloto','plans']]
+ const group=[['hoje','home','comecar','minuto','resultado-treino','agenda','manual'],['areas','texto','study','lua','livre','treino'],['jogar','mundo','map','play','missao','desafio','laboratorio','jogos','raciocinio'],['audio','clip','importar'],['acervo','deck','tutor','nilo','diary','oficina','fontes','autonomia'],['perfil','mapa','entrar','nova-senha','termos','privacidade','perfil-estudo','lembretes','settings','desenvolvimento','transferir','piloto','plans']]
  const labels=[...(atlasLabels[state.lang]||atlasLabels.pt)]
  labels[1]=({pt:'Trilhas',en:'Paths',es:'Rutas'})[state.lang]||'Trilhas'
  if(/^(?:trilha|aula|projeto)-/.test(h))group[1].push(h)

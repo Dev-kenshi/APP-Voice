@@ -1,5 +1,5 @@
 // Disposable Chromium profile, loopback only. Emulation cannot certify physical devices.
-const {chromium}=require('playwright-core')
+const {chromium}=require('./com_idade.cjs')
 const fs=require('node:fs'),assert=require('node:assert/strict')
 const widths=[320,360,375,390,393,412,430,480,600,768,820,1024,1280,1366,1440,1920,2560]
 const root='http://127.0.0.1:8081/'

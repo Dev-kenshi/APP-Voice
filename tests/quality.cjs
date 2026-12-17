@@ -8,6 +8,7 @@ global.document={body:{classList:{toggle(){},remove(){},contains(){return false}
 global.scrollTo=()=>{}
 global.location={hash:'#home',protocol:'file:'}
 global.localStorage={setItem(k,v){cache[k]=v},getItem(k){return cache[k]}}
+localStorage.setItem('vozilha-idade',JSON.stringify({faixa:'adulto',ate:'',legado:true}))
 global.setTimeout=()=>1
 const html=fs.readFileSync('_site/index.html','utf8')
 const scriptNames=Array.from(html.matchAll(/<script src="(.*?)"><\/script>/g),m=>m[1])
@@ -63,7 +64,7 @@ aliases.forEach((q,i)=>{
 for(const [i,t] of ['Trilha de luz','Código ao contrário','Encontre o intruso','Sinal do farol','Palavra intrusa','Conta relâmpago','Bússola','Pares escondidos'].entries()){
  go('jogos');add(11,'Jogo '+t+' • título e instrução associada',view().includes(t)&&view().includes(run('farolRules['+i+']')))
 }
-for(const [f,cap] of Object.entries({'app.js':30000,'farol.js':220000,'trilhas.js':130000,'index.html':2000,'clip.jpg':55000,'sw.js':4000,'atlas.js':65000})){
+for(const [f,cap] of Object.entries({'app.js':30000,'farol.js':220000,'trilhas.js':130000,'index.html':2000,'clip.jpg':55000,'sw.js':4000,'atlas.js':65000,'comecar.js':45000})){
  const bytes=fs.statSync('_site/'+f).size
  add(13,'Orçamento de '+f+' até '+cap+' bytes',bytes<=cap,bytes+' bytes')
 }

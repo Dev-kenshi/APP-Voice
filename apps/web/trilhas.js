@@ -1491,16 +1491,16 @@ function schoolRound(pack,pos=0,wrong=[],reviewing=false){
  }
 }
 function schoolExtras(h){
- if(['perfil','mundo','acervo'].includes(h))el('view').insertAdjacentHTML('afterbegin','<div class="school"><div class="quickRow">'+a('Perfil e jogos','laboratorio','')+a('Importar material','importar')+'</div></div>')
+ if(['mundo','acervo'].includes(h))el('view').insertAdjacentHTML('afterbegin','<div class="school"><div class="quickRow">'+a('Laboratório','laboratorio','')+a('Importar material','importar')+'</div></div>')
  if(['audio','fontes','texto','livre','oficina'].includes(h))el('view').insertAdjacentHTML('afterbegin',a('Importar foto, voz ou WhatsApp','importar','primary'))
  if(h==='livre'){el('view').insertAdjacentHTML('afterbegin','<div class="school">'+farolFilm(-1)+'</div>');farolPlay(-1)}
  if(h.startsWith('trilha-')||h.startsWith('aula-')){const parts=h.split('-');if(schoolTopics[+parts[1]]&&el('voyage')?.tagName==='VIDEO')farolPlay(+parts[1],parts[2]===undefined?undefined:+parts[2])}
 
  if(h==='hoje')el('view').insertAdjacentHTML('beforeend',niloSummary())
- if(['perfil','tutor','acervo','agenda','autonomia','deck'].includes(h))el('view').insertAdjacentHTML('afterbegin','<div class="school"><div class="quickRow">'+a('Assistente Nilo','nilo','')+a('Meta e lembretes','lembretes')+'</div></div>')
+ if(['tutor','acervo','agenda','autonomia','deck'].includes(h))el('view').insertAdjacentHTML('afterbegin','<div class="school"><div class="quickRow">'+a('Assistente Nilo','nilo','')+a('Meta e lembretes','lembretes')+'</div></div>')
 
  if(h==='diary'&&touchHistory())el('view').insertAdjacentHTML('afterbegin',panel('Minha agenda recente',touchHistory()))
- if(['perfil','acervo','diary','study'].includes(h))el('view').insertAdjacentHTML('afterbegin',touchLinks())
+ if(['acervo','diary','study'].includes(h))el('view').insertAdjacentHTML('afterbegin',touchLinks())
  if(h==='study')el('view').insertAdjacentHTML('afterbegin',panel('Plano sem digitar','<p>Escolha a aula, o tempo de estudo e a data da revisão.</p>'+a('Planejar por opções','agenda','')))
  if(h==='tutor')el('view').insertAdjacentHTML('afterbegin',panel('Relembrar uma aula','<div class="school"><div class="quickRow">'+schoolTopics[schoolData().current].lessons.map((t,j)=>btn(e(t[0]),'touchTutor('+j+')')).join('')+'</div></div>'))
  
@@ -1515,11 +1515,6 @@ function schoolExtras(h){
   block(panel('Prática rápida', (misses?btn('Refazer erros ('+misses+')','schoolRound(schoolErrors())',''):'<p>Sem erros pendentes. Você pode treinar antes da revisão.</p>')+' '+btn('Treinar '+e(schoolTopics[i].title),'schoolPractice('+i+')')+' '+a('Trocar trilha','areas')))
  }
  if(h==='desenvolvimento')block(panel('Trilhas guiadas','<p>Aulas curtas, correção explicada, treino dos erros, projetos e revisão local. Temas fora do catálogo usam as suas anotações.</p>'+a('Abrir trilhas','areas','')))
- if(h==='perfil'){
-  const completed=schoolTopics.reduce((n,_,j)=>n+schoolCount(j),0)
-  const score=schoolTopics.reduce((n,_,j)=>n+schoolRecord(j).scores.reduce((a,b)=>a+Number(b),0),0)
-  block(panel('Seu progresso','<p>'+completed+' aulas concluídas · '+score+' de '+(2*completed)+' questões sem ajuda na última tentativa das aulas concluídas.</p>'+a('Continuar aprendendo','hoje','')+' '+a('Rever dificuldades','deck')))
- }
 }
 function schoolInit(){
  atlasToday=schoolHome
@@ -1898,6 +1893,7 @@ function niloClear(){niloAbort?.abort();niloThread=[];niloBusy=false;niloScreen(
 function niloOff(){niloKey='';niloNotice='Conexão encerrada nesta página.';niloClear()}
 function niloBase64(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')}
 async function niloConnect(){
+ if(!podeUsar('ia_externa'))return note('A IA externa fica desligada até um responsável liberar. O Nilo do aparelho continua disponível.')
  if(location.protocol!=='https:')return note('Abra o Vozilha publicado em HTTPS para conectar a IA.')
  try{
   const verifier=niloBase64(crypto.getRandomValues(new Uint8Array(40)))
@@ -1937,10 +1933,10 @@ async function niloSend(k){
  const history=session.filter(m=>m.cloud).slice(-4).map(({role,content})=>({role,content}))
  session.push({role:'user',label:'Você',content:prompt,cloud:!!niloKey});niloBusy=true;niloPaint()
  let content=niloLocal(t,k),label='Nilo · material da aula',cloud=false
- if(niloKey){
+ if(niloKey&&podeUsar('ia_externa')){
   const timer=setTimeout(()=>controller.abort(),28000)
   try{
-   const req={model:'openrouter/free',max_tokens:650,messages:[{role:'system',content:'Você é Nilo, tutor socrático. Responda em português brasileiro em até 110 palavras, salvo prática de idioma. Não peça dados pessoais. Não invente resultados. Conduza uma etapa por vez, corrija tentativas com gentileza e proponha um passo prático. Aula: '+c.title+' / '+t[0]+'. '+t[1]+' Exercício: '+t[7]},...history,{role:'user',content:prompt}]}
+   const req={model:'openrouter/free',max_tokens:650,messages:[{role:'system',content:'Você é Nilo, tutor socrático.'+mentorTom()+' Responda em português brasileiro em até 110 palavras, salvo prática de idioma. Não peça dados pessoais. Não invente resultados. Conduza uma etapa por vez, corrija tentativas com gentileza e proponha um passo prático. Aula: '+c.title+' / '+t[0]+'. '+t[1]+' Exercício: '+t[7]},...history,{role:'user',content:prompt}]}
    const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',credentials:'omit',redirect:'error',headers:{Authorization:'Bearer '+niloKey,'Content-Type':'application/json'},body:JSON.stringify(req),signal:controller.signal})
    if(!res.ok)throw Error()
    const data=await res.json(),answer=data.choices?.[0]?.message?.content
