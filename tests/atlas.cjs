@@ -102,6 +102,7 @@ async function main(){
   await p.setViewportSize({width:390,height:844})
   for(const study of ['Oficina','Caderno','Atlas']){
    await visit('perfil')
+   await p.getByText('Aparência e acessibilidade').click();
    await p.getByRole('button',{name:study,exact:true}).click()
    await p.locator('#atlasTrack').waitFor()
    await shot('estudo-'+study)
