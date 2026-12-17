@@ -549,7 +549,8 @@ async function foxRead(type,file){
   const max=Math.max(0,16000-box.value.trim().length-(box.value.trim()?1:0))
   foxAppend(box,result.slice(0,max))
   status.textContent=status.dataset.truncated?'Leitura parcial. Apenas as primeiras 30 páginas, até 16 mil caracteres.':result.length>max?'Trecho parcial. O campo comporta 16 mil caracteres. Revise e reduza a 8 mil para criar exercícios.':'Texto adicionado. Confira antes de usar.'
- }catch{
+ }catch(err){
+  if(err.message==='hiddenSheet'){status.textContent='Remova as abas ocultas de uma cópia antes de importar.';return}
   if(type==='Document'){status.textContent='Confira a conexão, o formato e a proteção do documento. Para páginas digitalizadas, use foto ou captura.';return}
   if(type==='Video'){status.textContent='Não foi possível transcrever o vídeo. Confira a conexão ou extraia a faixa de áudio e importe como WAV.';return}
   status.textContent='Não foi possível ler. Confira a conexão, a memória e o formato. Tente PNG, WAV ou TXT.'}
