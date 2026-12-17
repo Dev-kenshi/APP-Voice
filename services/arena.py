@@ -8,9 +8,11 @@ import sqlite3
 import threading
 import time
 
+import httpx
 from fastapi import APIRouter, HTTPException, Request, Response
 from starlette.concurrency import run_in_threadpool
 
+from services import arena_supabase as cloud
 from services.arena_content import deck
 
 router = APIRouter()
@@ -119,38 +121,70 @@ def _public(room, code, token, me):
         "code": code, "token": token, "me": me, "total": total,
         "round": min(index + 1, total), "question": question,
         "answered": [c is not None for c in room["choices"]],
+        **_live(room),
     }
+
+
+def _live(room):
+    found = cloud.config()
+    if not found or "channel" not in room:
+        return {}
+    return {"live": {"url": cloud.socket_origin(), "key": found[2], "channel": room["channel"]}}
+
+
+class _Sqlite:
+    def __init__(self, db):
+        self.db = db
+
+    def full(self, cap):
+        return self.db.execute("SELECT count(*) FROM arena_rooms").fetchone()[0] >= cap
+
+    def load(self, code, now):
+        row = self.db.execute("SELECT payload FROM arena_rooms WHERE code=? AND expires>?", (code, now)).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def insert(self, code, expires, room):
+        self.save(code, expires, room)
+
+    def save(self, code, expires, room):
+        self.db.execute("INSERT OR REPLACE INTO arena_rooms(code,expires,payload) VALUES (?,?,?)",
+                        (code, expires, json.dumps(room, ensure_ascii=False)))
+
+    def notify(self, room, me):
+        pass
 
 
 def _digest(token):
     return sha256(token.encode("utf-8")).hexdigest()
 
 
-def _play(db, data, now):
+def _play(store, data, now):
     action = data["action"]
     if action == "create":
         if data.get("topic") not in ("ingles", "contas", "logica") or data.get("mode") not in ("duelo", "dupla"):
             raise HTTPException(422, "Escolha o tema e o modo.")
-        if db.execute("SELECT count(*) FROM arena_rooms").fetchone()[0] >= 2000:
+        if store.full(2000):
             raise HTTPException(503, "Arena cheia. Tente mais tarde.")
         token = secrets.token_urlsafe(32)
-        room = {"keys": [_digest(token)], "topic": data["topic"], "mode": data["mode"]}
+        room = {"keys": [_digest(token)], "topic": data["topic"], "mode": data["mode"],
+                "channel": "arena-" + secrets.token_hex(16)}
         _start(room)
         room["status"] = "waiting"
         me = 0
         while True:
             code = "".join(secrets.choice(ALPHABET) for _ in range(6))
-            if not db.execute("SELECT 1 FROM arena_rooms WHERE code=?", (code,)).fetchone():
+            if store.load(code, now) is None:
                 break
     else:
         code = data.get("code", "")
-        if not isinstance(code, str) or not code.isascii():
+        if not isinstance(code, str):
             raise HTTPException(422, "Confira o código da sala.")
         code = code.strip().upper()
-        row = db.execute("SELECT payload FROM arena_rooms WHERE code=?", (code,)).fetchone()
-        if not row:
+        if len(code) != 6 or not set(code) <= set(ALPHABET):
             raise HTTPException(404, "Sala inexistente ou expirada.")
-        room = json.loads(row[0])
+        room = store.load(code, now)
+        if room is None:
+            raise HTTPException(404, "Sala inexistente ou expirada.")
         if action == "join":
             if room["status"] != "waiting":
                 raise HTTPException(409, "Sala cheia ou encerrada.")
@@ -167,13 +201,36 @@ def _play(db, data, now):
             if me is None:
                 raise HTTPException(403, "Acesso inválido.")
             _act(room, data, me, now)
-    if action != "state":
-        db.execute("INSERT OR REPLACE INTO arena_rooms(code,expires,payload) VALUES (?,?,?)",
-                   (code, now + TTL, json.dumps(room, ensure_ascii=False)))
+    if action == "create":
+        store.insert(code, now + TTL, room)
+    elif action != "state":
+        store.save(code, now + TTL, room)
+        store.notify(room, me)
     return _public(room, code, token, me)
 
 
+def _cloud(data):
+    now = time.time()
+
+    def move(store):
+        if data["action"] == "create":
+            store.purge(now)
+        try:
+            return _play(store, data, now)
+        except HTTPException as exc:
+            if exc.status_code == 404:  # apaga de vez a sala vencida, como no SQLite
+                store.purge(now)
+            raise
+
+    try:
+        return cloud.play(move)
+    except (httpx.HTTPError, ValueError, KeyError):
+        raise HTTPException(503, "Arena indisponível. Tente novamente.") from None
+
+
 def _transaction(data):
+    if cloud.config():
+        return _cloud(data)
     try:
         with closing(sqlite3.connect(os.getenv("VOZ_ARENA_DB") or "arena.sqlite3")) as db:
             with db:
@@ -186,7 +243,7 @@ def _transaction(data):
                 db.execute("DELETE FROM arena_rooms WHERE expires <= ?", (now,))
                 db.execute("SAVEPOINT move")
                 try:
-                    return _play(db, data, now)
+                    return _play(_Sqlite(db), data, now)
                 except HTTPException as exc:
                     # Preserva a limpeza mesmo quando a própria sala solicitada expirou.
                     db.execute("ROLLBACK TO move")
@@ -214,5 +271,8 @@ async def arena(request: Request, response: Response):
         raise HTTPException(422, "Pedido inválido.")
     if data["action"] == "answer" and type(data.get("round")) is not int:
         raise HTTPException(422, "Indique a rodada.")
-    _limit(request.client.host if request.client else "local", data["action"])
+    host = request.client.host if request.client else "local"
+    if os.getenv("VERCEL"):  # a Vercel sobrescreve este cabeçalho, então o cliente não o falsifica
+        host = request.headers.get("x-vercel-forwarded-for", host).split(",")[0].strip()[:64]
+    _limit(host, data["action"])
     return await run_in_threadpool(_transaction, data)

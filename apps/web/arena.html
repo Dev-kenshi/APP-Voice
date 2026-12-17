@@ -239,7 +239,7 @@ function showBoard(active){
   $('board').hidden=!active;
 }
 function home(){
-  clearTimeout(timer);
+  clearTimeout(timer);closeLive();
   session=state=selection=null;failures=0;
   save('session',null,true);
   $('board').replaceChildren();
@@ -332,6 +332,30 @@ function answer(choice){
   const item={prompt:q.prompt,choices:[q.options[choice]],correct:q.options[q.answer],explanation:q.explanation};
   draw({...state,round:Math.min(round+1,5),question:deck[round],feedback:[...feedback,item],scores:[scores[0]+Number(choice===q.answer),0],status:round===5?'done':'playing'});
 }
+// O Realtime só avisa que a sala mudou. O estado sempre vem do servidor.
+let live,liveOk=false,beat,stale=false,retryAt=0;
+function closeLive(){clearInterval(beat);const old=live;live=null;liveOk=false;old?.close()}
+function openLive(info){
+  if(!info||live||typeof WebSocket==='undefined'||Date.now()<retryAt)return;
+  const ws=live=new WebSocket(info.url+'/realtime/v1/websocket?apikey='+encodeURIComponent(info.key)+'&vsn=1.0.0');
+  const topic='realtime:'+info.channel;
+  const send=(t,event,payload)=>{if(ws.readyState===1)ws.send(JSON.stringify({topic:t,event,payload,ref:String(Date.now()),join_ref:'1'}))};
+  ws.onopen=()=>{
+    send(topic,'phx_join',{config:{broadcast:{self:false,ack:false},presence:{key:''},postgres_changes:[],private:false}});
+    beat=setInterval(()=>send('phoenix','heartbeat',{}),25000);
+  };
+  ws.onmessage=ev=>{
+    if(live!==ws)return;
+    let m;try{m=JSON.parse(ev.data)}catch{return}
+    if(m.topic!==topic)return;
+    if(m.event==='phx_reply'&&m.payload?.status==='ok'){liveOk=true;return}
+    if(m.event==='phx_error'||m.event==='phx_close'||m.payload?.status==='error'){ws.close();return}
+    if(m.event==='broadcast'&&m.payload?.payload?.by!==state?.me){
+      if(busy||poll)stale=true;else api('state');
+    }
+  };
+  ws.onclose=()=>{if(live===ws){closeLive();retryAt=Date.now()+15000;if(session&&!busy)api('state')}};
+}
 async function api(action,fields={}){
   if(!online || busy)return;
   clearTimeout(timer);
@@ -356,7 +380,9 @@ async function api(action,fields={}){
       session={token:data.token,code:data.code};
       save('session',session,true);
     }
+    openLive(data.live);
     if(data.status==='left'){
+      closeLive();
       session=null;save('session',null,true);
     }
     if(JSON.stringify(data)!==JSON.stringify(state)){
@@ -374,7 +400,8 @@ async function api(action,fields={}){
     if(!sync){busy=false;if($('notice').textContent==='Enviando…')$('notice').textContent=''}
     if(!sync||poll===controller){
       poll=null;
-      if(session)timer=setTimeout(()=>api('state'),failures?Math.min(12000,2000*failures):document.hidden?3500:1200);
+      if(session)timer=setTimeout(()=>api('state'),failures?Math.min(12000,2000*failures):stale?50:liveOk?15000:document.hidden?3500:1200);
+      stale=false;
     }
   }
 }
