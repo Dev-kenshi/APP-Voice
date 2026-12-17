@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arena • Vozilha</title>
+<link rel="icon" href="/logo.svg">
+<style>
+:root{--bg:#f6f7fc;--paper:white;--ink:#18284a;--sub:#465674;--line:#ccd6e8;--wash:#eef3ff;--blue:#2554ca;--primary:white;--good:#006344;--bad:#a12c21;--gold:#ffd166}
+:root.dark{color-scheme:dark;--bg:#10182c;--paper:#192641;--ink:#f8f9fc;--sub:#c0cde7;--wash:#243659;--line:#536483;--blue:#a7c8ff;--primary:#132042;--good:#7af8c3;--bad:#ffb4ae}
+:root.high{color-scheme:dark;--bg:black;--paper:black;--wash:black;--ink:white;--sub:white;--line:white;--blue:#ffed47;--primary:black;--good:#7af8c3;--bad:#ffb4ae}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;margin:0 auto;padding:0 20px 36px;max-width:1020px;overflow-wrap:anywhere}
+.row,header,a{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.between{justify-content:space-between}
+header{padding:20px 0}
+a{color:inherit;text-decoration:none;font-size:24px;font-weight:900;letter-spacing:-1px}
+button,input,select{font:inherit;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--paper);color:inherit;min-height:46px;max-width:100%;min-width:0;font-weight:700}
+button,select,summary{cursor:pointer}
+button:enabled:hover,summary:hover{border-color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+button:active{transform:translateY(2px)}
+button:disabled{cursor:default;color:var(--sub);background:var(--wash)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.main,.sun{background:var(--blue);color:var(--primary);border-color:transparent;box-shadow:0 4px 0 #142d71;width:100%;padding:13px}
+.sun{background:var(--gold);color:#18284a;box-shadow:0 4px 0 #ba761e}
+.mini{font-size:14px;padding:8px 12px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(36px,5vw,56px);letter-spacing:-.055em;line-height:1.04}
+h2{font-size:clamp(22px,3vw,29px);letter-spacing:-.035em;line-height:1.22}
+p,small{color:var(--sub)}
+small{font-size:14px}
+.hero{background:linear-gradient(120deg,#e4f8ff,#86caff);color:#18284a;display:grid;grid-template-columns:1.05fr 1fr;border-radius:24px;overflow:hidden;align-items:center}
+.hero>div{padding:32px 0 32px 32px}
+.hero svg{align-self:end;width:100%}
+.hero p{color:inherit;margin-top:12px}
+.high .hero{background:black;color:white;border:1px solid}
+.tag{font:800 14px/1.5 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--blue)}
+.hero .tag{color:inherit;display:block;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;margin:20px 0}
+.card{background:var(--paper);border:1px solid var(--line);box-shadow:0 4px 0 var(--wash);border-radius:20px;padding:clamp(18px,3vw,28px);min-width:0}
+.stack{display:grid;gap:16px;align-content:start;grid-template-columns:minmax(0,1fr)}
+label,summary{font-weight:750}
+select,.wide{width:100%}
+label select{margin-top:5px}
+input{letter-spacing:.13em;text-transform:uppercase;flex:1}
+form button.sun{width:auto}
+aside,.note{background:var(--wash);padding:16px;border-radius:14px}
+summary{padding:10px 0}
+details p{margin-top:8px}
+#board{max-width:760px;margin:auto}
+#board .card{margin:12px auto}
+#roomCode{display:block;letter-spacing:.12em;font:bold clamp(32px,7vw,56px) monospace;user-select:all}
+.points{flex:1;display:flex;align-items:center;gap:10px;font-weight:700}
+.points:last-child{justify-content:flex-end;text-align:right}
+.points b{font-size:25px}
+progress{width:100%;height:13px;accent-color:var(--blue)}
+.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.answers button{text-align:left;display:flex;align-items:center;gap:12px;min-height:68px}
+.answers b{background:var(--wash);color:var(--blue);padding:5px 10px;border-radius:9px}
+.answers .selected{border:2px solid var(--blue)}
+.good{color:var(--good)}
+.bad,#error{color:var(--bad)}
+#error:not(:empty){border:1px solid;padding:12px;border-radius:12px;margin-bottom:12px}
+#profile{margin-top:20px}
+#profile summary{padding:0}
+#notice:not(:empty){padding:10px 0;color:var(--good)}
+[hidden]{display:none!important}
+@media(max-width:720px){
+body{padding:0 14px 30px}
+header{padding:14px 0}header .row{gap:6px}header a{font-size:21px}
+.grid,.hero,.answers{grid-template-columns:minmax(0,1fr)}
+.hero>div{padding:20px 20px 0}
+.hero svg{max-width:350px;justify-self:end;margin-top:-6px}
+.points{display:grid;gap:3px}
+}
+@media(max-width:440px){header .mini{font-size:13px;padding:7px}header a{gap:5px}header img{width:32px;height:32px}}
+</style>
+</head>
+<body>
+<header>
+<a href="/#hoje" aria-label="Voltar ao Vozilha"><img src="/logo.svg" width="42" height="42" alt="">Vozilha</a>
+<div class="row"><button id="sound" class="mini"></button><button id="theme" class="mini"></button></div>
+</header>
+<main>
+<div id="error" role="alert"></div>
+<div id="notice" role="status"></div>
+<div id="lobby">
+<section class="hero">
+<div>
+<span class="tag">Vozilha / Arena</span>
+<h1>Duelo relâmpago</h1>
+<p>Cinco rodadas, sem cronômetro. Desafie um amigo ou joguem juntos pelo mesmo objetivo.</p>
+</div>
+<svg viewBox="0 0 196 90" shape-rendering="crispEdges" aria-hidden="true">
+<defs>
+<g id="cloud" fill="#ffffff"><path d="M0 10h4V6h6V2h12v3h6v4h6v4H0z"/></g>
+<g id="fir"><path fill="#28558a" d="M5 0h4v5h2v5h2v5h-2v2h4v5H0v-5h3v-3H1v-4h2V5h2z"/><path fill="#308e94" d="M5 0h2v18H1v-2h2v-3H1v-3h2V5h2z"/></g>
+<g id="spark" fill="#fff7b0"><path d="M3 0h2v3h3v2H5v3H3V5H0V3h3z"/></g>
+</defs>
+<path fill="#fff3be" d="M135 8h14v3h5v5h3v14h-3v5h-5v3h-14v-3h-5v-5h-3V16h3v-5h5z"/>
+<use href="#cloud" x="18" y="11"/><use href="#cloud" x="145" y="20"/><use href="#cloud" x="76" y="35"/>
+<path fill="#76a9ea" d="M1 90V76h14V62h13V49h8V38h13v11h12v10h27v-7h22v9h22V48h16V38h13V28h10v13h10v11h15v38z"/>
+<path fill="#597ed1" d="M18 90V71h18v-8h10v-9h9V44h9v12h11v7h24v7h36V58h24v-7h13V40h8v9h9v9h7v32z"/>
+<use href="#fir" x="10" y="56"/><use href="#fir" x="22" y="51"/><use href="#fir" x="164" y="54"/><use href="#fir" x="180" y="48"/>
+<path fill="#18284a" d="M50 32h6v3h5v4h12v-4h5v-3h6v22h3v6h-4v4h-6v5h3v6H51v-4H40v-3h-5v-5h-3V50h8v3h6v5h3V32z"/>
+<path fill="#ff843d" d="M52 35h3v3h5v4h14v-4h5v-3h2v19H51V42h1zM35 53h4v3h5v4h6v6h5v-3h19v7h3v2H56v-4H42v-3h-4v-4h-3z"/>
+<path fill="#fff9e8" d="M51 52h8v3h4v2h9v-2h4v-3h8v6h-4v3h-6v3H59v-3h-5v-3h-3zM35 53h4v3h3v4h-7zM62 66h9v6h-9z"/>
+<path fill="#18284a" d="M60 49h3v5h-3zM74 49h3v5h-3zM66 56h5v3h-5zM62 70h2v3h-2zM70 70h2v3h-2z"/>
+<path fill="#18284a" d="M118 38h6v3h18v-3h7v18h3v10h-4v6h-5v4h-22v-4h-4v-6h-3V51h4z"/>
+<path fill="#8965f8" d="M121 41h2v3h21v-3h2v16h3v7h-4v5h-25v-5h-3V52h4z"/>
+<path fill="#fff9e8" d="M119 49h3v-2h7v2h6v-2h7v2h3v8h-3v3h-2v8h-4v2h-8v-2h-4v-8h-5z"/>
+<path fill="#18284a" d="M123 51h4v5h-4zM136 51h4v5h-4z"/>
+<path fill="#ffd166" d="M128 57h7v3h-2v2h-3v-2h-2zM123 71h6v3h-6zM135 71h6v3h-6zM100 14h9l-8 14h8L91 48l5-15h-7z"/>
+<use href="#spark" x="73" y="17"/><use href="#spark" x="115" y="23"/><use href="#spark" x="93" y="57"/>
+<path fill="#223966" d="M0 76h20v-3h64v3h28v-3h64v-3h20v20H0z"/>
+<path fill="#39c985" d="M0 76h20v-3h64v3h28v-3h64v-3h20v8h-36v3h-34v-2h-11v4H26v-3H0z"/>
+<path stroke="#abef7a" stroke-width="3" d="M0 76h20v-3h64v3h28v-3h64v-3h20"/>
+</svg>
+</section>
+<div class="grid">
+<section class="card stack">
+<h2>Criar uma sala</h2>
+<label>Território<select id="topic"><option value="ingles">Ilha dos Idiomas · Inglês</option><option value="contas">Porto das Finanças · Contabilidade</option><option value="logica">Torre do Saber · Lógica</option></select></label>
+<label>Modo de jogo<select id="mode"><option value="duelo">Duelo · 1 contra 1</option><option value="dupla">Dupla · Cooperativo</option></select></label>
+<p id="rules" aria-live="polite"></p>
+<button id="create" class="main">Criar sala</button>
+</section>
+<div class="stack">
+<section class="card stack">
+<h2>Entrar com código</h2>
+<form id="joinForm" class="stack">
+<label for="code">Código de 6 caracteres</label>
+<div class="row"><input id="code" required pattern="[A-Za-z0-9]{6}" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="join" class="sun">Entrar</button></div>
+</form>
+</section>
+<aside class="stack"><h3>Prefere treinar?</h3><p>Pratique por conta própria com outras perguntas.</p><button class="wide" id="practice"></button><a class="mini" href="/ilhas.html">Explorar 5 minijogos →</a></aside>
+</div>
+</div>
+<small>Compartilhe o código em privado. A sala expira após 2 horas de inatividade. Recarregue esta aba para retomar a partida online.</small>
+</div>
+<section id="board" hidden></section>
+<details class="card" id="profile">
+<summary id="stats"></summary>
+<div id="history"></div>
+<button class="mini" id="resetStats">Excluir histórico e XP deste aparelho</button>
+</details>
+</main>
+<script src="/arena-pratica.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const topics = {ingles:'Inglês',contas:'Contabilidade',logica:'Lógica'};
+const names = ['Raposa','Coruja'], messages = ['Boa!','Vamos lá!','Obrigado!','Boa partida!'];
+const rules = {
+  dupla:'Somem 7 acertos entre as 10 respostas para vencer juntos.',
+  duelo:'Cada acerto vale um ponto. Vence quem acertar mais. Empates são possíveis.',
+  solo:'Treino individual. Cada acerto vale um ponto.'
+};
+const modes = {duelo:'Duelo', dupla:'Dupla', solo:'Treino solo'};
+const escapeText = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+function read(key, fallback, session=false) {
+  try { return JSON.parse((session ? sessionStorage : localStorage).getItem('voz.arena.'+key)) ?? fallback }
+  catch { return fallback }
+}
+function save(key, value, session=false) {
+  try { (session ? sessionStorage : localStorage).setItem('voz.arena.'+key,JSON.stringify(value)) }
+  catch { $('notice').textContent='Armazenamento indisponível. Progresso e retorno à sala podem se perder.' }
+}
+let sound=read('sound',false), theme=read('theme',0), mute=read('mute',false), audio;
+function preferences(){
+  document.documentElement.className=['','dark','high'][theme];
+  $('theme').textContent='Tema · '+['Claro','Escuro','Contraste'][theme];
+  $('sound').textContent=sound?'Som ligado':'Sem som';
+  $('sound').setAttribute('aria-pressed',String(sound));
+}
+function ping(success=true) {
+  if(!sound)return;
+  try {
+    audio ??= new AudioContext();
+    audio.resume().catch(()=>{});
+    const osc=audio.createOscillator(), volume=audio.createGain(), t=audio.currentTime;
+    osc.frequency.value=success?523:330;
+    if(success)osc.frequency.setValueAtTime(784,t+.09);
+    volume.gain.setValueAtTime(.07,t);
+    volume.gain.exponentialRampToValueAtTime(.001,t+.27);
+    osc.connect(volume).connect(audio.destination);
+    osc.start(t);osc.stop(t+.28);
+  } catch { $('error').textContent='Este navegador não conseguiu tocar o som.' }
+}
+$('sound').addEventListener('click',()=>{sound=!sound;save('sound',sound);preferences();ping()});
+$('theme').addEventListener('click',()=>{theme=(theme+1)%3;save('theme',theme);preferences()});
+preferences();
+function options(){
+  $('rules').textContent=rules[$('mode').value];
+  $('practice').textContent='Treinar '+topics[$('topic').value]+' solo';
+}
+$('mode').addEventListener('change',options);
+$('topic').addEventListener('change',options);
+options();
+let session=read('session',null,true), state, deck, selection, timer, busy=false, poll, failures=0;
+let profile=read('profile',{xp:0,games:0,history:[],skills:{}});
+function progress(result){
+  profile=read('profile',profile);
+  if(result && !profile.history.some(h=>h.id===result.matchId+':'+result.me)){
+    const {matchId,me,topic,mode,total,scores}=result;
+    const hits=scores[me];
+    profile.xp+=hits*10;
+    profile.games++;
+    const skill=profile.skills[topic]??={hits:0,total:0};
+    skill.hits+=hits;skill.total+=total;
+    const now=Date.now();
+    const prior=profile.history.find(h=>h.topic===topic && h.mode===mode && h.total===total);
+    profile.history.unshift({id:matchId+':'+me,topic,mode,hits,total,now,delta:prior?hits-prior.hits:null});
+    profile.history.length=Math.min(profile.history.length,100);
+    save('profile',profile);
+  }
+  const recent=profile.history.filter(h=>h.now>=Date.now()-604800000);
+  const growth=recent.filter(h=>h.delta>0 && h.rating===2).length;
+  $('stats').textContent='Minha arena  ·  Nível '+(1+Math.floor(profile.xp/100))+'  ·  '+profile.xp+' XP';
+  $('history').innerHTML='<p>'+profile.games+' partidas concluídas neste navegador. Cada acerto vale 10 XP ao terminar. A cada 100 XP você sobe um nível.</p>'+
+    '<progress aria-label="XP neste nível" max="100" value="'+profile.xp%100+'"></progress>'+
+    Object.entries(profile.skills).map(([key,s])=>'<p><b>'+topics[key]+'</b> · '+Number(s.hits)+' acertos em '+Number(s.total)+' questões</p>').join('')+
+    '<p>Últimos 7 dias · '+growth+' partidas com mais acertos que a anterior no mesmo tema e modo e avaliação positiva. É um sinal de progresso, sem comprovar domínio.</p>'+
+    (profile.games?'<p><b>Últimas partidas</b></p>':'')+
+    profile.history.slice(0,5).map(h=>'<p>'+modes[h.mode]+' · '+topics[h.topic]+' · '+Number(h.hits)+'/'+Number(h.total)+'</p>').join('');
+}
+progress();
+$('resetStats').addEventListener('click',()=>{
+  if(state){$('error').textContent='Saia da partida antes de excluir o histórico.';return}
+  if(!confirm('Apagar apenas o histórico e o XP da Arena neste navegador?'))return;
+  profile={xp:0,games:0,history:[],skills:{}};
+  save('profile',profile);progress();
+});
+function showBoard(active){
+  $('lobby').hidden=active;
+  $('board').hidden=!active;
+}
+function home(){
+  clearTimeout(timer);
+  session=state=selection=null;failures=0;
+  save('session',null,true);
+  $('board').replaceChildren();
+  showBoard(false);
+  $('create').focus();
+}
+function review(f,i){
+  const hit=f.choices[state.me]===f.correct;
+  return '<aside><b class="'+(hit?'good':'bad')+'">'+(hit?'Acerto':'Para revisar')+' · Rodada '+(i+1)+'</b><p>'+escapeText(f.prompt)+'</p><p>Sua resposta · '+escapeText(f.choices[state.me])+'</p><p><b>Resposta correta · '+escapeText(f.correct)+'</b></p><p>'+escapeText(f.explanation)+'</p></aside>';
+}
+function draw(s,announce=true){
+  const {status,mode,topic,question:q,feedback:log,me,scores,round,total,answered,rematch}=s;
+  const previous=state;
+  const advance=!previous||s.matchId!==previous.matchId||status!==previous.status||round!==previous.round;
+  const focus=document.activeElement.id;
+  const open=$('reviews')?.open;
+  if(advance)selection=null;
+  state=s;
+  showBoard(true);
+  if(status==='left' && log.length!==total){
+    home();$('notice').textContent='A sala foi encerrada.';return;
+  }
+  const solo=mode==='solo', done=log.length===total, sum=scores[0]+scores[1];
+  const title=modes[mode]+' · '+topics[topic];
+  let html='<div class="row between"><span class="tag">'+title+'</span><button id="leave" class="mini">'+(solo?'Sair do treino':status==='left'?'Voltar':'Sair da sala')+'</button></div>';
+  if(status==='waiting'){
+    html+='<div class="card stack"><h2>Aguardando outra pessoa…</h2><p>Convide alguém para abrir a arena e digitar este código. A partida começa assim que a pessoa entrar.</p><strong id="roomCode">'+escapeText(s.code)+'</strong><button id="copy">Copiar código</button><p>'+rules[mode]+'</p><small>Compartilhe apenas com quem você conhece.</small></div>';
+  }else{
+    html+='<div class="card stack"><div class="row between">'+scores.slice(0,solo?1:2).map((n,i)=>'<div class="points">'+names[i]+(me===i?' (você)':'')+' <b>'+n+'</b></div>').join('')+'</div>'+
+      '<small>'+rules[mode]+(mode==='dupla'?' Total da dupla · '+sum+'/10':'')+'</small>';
+    if(done){
+      progress(s);
+      const result=solo?'Treino concluído':mode==='dupla'?(sum>=7?'Vocês venceram!':'Meta ainda não alcançada'):scores[me]===scores[1-me]?'Empate!':scores[me]>scores[1-me]?'Você venceu!':names[1-me]+' venceu!';
+      html+='<h2>'+result+'</h2><p>Você acertou '+scores[me]+' de '+total+' · +'+scores[me]*10+' XP</p>';
+      const record=profile.history.find(h=>h.id===s.matchId+':'+me);
+      if(record){
+        const missed=log.find(f=>f.choices[me]!==f.correct);
+        html+='<aside><b>Nilo · Desafio de amanhã</b><p>'+ (missed?'Sem consultar o gabarito, explique como resolver esta questão com outro exemplo. '+escapeText(missed.prompt):'Crie um exemplo diferente e explique a regra de memória para alguém.')+'</p></aside>';
+        html+='<p>Como foi a partida? Só neste aparelho.</p><div class="row">'+['Frustrante','Regular','Divertida'].map((v,i)=>'<button class="mini" aria-pressed="'+(record.rating===i)+'" data-rating="'+i+'">'+v+'</button>').join('')+'</div>';
+        if(record.rating!==undefined)html+='<small>Você marcou '+['Frustrante','Regular','Divertida'][record.rating]+'.</small>';
+      }
+      if(status==='left')html+='<p>A sala foi encerrada.</p>';
+      else if(solo)html+='<button id="again" class="main">Treinar de novo</button>';
+      else html+=(rematch[1-me]?'<p>'+names[1-me]+' pediu uma revanche.</p>':'')+'<button class="main" id="rematch" '+(rematch[me]?'disabled>Aguardando revanche…':'>Revanche')+'</button>';
+    }else{
+      html+='<div class="tag">Rodada '+round+' de '+total+'</div><progress aria-label="Rodadas concluídas" value="'+log.length+'" max="'+total+'"></progress><h2>'+escapeText(q.prompt)+'</h2><div class="answers">'+q.options.map((v,i)=>
+        '<button data-choice="'+i+'" '+(answered[me]?'disabled':'')+(answered[me]&&selection===i?' class="selected"':'')+'><b>'+String.fromCharCode(65+i)+'</b>'+escapeText(v)+'</button>').join('')+'</div>';
+      if(answered[me])html+='<p>Resposta enviada. Esperando '+names[1-me]+'…</p>';
+      else if(answered[1-me])html+='<p>'+names[1-me]+' já respondeu. Pense com calma.</p>';
+    }
+    html+='</div>';
+    if(log.length){
+      html+=review(log.at(-1),log.length-1);
+      if(log.length>1)html+='<details id="reviews" '+(open?'open':'')+'><summary>Rever rodadas anteriores</summary><div class="stack">'+log.slice(0,-1).map(review).join('')+'</div></details>';
+    }
+    if(!solo&&status!=='left'){
+      html+='<section class="card stack"><div class="row between"><b>Sinais rápidos</b><button class="mini" id="mute" aria-pressed="'+mute+'">'+(mute?'Ativar sinais':'Silenciar sinais')+'</button></div>';
+      if(!mute)html+='<div class="row">'+messages.map((v,i)=>'<button id="msg'+i+'" class="mini" data-signal="'+i+'">'+v+'</button>').join('')+'</div><div id="signals" role="status"></div>';
+      html+='</section>';
+    }
+  }
+  $('board').innerHTML=html;
+  signals(s);
+  if(announce && previous && s.matchId===previous.matchId && previous.feedback.length<log.length)ping(log.at(-1).choices[me]===log.at(-1).correct);
+  if(advance){
+    const heading=$('board').querySelector('h2');
+    heading.tabIndex=-1;heading.focus({preventScroll:true});
+    window.scrollTo(0,0);
+    $('notice').textContent=log.length?(log.at(-1).choices[me]===log.at(-1).correct?'Você acertou!':'Confira a explicação abaixo.'):'';
+  }else if(focus)$(focus)?.focus({preventScroll:true});
+}
+function signals(s){
+  if(s.signals&&$('signals'))$('signals').textContent=s.signals.slice(-3).map(v=>names[v.player]+' · '+messages[v.signal]).join('   /   ');
+}
+function practice(){
+  $('error').textContent='';
+  const topic=$('topic').value;
+  const pool=[...(window.VozPratica?.[topic]??[])];
+  if(pool.length<5){$('error').textContent='Treino indisponível. Recarregue a página.';return}
+  deck=[];
+  while(deck.length<5)deck.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  draw({mode:'solo',topic,matchId:'solo-'+Date.now()+'-'+Math.random(),status:'playing',question:deck[0],me:0,scores:[0,0],answered:[],feedback:[],round:1,total:5});
+}
+function answer(choice){
+  if(state.mode!=='solo'){
+    selection=choice;
+    return api('answer',{choice,round:state.round,matchId:state.matchId});
+  }
+  const {question:q,round,feedback,scores}=state;
+  const item={prompt:q.prompt,choices:[q.options[choice]],correct:q.options[q.answer],explanation:q.explanation};
+  draw({...state,round:Math.min(round+1,5),question:deck[round],feedback:[...feedback,item],scores:[scores[0]+Number(choice===q.answer),0],status:round===5?'done':'playing'});
+}
+async function api(action,fields={}){
+  if(busy)return;
+  clearTimeout(timer);
+  poll?.abort();poll=null;
+  const sync=action==='state', controller=new AbortController();
+  if(sync)poll=controller;
+  else {busy=true;$('error').textContent='';$('notice').textContent='Enviando…'}
+  const timeout=setTimeout(()=>controller.abort(),8000);
+  try{
+    const res=await fetch('/api/arena',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...session,...fields}),signal:controller.signal});
+    const data=await res.json();
+    if(sync&&poll!==controller)return;
+    if(!res.ok){
+      if(res.status>=500 || sync&&res.status===429)throw Error();
+      if(session&&[403,404].includes(res.status))home();
+      $('error').textContent=data.detail||'Pedido recusado.';
+      return;
+    }
+    if(failures){$('error').textContent='';failures=0}
+    if(action==='leave'){home();return}
+    if(!session){
+      session={token:data.token,code:data.code};
+      save('session',session,true);
+    }
+    if(data.status==='left'){
+      session=null;save('session',null,true);
+    }
+    if(JSON.stringify(data)!==JSON.stringify(state)){
+      if(state&&JSON.stringify({...state,signals:data.signals})===JSON.stringify(data)){
+        state=data;signals(data);
+      }else draw(data);
+    }
+  }catch{
+    if(sync&&poll!==controller)return;
+    failures++;
+    $('error').textContent=session?'Falha de conexão. Reconectando… Confira se sua ação foi registrada.':'Falha de conexão. Tente novamente.';
+    if(session&&!state)$('board').innerHTML='<button id="forget">Voltar sem reconectar</button>';
+  }finally{
+    clearTimeout(timeout);
+    if(!sync){busy=false;if($('notice').textContent==='Enviando…')$('notice').textContent=''}
+    if(!sync||poll===controller){
+      poll=null;
+      if(session)timer=setTimeout(()=>api('state'),failures?Math.min(12000,2000*failures):document.hidden?3500:1200);
+    }
+  }
+}
+$('create').addEventListener('click',()=>api('create',{topic:$('topic').value,mode:$('mode').value}));
+$('practice').addEventListener('click',()=>{if(!busy)practice()});
+$('joinForm').addEventListener('submit',e=>{e.preventDefault();api('join',{code:$('code').value.toUpperCase()})});
+$('board').addEventListener('click',async e=>{
+  const b=e.target.closest('button');
+  if(!b||busy||b.disabled)return;
+  if(b.id==='forget'){poll?.abort();poll=null;home();$('error').textContent='';return}
+  if(b.id==='leave')return session?api('leave'):home();
+  if(b.id==='copy'){
+    try{await navigator.clipboard.writeText(state.code);$('notice').textContent='Código copiado.'}
+    catch{$('notice').textContent='Selecione o código da sala para copiar.'}
+  }
+  if(b.dataset.rating!==undefined){
+    const item=profile.history.find(h=>h.id===state.matchId+':'+state.me);
+    if(item){item.rating=Number(b.dataset.rating);save('profile',profile);draw(state,false)}
+    return;
+  }
+  if(b.id==='again')practice();
+  if(b.id==='rematch')api('rematch',{matchId:state.matchId});
+  if(b.id==='mute'){mute=!mute;save('mute',mute);draw(state,false)}
+  if(b.dataset.signal!==undefined)api('signal',{signal:Number(b.dataset.signal),matchId:state.matchId});
+  if(b.dataset.choice!==undefined)answer(Number(b.dataset.choice));
+});
+window.addEventListener('online',()=>{if(session)api('state')});
+if(session){showBoard(true);$('board').textContent='Retomando sala…';api('state')}
+</script>
+</body>
+</html>
