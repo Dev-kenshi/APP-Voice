@@ -1,6 +1,8 @@
-FASE: Correções locais para revisão em branch isolada, 17/12/2026.
-BASE: main 346234e (merge do PR #1). GitHub Pages publicou essa base; versão do domínio principal da Vercel não verificada. A versão estática não hospeda o cofre FastAPI.
-CONCLUÍDO: Guardião de Comunicação e revisão aceitam “sexta-feira” sem alterar cartões antigos. O Whisper local recebe todos os canais. Ao parar ou descartar gravação pelo teclado, o foco volta a Gravar quando estava na faixa. HTML portátil regenerado.
-TESTES: python scripts/check.py passou: 136 verificações de qualidade, 110 verificações complementares (contagens não somadas), API/cofre simulados, 5 testes WAV e novas regressões de resposta, foco e áudio estéreo.
-PENDENTE: Chrome pessoal, leitor de tela, transcrição de WAV estéreo de ponta a ponta, conflito e restauração em dois aparelhos físicos, gravador montado e piloto de sete dias. A simulação dos planos não valida pagamento.
-PRÓXIMA AÇÃO: Em prévia isolada, repetir Guardião e revisão, testar a importação de WAV sintético só no canal direito e testar teclado. Em seguida, conferir sincronização e restauração com dois aparelhos de teste. Manter a revisão do cofre em operações sem mudança de conteúdo como proposta até haver regressão dedicada.
+FASE: Arena dos Faróis em branch de avaliação, sem deploy de produção.
+ÚLTIMO COMMIT: base main 91124aa com as três correções do Dot preservadas.
+CONCLUÍDO: duas pessoas por código, dupla, duelo, revanche, sinais, treino, cinco jogos, histórico e avaliação local. Lapela em hardware/lapela é conceitual.
+EM ANDAMENTO: validar a primeira partida em dispositivos reais. Guia em docs/game/README.md.
+PENDENTE: acessibilidade real, validação pedagógica, comunidades moderadas, progresso entre aparelhos, hardware e piloto comercial. Manter pendências do cofre e áudio do checkpoint anterior.
+BLOQUEIOS: falta ambiente persistente para arena pública, navegador de validação e protótipo físico.
+TESTES: scripts/check.py, seis testes API, fluxo de dois clientes JS com HTTP local, escala simulada. GAME 25/200 aprovados, 175 pendentes. Sem reclassificar 400 históricos.
+PRÓXIMA AÇÃO: conferir fluxo em dois perfis, auditar acessibilidade e completar a matriz antes de abrir o acesso.

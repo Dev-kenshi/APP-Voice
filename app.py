@@ -46,10 +46,42 @@ if __name__ == "__main__" and "--pages" in sys.argv:
         (output / name).write_bytes(asset(name))
     sys.exit(0)
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Response, Request
 from mimetypes import guess_type
 import os
 app=FastAPI(title="Vozilha Web", version="1.2",openapi_url=None if os.getenv("VOZ_RESTRICTED")=="1" else "/openapi.json")
+
+# Only an explicitly configured long-running host can share SQLite rooms.
+ARENA_ENABLED = os.getenv("VOZ_ARENA") == "1" and not os.getenv("VERCEL")
+if ARENA_ENABLED:
+    import base64
+    import hashlib
+    import re
+    from services.arena import router as arena_router
+    app.include_router(arena_router)
+
+    @app.get("/arena.html", include_in_schema=False)
+    @app.get("/ilhas.html", include_in_schema=False)
+    def arena_view(request: Request):
+        html = (WEB / ("ilhas.html" if request.url.path == "/ilhas.html" else "arena.html")).read_text(encoding="utf-8")
+        hashes = " ".join(
+            "'sha256-" + base64.b64encode(hashlib.sha256(script.encode()).digest()).decode() + "'"
+            for script in re.findall(r"<script>(.*?)</script>", html, re.S)
+        )
+        return Response(html, media_type="text/html", headers={
+            "Cache-Control": "no-store",
+            "Content-Security-Policy": (
+                "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; "
+                "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; "
+                "script-src 'self' " + hashes
+            )
+        })
+
+    @app.get("/arena-pratica.js", include_in_schema=False)
+    def arena_practice():
+        return Response((WEB / "arena-pratica.js").read_bytes(), media_type="text/javascript",
+                        headers={"Cache-Control": "no-cache"})
+
 
 @app.middleware("http")
 async def private_headers(request,call_next):
@@ -64,7 +96,6 @@ async def private_headers(request,call_next):
 
 import hmac
 import httpx
-from fastapi import Request
 
 def cloud_ready():
     return bool(os.getenv("OPENAI_API_KEY") and len(os.getenv("VOZ_IMPORT_TOKEN",""))>=32)
@@ -112,7 +143,7 @@ async def transcriptions(request: Request, response: Response, language: str="pt
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "storage": "browser", "audio_upload": cloud_ready()}
+    return {"status": "ok", "storage": "browser+arena-sqlite" if ARENA_ENABLED else "browser", "audio_upload": cloud_ready()}
 
 @app.get("/", include_in_schema=False)
 @app.get("/{name}", include_in_schema=False)
@@ -120,7 +151,11 @@ def frontend(name: str = "index.html"):
     if name not in FILES:
         raise HTTPException(404)
     mime = guess_type(name)[0] or "application/octet-stream"
-    return Response(asset(name), media_type=mime, headers={
+    data = asset(name)
+    if ARENA_ENABLED and name == "trilhas.js":
+        anchor = b"+a('Como usar','manual')"
+        data = data.replace(anchor, anchor + b"+'<a class=soft href=/arena.html>Jogar na Arena</a>'", 1)
+    return Response(data, media_type=mime, headers={
         "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
         "Cache-Control": "no-cache", "Referrer-Policy": "no-referrer"})
 

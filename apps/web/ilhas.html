@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cinco ilhas • Vozilha</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:16px;max-width:890px;background:#f5f7ff;color:#192948;font:17px/1.45 system-ui,sans-serif}
+header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:18px}
+a{color:#1847ae;padding:10px 0;font-weight:700}
+.hero{border-radius:18px;overflow:hidden;background:#bdecff;position:relative;padding:20px 22px 70px}
+.hero svg{position:absolute;bottom:0;left:0;width:100%;height:70px}
+h1,h2,p{margin:0 0 10px}
+h1{font-size:clamp(27px,5vw,40px);line-height:1.1}
+nav{margin:18px 0}
+button{color:inherit;background:white;border:2px solid #b6c7df;box-shadow:0 3px #b6c7df;border-radius:12px;padding:10px 14px;min-height:48px;font:bold 1rem system-ui;cursor:pointer;overflow-wrap:anywhere}
+nav button{flex:1 1 115px}
+button:hover{border-color:#2750c2}
+button:active{transform:translateY(2px);box-shadow:none}
+button[aria-pressed=true],.main{background:#234db7;color:white;border-color:#133780;box-shadow:0 3px #133780}
+:focus-visible{outline:3px solid #9e2e08;outline-offset:3px}
+article{background:white;border:2px solid #d6dff0;border-radius:18px;padding:clamp(14px,4vw,30px)}
+small,strong{color:#24539d;font-weight:800}
+#board{margin:18px 0}
+.tray,#msg{padding:14px;border-radius:12px;background:#eef4ff;margin:12px 0}
+#msg{background:#fff3ce}
+#msg.win,.hit{background:#cdf6e2;color:#09472e}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grid button{min-height:70px;padding:6px}
+.flip{background:#e8e1ff;border-color:#aa99da}
+footer{font-size:.9rem;color:#465674;padding:16px 0}
+.map{display:grid;grid-template-columns:repeat(4,1fr);max-width:300px;gap:4px;margin:12px auto}.map div{height:44px;display:grid;place-content:center;background:#def5e2;font-weight:bold;border-radius:6px}.map .rock{background:#455979;color:white}.map .here{background:#ffd166}.line{display:block;width:100%;margin:10px 0}.row+.row{margin-top:14px}.dir{font-size:22px}.map+.row{justify-content:center}input{width:80px;font:inherit;padding:10px}
+</style>
+<header><b class="row"><img src="/logo.svg" width="38" height="38" alt="">Vozilha</b><a href="/arena.html">Voltar à Arena</a></header>
+<main>
+<div class="hero">
+<h1>Cinco ilhas</h1>
+<p>Escolha uma ilha. Aprenda uma estratégia e use-a em outra situação.</p>
+<svg viewBox="0 0 200 22" preserveAspectRatio="none" aria-hidden="true" shape-rendering="crispEdges">
+<path fill="#fff" d="M12 5h6V2h7v2h5v3H12zm80 4h5V5h8v2h5v4H92zm42-6h3V1h8v2h5v2h-16z"/>
+<path fill="#6ab9ab" d="M0 18V9h7v3h10v3h14v5h20V9h6V6h10v5h9v5h47v-6h7V8h5v4h7v6h40V9h11V6h7v16H0z"/>
+<path fill="#4394d3" d="M0 17h200v5H0z"/>
+<path fill="#ffe39a" d="M24 19v-3h5v-3h18v2h5v4zm130 0v-3h5v-3h22v3h6v3z"/>
+<path fill="#188260" d="M27 16v-3h6v-2h12v2h4v3zm131 0v-3h4v-2h16v2h5v3z"/>
+<path fill="#263859" d="M38 12V1h1v11zm128 1V7h8v6z"/>
+<path fill="#ee6338" d="M39 1h7v4h-7zm125 7V6h2V4h2V2h4v2h2v2h2v2z"/>
+<path stroke="#bdeeff" d="M8 19h10m38 1h10m12-2h8m23 2h14m15-1h7m44 1h9"/>
+</svg></div>
+<nav aria-label="Ilhas"></nav>
+<article>
+<small id="progress"></small>
+<h2 tabindex="-1"></h2>
+<p id="goal"></p>
+<div id="board"></div>
+<p id="msg" role="status"></p>
+<div class="row" id="tools"></div>
+</article>
+</main>
+<footer>Treino individual • Sem cronômetro. Troque de ilha quando quiser. O progresso dura até recarregar a página.</footer>
+<script>
+const $=s=>document.querySelector(s), board=$('#board'), tools=$('#tools')
+const names=['Pares de Maré','Rotas de Giz','Fio Solto','Fraseiro','Cais do Código']
+const states=names.map(()=>({level:0,stars:0}))
+let id,s
+function box(parent,cls='',text=''){
+ const el=document.createElement('div')
+ el.className=cls; el.textContent=text; parent.append(el); return el
+}
+function btn(parent,text,fn,cls='',label=''){
+ const b=document.createElement('button')
+ b.textContent=text; b.className=cls
+ if(label)b.setAttribute('aria-label',label)
+ b.onclick=fn; parent.append(b);return b
+}
+function shuffle(a){
+ for(let i=a.length-1;i>0;i--){
+  let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]
+ }
+ return a
+}
+function reset(level){
+ Object.assign(s,{level,moves:[],found:[],cards:shuffle([0,1,2,3,4,5]),pos:0,won:false,msg:'Tente quantas vezes quiser.',error:null})
+ draw(true)
+}
+function select(i){
+ id=i;s=states[i]
+ if(!s.cards)reset(0)
+ else draw(true)
+}
+function win(text){
+ s.won=true;s.stars=Math.max(s.stars,s.level+1)
+ s.msg='★ '+text;draw()
+ $('#tools button').focus()
+}
+function draw(focus=false){
+ const idx=[...board.querySelectorAll('button')].indexOf(document.activeElement)
+ const nav=$('nav');nav.replaceChildren()
+ names.forEach((n,i)=>btn(nav,n+' '+ '★'.repeat(states[i].stars),()=>select(i)).setAttribute('aria-pressed',i===id))
+ $('h2').textContent=names[id]
+ $('#progress').textContent=(s.level?'02 • Aplique':'01 • Explore')+'   /   '+states.reduce((a,b)=>a+b.stars,0)+' de 10 estrelas'
+ board.replaceChildren();tools.replaceChildren()
+ $('#goal').textContent=[memory,maze,debug,phrase,program][id](s.level,s.moves)
+ $('#msg').textContent=s.msg;$('#msg').className=s.won?'win':''
+ if(s.won){
+  board.inert=true
+  if(!s.level)btn(tools,'Aplicar em outro desafio',()=>reset(1),'main')
+  else btn(tools,'Próxima ilha',()=>select((id+1)%5),'main')
+ }else board.inert=false
+ btn(tools,'Recomeçar etapa',()=>reset(s.level))
+ if(s.level)btn(tools,'Rever início',()=>reset(0))
+ if(focus)$('h2').focus()
+ else if(idx>=0)board.querySelectorAll('button')[idx]?.focus({preventScroll:true})
+}
+function memory(l,m){
+ const cards=l?['3/4','0,75','2/5','0,4','1/8','0,125']:['1/2','0,5','1/4','0,25','1/5','0,2']
+ const grid=box(board,'grid')
+ s.cards.forEach((n,i)=>{
+  const done=s.found.includes(n),open=done||m.includes(n)
+  btn(grid,open?cards[n]:'?',()=>{
+   if(done||m.includes(n)&&m.length===1)return
+   if(m.length===2)m.length=0
+   m.push(n);s.msg=cards[n]+' • Procure o equivalente.'
+   if(m.length===2){
+    if((m[0]>>1)===(n>>1)){
+     s.found.push(...m);s.msg=cards[m[0]]+' = '+cards[n]+'. Par encontrado!';m.length=0
+     if(s.found.length===6)return win('Três pares! O traço da fração indica divisão.')
+    }else s.msg='Valores diferentes. Divida o numerador pelo denominador. Vire outra carta.'
+   }
+   draw()
+  },done?'hit':open?'':'flip','Carta '+(i+1)+(open?', '+cards[n]:', fechada')+(done?', par encontrado':''))
+ })
+ return 'Vire duas cartas por vez. Combine cada fração com seu valor decimal.'
+}
+const directions=['↑','→','↓','←'],labels=['Cima','Direita','Baixo','Esquerda']
+function step(p,i,map){
+ const n=p+[-4,1,4,-1][i]
+ return n<0||n>15||Math.abs(n%4-p%4)>1||map[n]==='#'?p:n
+}
+function paint(map){
+ const grid=box(board,'map')
+ map.forEach((v,i)=>{
+  const here=s.pos===i
+  const cell=box(grid,v==='#'?'rock':here?'here':'',(here?'◆ ':'')+v)
+  cell.setAttribute('aria-label','Linha '+(1+Math.floor(i/4))+', coluna '+(i%4+1)+(here?', você':'')+', '+(v==='#'?'pedra':v||'livre'))
+  cell.setAttribute('role','img')
+ })
+}
+function arrows(fn){
+ const row=box(board,'row')
+ directions.forEach((a,i)=>btn(row,a,()=>fn(i),'dir',labels[i]))
+ return row
+}
+function maze(l,m){
+ const k=l?4:3
+ const map=l?['',5,'#',16,4,'#',12,'', '',8,'', '#','#',10,'','']:['',3,'#',10,'#','',6,'',5,'#','',9,'','',12,'']
+ paint(map)
+ arrows(i=>{
+  const p=step(s.pos,i,map),target=k*(m.length+1)
+  if(p===s.pos)s.msg='Caminho bloqueado. Contorne a pedra ou a borda.'
+  else{
+   s.pos=p
+   if(map[p]===target){
+    m.push(target)
+    if(m.length===4)return win(m.join(', ')+' • A cada passo na sequência você somou '+k+'.')
+    s.msg='Coletou '+target+'. Some '+k+' para achar o próximo.'
+   }else s.msg='Linha '+(1+Math.floor(p/4))+', coluna '+(1+p%4)+'. Procure '+target+'.'
+  }
+  draw()
+ })
+ return 'Guie ◆ pelos quatro primeiros múltiplos positivos de '+k+' em ordem. Use as setas. Coletados '+m.length+'/4.'
+}
+function debug(l){
+ const rows=l?['5 caixas de 6 lápis','5 × 6 = 30','Restam 30 − 8 = 24','Metade de 24 = 12']:['3 sacos de 4 frutas','3 × 4 = 14','Restam 14 − 2 = 12','Metade de 12 = 6']
+ const bad=l?2:1
+ rows.forEach((t,i)=>btn(board,t,()=>{
+  if(i===bad){s.error=i;draw();board.querySelector('input').focus()}
+  else {s.msg=i<bad?'Essa etapa está correta. Confira a próxima conta.':'A conta funciona com os números escritos. Procure o erro anterior.';draw()}
+ },'line'+(s.error===i?' flip':'')))
+ if(s.error!==null){
+  const row=box(board,'row','Corrija o resultado da linha '+(bad+1))
+  const input=document.createElement('input')
+  input.setAttribute('aria-label','Resultado correto');input.inputMode='numeric';input.maxLength=3;row.append(input)
+  const check=()=>{
+   if(input.value.trim()===(l?'22':'12'))win(l?'30 − 8 = 22. A metade correta é 11.':'3 × 4 = 12. Sobram 10 e a metade é 5.')
+   else $('#msg').textContent=l?'Tire 10 e devolva 2.':'Some três grupos de quatro.'
+  }
+  input.onkeydown=e=>{if(e.key==='Enter')check()}
+  btn(row,'Corrigir',check,'main')
+  if(s.won)input.value=l?'22':'12'
+ }
+ return 'Marque a primeira linha com erro. Depois digite o resultado correto.'
+}
+function undo(row,m){
+ btn(row,'Desfazer',()=>{m.pop();s.pos=0;s.msg='Ajuste a sequência.';draw()})
+}
+function phrase(l,m){
+ const words=l?['Does','your','friend','play','chess','?']:['Do','you','like','music','?']
+ box(board,'tray',m.map(i=>words[i]).join(' ')||'Sua pergunta…')
+ const row=box(board,'row')
+ s.cards.filter(i=>i<words.length).forEach(i=>{
+  const b=btn(row,words[i],()=>{
+   if(!m.includes(i)){m.push(i);s.msg='Leia a sequência e confira.';draw()}
+  },m.includes(i)?'hit':'')
+  b.setAttribute('aria-pressed',m.includes(i))
+ })
+ const actions=box(board,'row');undo(actions,m)
+ btn(actions,'Conferir',()=>{
+  if(m.length===words.length&&m.every((x,i)=>x===i))return win(l?'Does marca a terceira pessoa. Play fica na forma básica.':'Com you, comece a pergunta com Do e depois coloque o sujeito.')
+  s.msg=m.length<words.length?'Inclua todas as peças.':'Tente auxiliar, sujeito, verbo, complemento e pontuação.';draw()
+ },'main')
+ return 'Monte em inglês, peça por peça. '+(l?'Seu amigo joga xadrez?':'Você gosta de música?')
+}
+function program(l,m){
+ const map=l?['','#','','','','#','','#','','','','#','#','#','','⚑']:['','','','#','#','#','','','#','','','#','#','#','','⚑']
+ paint(map)
+ box(board,'tray',m.map(i=>directions[i]).join(' ')||'Programa vazio')
+ arrows(i=>{
+  s.pos=0
+  if(m.length<10){m.push(i);s.msg='Comando '+m.length+' • '+labels[i]}
+  else s.msg='Use até dez comandos. Desfaça um para editar.'
+  draw()
+ })
+ const actions=box(board,'row');undo(actions,m)
+ btn(actions,'Executar',()=>{
+  s.pos=0
+  for(let j=0;j<m.length;j++){
+   const p=step(s.pos,m[j],map)
+   if(p===s.pos){s.msg='Colisão no comando '+(j+1)+'. Retire o trecho final e tente outro caminho.';draw();return}
+   s.pos=p
+  }
+  if(s.pos===15)return win('Chegou com '+m.length+' comandos. A sequência define o caminho do robô.')
+  s.msg='Parou na linha '+(1+Math.floor(s.pos/4))+', coluna '+(1+s.pos%4)+'. Complete a sequência.';draw()
+ },'main')
+ return 'Programe ◆ até ⚑ com até dez setas. Evite pedras. Executar sempre começa no canto superior esquerdo.'
+}
+document.addEventListener('keydown',e=>{
+ if((id!==1&&id!==4)||s.won||e.altKey||e.ctrlKey||e.metaKey)return
+ const i=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(e.key)
+ if(i>=0){e.preventDefault();board.querySelectorAll('.dir')[i].click()}
+})
+select(0)
+</script>
+</html>
