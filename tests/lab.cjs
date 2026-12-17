@@ -57,7 +57,7 @@ function testAtlas(){
  vm.runInThisContext(fs.readFileSync('_site/atlas.js','utf8'))
  for(const route of ['hoje','mundo','audio','acervo','perfil','missao','lua','livre','minuto','deck','desenvolvimento']){
   location.hash='#'+route;atlasRoute();assert.ok(get('view').innerHTML.includes('<h2'),route)
-  assert.equal((get('nav').innerHTML.match(/href=/g)||[]).length,5)
+  assert.equal((get('nav').innerHTML.match(/href=/g)||[]).length,6)
  }
  const s=atlasState()
  function attempt(step,profit,cash){

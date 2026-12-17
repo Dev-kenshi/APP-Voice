@@ -13,3 +13,6 @@ __pycache__/
 .env.*
 !infrastructure/.env.example
 *.zip
+_site/
+node_modules/
+evidence/

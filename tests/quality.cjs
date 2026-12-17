@@ -21,7 +21,7 @@ function go(h){location.hash='#'+h;onhashchange()}
 const rows=[]
 function add(cat,label,ok,obs=''){rows.push([cat,label,!!ok,String(obs|| (ok?'Confirmado':'Não encontrado'))])}
 const topics=run('schoolTopics')
-for(const [route,term] of Object.entries({hoje:'Quanto tempo',areas:'Buscar assunto',importar:'Falar agora',agenda:'Obsidian',manual:'Como',laboratorio:'Meu perfil de estudo',jogos:'Bússola',raciocinio:'24 perguntas',autonomia:'Provar autonomia',nilo:'Nilo',lembretes:'Ativar notificações',perfil:'Planos',acervo:'Buscar',texto:'Testar um exemplo',audio:'Importar',oficina:'CSV',fontes:'Buscar trechos',plans:'Calcular diferença',transferir:'Cópia protegida',livre:'roteiro',minuto:'Não sei ainda','trilha-4':'Atualizar valores','aula-0-0':'Praticar agora','projeto-0':'Comparar com a solução','perfil-estudo':'Nunca'})){
+for(const [route,term] of Object.entries({hoje:'Quanto tempo',areas:'Buscar assunto',importar:'Falar agora',agenda:'Obsidian',manual:'Como',laboratorio:'Meu perfil de estudo',jogos:'Bússola',raciocinio:'24 perguntas',autonomia:'Provar autonomia',nilo:'Nilo',lembretes:'Ativar notificações',perfil:'Sobre o Vozilha',acervo:'Buscar',texto:'Testar um exemplo',audio:'Importar',oficina:'CSV',fontes:'Buscar trechos',plans:'Calcular diferença',transferir:'Cópia protegida',livre:'roteiro',minuto:'Não sei ainda','trilha-4':'Atualizar valores','aula-0-0':'Praticar agora','projeto-0':'Comparar com a solução','perfil-estudo':'Nunca'})){
  go(route);add(1,'Abrir #'+route+' e localizar “'+term+'”',view().toLowerCase().includes(term.toLowerCase()))
 }
 go('areas')

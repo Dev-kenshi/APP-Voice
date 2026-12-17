@@ -1212,7 +1212,7 @@ function schoolOutline(i){
  const s=schoolData(),r=schoolRecord(i),c=schoolTopics[i]
  s.current=i;save()
  schoolShow('<div class="topline"><a href="#areas">← Todas as trilhas</a><span class="flag">'+schoolCount(i)+' de 3 aulas</span></div><h2>'+e(c.title)+'</h2><p>'+e(c.summary)+'. Faça as aulas na ordem que preferir. Volte aos erros antes do desafio final.</p><progress max="3" value="'+schoolCount(i)+'" aria-label="Aulas concluídas"></progress>'+
- farolFilm(i)+c.lessons.map((t,j)=>'<section class="skill"><span class="stamp" style="--stamp:'+schoolTones[i%6]+'">'+(r.done[j]?'✓':'0'+(j+1))+'</span><div class="middle"><strong>'+e(t[0])+'</strong><p>'+(r.done[j]?'Concluída · '+Number(r.scores[j]||0)+'/2 sem ajuda':'Exemplo e duas questões por toque')+'</p></div>'+btn(r.runs?.[j]?'Continuar':r.done[j]?'Refazer':'Começar','schoolGoto(&quot;aula-'+i+'-'+j+'&quot;)','')+'</section>').join('')+
+ farolFilm(i)+c.lessons.map((t,j)=>'<section class="skill"><span class="stamp" style="--stamp:'+schoolTones[i%6]+'">'+(r.done[j]?'✓':'0'+(j+1))+'</span><div class="middle"><strong>'+e(t[0])+'</strong><p>'+(r.done[j]?'Concluída · '+Number(r.scores[j]||0)+'/2 sem ajuda':'Exemplo e duas questões por toque')+'</p><a href="#convite-'+i+'-'+j+'">Desafiar um amigo</a></div>'+btn(r.runs?.[j]?'Continuar':r.done[j]?'Refazer':'Começar','schoolGoto(&quot;aula-'+i+'-'+j+'&quot;)','')+'</section>').join('')+
  pathMap(i)+'<section class="panel"><div class="flag">Desafio final</div><h3>Aplicar sem consultar</h3><p>'+e(c.challenge[0])+'</p>'+a(r.project?'Revisitar projeto':'Iniciar desafio','projeto-'+i,'')+'</section>'+
  '<div class="row">'+btn('Treinar as 6 perguntas','schoolPractice('+i+')')+btn('Resolver 3 casos sem opções','schoolTransfer('+i+')','')+a('Revisões','deck')+(i===2?a('Jogar no Mercado','missao'):i===5?a('Experimento da Lua','lua'):'')+'</div>')
 }
@@ -1491,7 +1491,7 @@ function schoolRound(pack,pos=0,wrong=[],reviewing=false){
  }
 }
 function schoolExtras(h){
- if(['areas','perfil','mundo','acervo'].includes(h))el('view').insertAdjacentHTML('afterbegin','<div class="school"><div class="quickRow">'+a('Perfil e jogos','laboratorio','')+a('Importar material','importar')+'</div></div>')
+ if(['perfil','mundo','acervo'].includes(h))el('view').insertAdjacentHTML('afterbegin','<div class="school"><div class="quickRow">'+a('Perfil e jogos','laboratorio','')+a('Importar material','importar')+'</div></div>')
  if(['audio','fontes','texto','livre','oficina'].includes(h))el('view').insertAdjacentHTML('afterbegin',a('Importar foto, voz ou WhatsApp','importar','primary'))
  if(h==='livre'){el('view').insertAdjacentHTML('afterbegin','<div class="school">'+farolFilm(-1)+'</div>');farolPlay(-1)}
  if(h.startsWith('trilha-')||h.startsWith('aula-')){const parts=h.split('-');if(schoolTopics[+parts[1]]&&el('voyage')?.tagName==='VIDEO')farolPlay(+parts[1],parts[2]===undefined?undefined:+parts[2])}
@@ -1500,7 +1500,7 @@ function schoolExtras(h){
  if(['perfil','tutor','acervo','agenda','autonomia','deck'].includes(h))el('view').insertAdjacentHTML('afterbegin','<div class="school"><div class="quickRow">'+a('Assistente Nilo','nilo','')+a('Meta e lembretes','lembretes')+'</div></div>')
 
  if(h==='diary'&&touchHistory())el('view').insertAdjacentHTML('afterbegin',panel('Minha agenda recente',touchHistory()))
- if(['perfil','acervo','diary','study','areas'].includes(h))el('view').insertAdjacentHTML('afterbegin',touchLinks())
+ if(['perfil','acervo','diary','study'].includes(h))el('view').insertAdjacentHTML('afterbegin',touchLinks())
  if(h==='study')el('view').insertAdjacentHTML('afterbegin',panel('Plano sem digitar','<p>Escolha a aula, o tempo de estudo e a data da revisão.</p>'+a('Planejar por opções','agenda','')))
  if(h==='tutor')el('view').insertAdjacentHTML('afterbegin',panel('Relembrar uma aula','<div class="school"><div class="quickRow">'+schoolTopics[schoolData().current].lessons.map((t,j)=>btn(e(t[0]),'touchTutor('+j+')')).join('')+'</div></div>'))
  
