@@ -22,10 +22,11 @@ const BASE=process.env.BASE||'http://127.0.0.1:8081/'
   assert.equal(await p.locator('#nAno').inputValue(),'') // sem idade sugerida
   await nascer(p,data(anos,dias));assert.equal(await faixa(p),esperada,anos+' anos')
   assert.ok(!(await p.evaluate(()=>JSON.stringify(localStorage))).includes(data(anos,dias)),'data completa guardada')
+  const fechada=esperada==='bebe'?/um guia para a família/:/está a caminho/
   if(['bebe','kids'].includes(esperada)){
-   for(const r of ['#hoje','#areas','#nilo','#comecar','#jogos']){await p.goto(BASE+r);await p.reload();assert.match(await p.innerText('main'),/está a caminho/)}
+   for(const r of ['#hoje','#areas','#nilo','#comecar','#jogos']){await p.goto(BASE+r);await p.reload();assert.match(await p.innerText('main'),fechada)}
    assert.equal(await p.locator('#nav').isVisible(),false)
-   for(const r of ['arena.html','ilhas.html']){await p.goto(BASE+r);await p.waitForFunction(()=>/está a caminho/.test(document.querySelector('#view')?.innerText))}
+   for(const r of ['arena.html','ilhas.html']){await p.goto(BASE+r);await p.waitForFunction(()=>/está a caminho|guia para a família/.test(document.querySelector('#view')?.innerText))}
   }else assert.match(await p.innerText('main'),/O que você quer aprender/)
   if(esperada==='teen'){
    await p.evaluate(()=>niloConnect());assert.match(await p.innerText('#status'),/responsável/)

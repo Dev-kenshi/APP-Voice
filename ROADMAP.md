@@ -7,15 +7,17 @@
 O Vozilha para 14 anos ou mais tem onboarding, e a estrutura de contas do Kids já existe no servidor. Detalhes em [CONTAS.md](docs/product/CONTAS.md).
 
 ## Vozilha Kids, 4 a 13 anos
-1. Entrada por avatar e PIN, a partir da conta do responsável, sem e-mail da criança.
-2. Interface própria com botões grandes, narração e sessões de 5 a 15 minutos.
-3. Teste lúdico e trilhas por idade, revisados por educadores.
-4. Painel do responsável com limite e relatório de tempo, progresso e permissões.
-5. Sem chat aberto, ranking público, compras, anúncios ou caixas de recompensa.
+Pronto em código: entrada por PIN, teste lúdico, seis ilhas, narração, limite e relatório de tempo.
+1. Revisar perguntas com educadores e testar com crianças e responsáveis.
+2. Ampliar o banco de Palavras, Intruso e Mundo, que hoje tem de 6 a 12 itens por faixa.
+3. Trilhas com sequência e retomada.
 
 ## Vozilha Bebê, 0 a 3 anos
-1. Guia para mães, pais e cuidadores, com brincadeiras longe da tela. O bebê não usa o aplicativo.
-2. Conteúdo com fontes da SBP e da OMS, revisado por profissional de saúde [CONFERIR].
+Pronto em código: guia para a família em #bebe, com sono, telas e movimento conforme OMS e SBP.
+1. Revisão por profissional de saúde [CONFERIR].
+
+## Comunidade
+Amigos, ranking e chat dependem de moderação, denúncia e aferição de idade. Definir quem modera antes de construir.
 
 ## Antes de abrir ao público
 1. Revisão jurídica dos termos, da privacidade e do ECA Digital [CONFERIR].

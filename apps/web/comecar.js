@@ -122,15 +122,18 @@ function idadeSalvar(born){
  atlasRoute()
 }
 function faixaFechada(faixa){
- const kids=faixa==='kids'
- show('<div class="wiz"><img class="fox" src="logo.svg" alt=""><h2>'+(kids?'Vozilha Kids está a caminho':'Vozilha Bebê está a caminho')+'</h2><p>'+(kids?'Esta versão será criada e acompanhada por um responsável, com tempo de uso, narração e jogos próprios para a idade.':'Será um guia para mães, pais e cuidadores, com brincadeiras longe da tela.')+'</p><p>Chame um adulto da família para conhecer o projeto. Por enquanto, que tal explicar a alguém uma coisa que você aprendeu hoje?</p></div>')
+ if(faixa==='bebe')return bebeTela()
+ show('<div class="wiz"><img class="fox" src="logo.svg" alt=""><h2>'+(contasOnline?'Chame um adulto para começar':'Vozilha Kids está a caminho')+'</h2><p>'+'O Vozilha Kids é aberto e acompanhado por um responsável, com limite de tempo, narração e jogos próprios para a idade.'+'</p>'+(contasOnline?'<p>'+a('Sou o responsável','entrar','primary')+'</p>':'')+'<p>Enquanto isso, que tal explicar a alguém uma coisa que você aprendeu hoje?</p></div>')
 }
 // Devolve true quando a tela pedida não deve abrir.
 function portaIdade(h){
  const x=idade()
  document.body.classList.toggle('gate',!x||['kids','bebe'].includes(x.faixa)||h==='comecar')
+ if(kidsAtivo()){document.body.classList.add('gate');kidsTela();return true}
  if(['termos','privacidade'].includes(h))return false
  if(!x){idadeTela();return true}
+ if(contasOnline&&h==='entrar')return false
+ if(tempoEsgotado){tempoTela();return true}
  if(x.faixa==='kids'||x.faixa==='bebe'){faixaFechada(x.faixa);return true}
  if(h==='hoje'&&!x.legado&&!atlasState().onb?.fim){location.replace('#comecar');return true}
  return false
@@ -245,7 +248,7 @@ function telaCompanheiro(){
  return '<h2>Quem vai com você?</h2><img class="fox" src="logo.svg" alt="" style="filter:'+peles[o.pele||0][1]+'"><p>A primeira aparência é grátis.</p><div class="opts duo">'+peles.map(([t],i)=>'<button type="button" aria-pressed="'+((o.pele||0)===i)+'" onclick="escolherPar(\'pele\','+i+')">'+t+'</button>').join('')+'</div>'+field('foxName','Nome da raposa',o.nome||'Nilo')+'<h3>Mentor</h3><div class="opts">'+arquetipos.map((x,i)=>'<button type="button" aria-pressed="'+(m===i)+'" onclick="escolherPar(\'mentor\','+i+')"><strong>'+x.mentor+'</strong>'+(i===rec?' · recomendado':'')+'<br>'+x.tom+'</button>').join('')+'</div>'+btn('Continuar','avancar()','primary')
 }
 function escolherPar(campo,i){jornada()[campo]=i;save();const y=scrollY;comecar();scrollTo(0,y)}
-function telaConta(){return '<h2>Quer criar uma conta?</h2><p>Ela serve para confirmar sua idade e vincular um responsável. O progresso continua neste aparelho por enquanto.</p>'+a('Criar conta','entrar','primary')+' '+btn('Agora não','avancar(true)')}
+function telaConta(){return '<h2>Quer criar uma conta?</h2><p>Ela leva seu progresso para outro aparelho e permite vincular um responsável.</p>'+a('Criar conta','entrar','primary')+' '+btn('Agora não','avancar(true)')}
 function telaMissao(){
  const t=schoolTopics[trilhaInicial()].lessons[0]
  return '<small>Primeira missão · 1 minuto</small><h2>'+e(t[0])+'</h2><p>'+e(t[1])+'</p>'+panel('Sua vez','<p>'+e(t[7])+'</p><p>Responda em voz alta ou de cabeça. Depois, compare.</p><div id="missaoFim">'+btn('Comparar resposta','revelarMissao()','primary')+'</div>')
@@ -334,6 +337,7 @@ async function entrarTela(){
  catch(err){if(err.status!==401){if(route==='entrar')show('<div class="wiz"><h2>Sua conta</h2><p>'+e(err.message)+'</p>'+btn('Tentar de novo','entrarTela()')+'</div>');return}}
  if(route!=='entrar')return
  recursosConta=eu?.recursos||null
+ contaAberta=eu;guardar('vozilha-conta',eu?true:null)
  if(eu)return contaTela(eu)
  const nomes={google:'Google',apple:'Apple',spotify:'Spotify',twitter:'X'}
  show('<div class="wiz"><h2>Entrar</h2><div class="row">'+st.social.map(x=>'<a class="btn soft" href="./api/v1/account/social/'+x+'">Continuar com '+nomes[x]+'</a>').join('')+'</div>'+
@@ -351,8 +355,8 @@ function contaTela(eu){
  if(eu.faixa==='teen')x+=panel('Responsável',(eu.aguarda_responsavel?'<p>Peça a um responsável com conta para aprovar a sua. O código vale por 24 horas.</p>':'<p>Conta aprovada. Liberados · '+(eu.recursos.map(r=>rotulos[r]).filter(Boolean).join(', ')||'nenhum recurso extra')+'.</p>')+btn('Gerar código','pedirResponsavel()')+'<p id="codigoResp" role="status"></p>')
  if(eu.faixa==='adulto')x+=
   '<details class="profileGroup"><summary>Aprovar adolescente de 14 a 17 anos</summary>'+formConta('fAprovar','<label>Código<input id="aCod" maxlength="10" autocomplete="off" required></label><p>O que você libera? Tudo começa desligado.</p>'+Object.entries(rotulos).map(([k,t])=>'<label class="tick"><input type="checkbox" name="lib" value="'+k+'"><span>'+t+'</span></label>').join('')+'<label class="tick"><input type="checkbox" id="aDecl" required><span>Declaro que sou responsável legal</span></label>','Aprovar')+eu.vinculos.map((m,i)=>'<p>Vínculo '+(i+1)+' · '+(m.scope.map(r=>rotulos[r]).join(', ')||'sem recursos extras')+' '+btn('Revogar','revogarVinculo(&quot;'+e(m.minor)+'&quot;)')+'</p>').join('')+'</details>'+
-  '<details class="profileGroup"><summary>Perfis Kids, 4 a 13 anos</summary><p>Os perfis já podem ser criados. As telas do Kids chegam em outra fase.</p>'+eu.perfis.map(c=>'<p>'+['🦊','🐢','🦉','🐙','🐝','🐳'][c.avatar]+' '+e(c.nickname)+' '+btn('Excluir','excluirPerfil(&quot;'+e(c.id)+'&quot;)')+'</p>').join('')+formConta('fKids','<label>Apelido, sem sobrenome<input id="kNome" maxlength="16" autocomplete="off" required></label>'+campoConta('kNasc','Data de nascimento','date','off')+sel('kAvatar','Avatar',['Raposa','Tartaruga','Coruja','Polvo','Abelha','Baleia'])+'<label>PIN de 4 a 6 números<input id="kPin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" autocomplete="off" required></label>'+campoAceite('kAceite'),'Criar perfil')+'</details>'
- show(x+btn('Sair','sairConta()')+'</div>')
+  '<details class="profileGroup"><summary>Perfis Kids, 4 a 13 anos</summary><p>Entregue o aparelho já no modo Kids. Para sair, você entra de novo com a sua conta.</p>'+eu.perfis.map(c=>'<p>'+['🦊','🐢','🦉','🐙','🐝','🐳'][c.avatar]+' '+e(c.nickname)+' '+btn('Abrir Kids','kidsEntrar(&quot;'+e(c.id)+'&quot;)','primary')+' '+btn('Excluir','excluirPerfil(&quot;'+e(c.id)+'&quot;)')+'</p>').join('')+formConta('fKids','<label>Apelido, sem sobrenome<input id="kNome" maxlength="16" autocomplete="off" required></label>'+campoConta('kNasc','Data de nascimento','date','off')+sel('kAvatar','Avatar',['Raposa','Tartaruga','Coruja','Polvo','Abelha','Baleia'])+'<label>PIN de 4 a 6 números<input id="kPin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" autocomplete="off" required></label>'+campoAceite('kAceite'),'Criar perfil')+'</details>'
+ show(x+nuvemPainel(eu)+tempoPainel(eu)+btn('Sair','sairConta()')+excluirContaPainel()+'</div>');ligarConta(eu)
  if(eu.falta_idade)ligarForm('fNasc',async()=>{await contaApi('birth',{nascimento:v('cNasc'),aceite:el('cAceite').checked,versao:termosVersao});entrarTela()})
  if(eu.faixa==='adulto'){
   ligarForm('fAprovar',async()=>{await contaApi('guardian-approve',{codigo:v('aCod'),liberar:[...document.querySelectorAll('[name=lib]:checked')].map(b=>b.value),declaro:el('aDecl').checked});note('Aprovação registrada.');entrarTela()})
@@ -363,7 +367,7 @@ const comConta=async fn=>{try{await fn()}catch(err){note(err.message)}}
 const pedirResponsavel=()=>comConta(async()=>{el('codigoResp').textContent='Código · '+(await contaApi('guardian-request',{})).codigo})
 const revogarVinculo=menor=>comConta(async()=>{await contaApi('guardian-revoke',{menor});entrarTela()})
 const excluirPerfil=id=>{if(confirm('Excluir este perfil Kids? Não dá para desfazer.'))comConta(async()=>{await contaApi('child-remove',{id});entrarTela()})}
-const sairConta=()=>comConta(async()=>{await contaApi('logout',{});recursosConta=null;entrarTela()})
+const sairConta=()=>comConta(async()=>{await contaApi('logout',{});recursosConta=null;tempoEsgotado=null;entrarTela()})
 function novaSenhaTela(){
  if(!contasOnline)return entrarTela()
  show('<div class="wiz"><h2>Nova senha</h2>'+formConta('fNova',campoConta('nSenha','Senha com 10 caracteres ou mais','password','new-password'),'Trocar senha')+a('Voltar','entrar')+'</div>')
@@ -373,7 +377,7 @@ function termosTela(){
  show('<div class="wiz"><h2>Termos de uso</h2><p>Versão '+termosVersao+'. Rascunho do projeto, pendente de revisão jurídica.</p>'+panel('Em poucas palavras','<ul><li>Use para estudar, com respeito às outras pessoas.</li><li>As notas e projeções são estimativas. Não garantem resultado.</li><li>Não há cobrança, compra ou sorteio no aplicativo.</li><li>De 14 a 17 anos, contas online dependem de aprovação do responsável.</li><li>Menores de 14 anos usam apenas perfis criados por um responsável.</li><li>Grave outras pessoas só com autorização.</li></ul>')+a('Ver privacidade','privacidade')+'</div>')
 }
 function privacidadeTela(){
- show('<div class="wiz"><h2>Privacidade</h2><p>Versão '+termosVersao+'. Rascunho do projeto, pendente de revisão jurídica.</p>'+panel('Versão simples, para quem tem de 14 a 17 anos','<ul><li>Sem conta, o que você estuda fica no seu aparelho.</li><li>Não mostramos anúncios e não vendemos seus dados.</li><li>Seu perfil começa fechado. Conversa com desconhecidos fica desligada.</li><li>Um responsável pode liberar ou desligar recursos.</li></ul>')+
-  panel('Detalhes','<p>Sem conta, guardamos neste navegador a faixa de idade, suas preferências, respostas e progresso. A data de nascimento digitada na abertura não é salva.</p><p>Com conta online, o servidor guarda e-mail, data de nascimento, aceite dos termos e vínculos com responsáveis. A data define a faixa de idade e não serve para publicidade. A senha é protegida pelo provedor de contas.</p><p>Salas da Arena, quando abertas, guardam a partida por até duas horas. As medições do começo registram etapa, duração e faixa de idade, sem conta ou identificador.</p>')+a('Ver termos','termos')+'</div>')
+ show('<div class="wiz"><h2>Privacidade</h2><p>Versão '+termosVersao+'. Rascunho do projeto, pendente de revisão jurídica.</p>'+panel('Versão simples, para quem tem de 14 a 17 anos','<ul><li>Sem conta, o que você estuda fica no seu aparelho.</li><li>Não mostramos anúncios e não vendemos seus dados.</li><li>Seu perfil começa fechado. Conversa com desconhecidos fica desligada.</li><li>Um responsável pode liberar ou desligar recursos, definir um limite de tempo e ver quantos minutos você usou. Ele não vê respostas nem textos.</li></ul>')+
+  panel('Detalhes','<p>Sem conta, guardamos neste navegador a faixa de idade, suas preferências, respostas e progresso. A data de nascimento digitada na abertura não é salva.</p><p>Com conta online, o servidor guarda e-mail, data de nascimento, aceite dos termos e vínculos com responsáveis. A data define a faixa de idade e não serve para publicidade. A senha é protegida pelo provedor de contas.</p><p>Se você ligar a sincronização, o servidor também guarda trilhas, respostas, cartões, textos salvos e preferências. Para adolescentes e perfis Kids, guardamos os minutos de uso por dia. O perfil Kids guarda apelido, avatar, data de nascimento, estrelas e o resultado da brincadeira de estilos. Você pode apagar a cópia ou excluir a conta na tela Conta online.</p><p>Salas da Arena, quando abertas, guardam a partida por até duas horas. As medições do começo registram etapa, duração e faixa de idade, sem conta ou identificador.</p>')+a('Ver termos','termos')+'</div>')
 }
-const comecarPaginas=()=>({comecar,mapa:mapaTela,entrar:entrarTela,'nova-senha':novaSenhaTela,termos:termosTela,privacidade:privacidadeTela})
+const comecarPaginas=()=>({comecar,mapa:mapaTela,bebe:bebeTela,entrar:entrarTela,'nova-senha':novaSenhaTela,termos:termosTela,privacidade:privacidadeTela})

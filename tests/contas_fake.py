@@ -14,7 +14,7 @@ from supabase_fake import ENV, Fake
 class FakeContas:
     def __init__(self):
         self.users, self.tokens, self.refresh, self.links, self.codes = {}, {}, {}, {}, {}
-        self.tables = {t: [] for t in ("accounts", "guardian_codes", "guardian_consents", "children", "auth_attempts", "onboarding_events")}
+        self.tables = {t: [] for t in ("accounts", "guardian_codes", "guardian_consents", "children", "auth_attempts", "onboarding_events", "progress", "usage_days")}
         self.lock, self.arena, self.seen = threading.RLock(), Fake(), []
 
     def client(self):
@@ -23,14 +23,25 @@ class FakeContas:
     def handle(self, req):
         with self.lock:
             if req.url.path.startswith("/auth/v1/"):
+                if "/admin/users/" in req.url.path:
+                    assert req.method == "DELETE" and req.headers["apikey"] == ENV["SUPABASE_SECRET_KEY"]
+                    return self.erase(req.url.path.rsplit("/", 1)[1])
                 assert req.headers["apikey"] == ENV["SUPABASE_PUBLISHABLE_KEY"]
                 return self.auth(req, req.url.path[9:], json.loads(req.content or b"{}"))
             assert req.headers["apikey"] == ENV["SUPABASE_SECRET_KEY"]
             return self.rest(req, req.url.path[9:], json.loads(req.content or b"null"))
 
+    def erase(self, user_id):
+        """Imita o on delete cascade de contas.sql."""
+        self.users.pop(user_id)
+        for t, rows in self.tables.items():
+            self.tables[t] = [r for r in rows if user_id not in (r.get("user_id"), r.get("minor"), r.get("guardian"))]
+        return httpx.Response(200, json={})
+
     # --- Auth ---
     def session(self, user):
-        at, rt = "at-" + uuid.uuid4().hex, "rt-" + uuid.uuid4().hex
+        same = uuid.uuid4().hex
+        at, rt = "at-" + same, "rt-" + same
         self.tokens[at], self.refresh[rt] = user["id"], user["id"]
         return httpx.Response(200, json={"access_token": at, "refresh_token": rt, "expires_in": 3600})
 
@@ -84,7 +95,7 @@ class FakeContas:
             return httpx.Response(401, json={})
         if path == "logout":
             for store in (self.tokens, self.refresh):
-                for key in [k for k, v in store.items() if v == user["id"]]:
+                for key in [k for k, v in store.items() if v == user["id"] and (req.url.params.get("scope") != "local" or k[3:] == token[3:])]:
                     del store[key]
             return httpx.Response(204)
         if req.method == "PUT":
@@ -104,7 +115,7 @@ class FakeContas:
                 op, _, value = cond.partition(".")
                 have = row.get(field)
                 if not (op == "eq" and str(have) == value or op == "is" and have is None
-                        or op == "gt" and have > float(value) or op == "lt" and have < float(value)):
+                        or op == "gte" and str(have) >= value or op == "gt" and have > float(value) or op == "lt" and have < float(value)):
                     return False
             return True
 
@@ -119,8 +130,9 @@ class FakeContas:
                 r.update({k: datetime.now(timezone.utc).isoformat() if v == "now" else v for k, v in body.items()})
             return httpx.Response(200, json=hit)
         for item in body if isinstance(body, list) else [body]:
-            if table == "accounts" and any(r["user_id"] == item["user_id"] for r in rows):
+            keys = {"accounts": ("user_id",), "progress": ("user_id",), "usage_days": ("subject", "day")}.get(table)
+            if keys and any(all(r[k] == item[k] for k in keys) for r in rows):
                 return httpx.Response(409, json={})
-            rows.append({**({"id": str(uuid.uuid4())} if table == "children" else {}),
-                         **({"revoked_at": None, "granted_at": "2026-12-17"} if table == "guardian_consents" else {}), **item})
+            rows.append({**({"id": str(uuid.uuid4()), "minutes": 15, "style": None} if table == "children" else {}),
+                         **({"revoked_at": None, "granted_at": "2026-12-17", "minutes": 0} if table == "guardian_consents" else {}), **item})
         return httpx.Response(201, json=[])

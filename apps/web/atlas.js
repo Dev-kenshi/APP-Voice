@@ -507,7 +507,7 @@ function atlasProfile(){
   panel('Meu estudo','<div class="row">'+(typeof comecarPaginas==='function'?a('Mapa de Evolução','mapa','primary'):'')+a('Minha agenda','agenda')+a('Meta e lembretes','lembretes')+a('Plano de estudo','study')+a('Diário','diary')+a('Assistente Nilo','nilo')+'</div>')+
   '<details class="profileGroup" id="profileLook"><summary>Aparência e acessibilidade</summary><div class="row">'+btn(s.focus?'Sair do modo foco':'Modo foco','atlasFocus()')+btn('Alternar tema','theme()')+btn(s.mute?'Ativar leitura':'Desativar leitura','atlasMute()')+'</div><p>O modo foco remove o cenário e as animações. A leitura só começa quando solicitada.</p><p>Cenário da missão</p><div class="row">'+['Atlas','Oficina','Caderno'].map((x,i)=>btn(x,'atlasLook('+i+')')).join('')+'</div></details>'+
   group('Conta, dados e dispositivos',(typeof contasOnline!=='undefined'&&contasOnline?a('Conta online','entrar'):'')+a('Conta e privacidade','settings')+a('Transferir perfil','transferir')+a('Dispositivos','clip'))+
-  group('Ajuda e sobre',a('Como usar','manual')+a('Termos','termos')+a('Privacidade','privacidade')+a('Sobre o Vozilha','home')+(location.protocol==='file:'?'':'<a class="btn soft" href="./rotas.html">Todos os atalhos</a>')))
+  group('Ajuda e sobre',a('Como usar','manual')+(typeof bebeTela==='function'?a('Guia Bebê','bebe'):'')+a('Termos','termos')+a('Privacidade','privacidade')+a('Sobre o Vozilha','home')+(location.protocol==='file:'?'':'<a class="btn soft" href="./rotas.html">Todos os atalhos</a>')))
 }
 function atlasLook(i){atlasState().look=['atlas','workshop','book'][i];save();location.hash='hoje'}
 function atlasFocus(){atlasState().focus=!atlasState().focus;save();atlasRoute()}
@@ -670,7 +670,7 @@ function atlasRoute(){
   el('hero').hidden=true;route=h;pages[h]()
  }else if(Object.hasOwn(Object.prototype,h))location.hash='hoje'
  else labRoute()
- const group=[['hoje','home','comecar','minuto','resultado-treino','agenda','manual'],['areas','texto','study','lua','livre','treino'],['jogar','mundo','map','play','missao','desafio','laboratorio','jogos','raciocinio'],['audio','clip','importar'],['acervo','deck','tutor','nilo','diary','oficina','fontes','autonomia'],['perfil','mapa','entrar','nova-senha','termos','privacidade','perfil-estudo','lembretes','settings','desenvolvimento','transferir','piloto','plans']]
+ const group=[['hoje','home','comecar','minuto','resultado-treino','agenda','manual'],['areas','texto','study','lua','livre','treino'],['jogar','mundo','map','play','missao','desafio','laboratorio','jogos','raciocinio'],['audio','clip','importar'],['acervo','deck','tutor','nilo','diary','oficina','fontes','autonomia'],['perfil','mapa','bebe','entrar','nova-senha','termos','privacidade','perfil-estudo','lembretes','settings','desenvolvimento','transferir','piloto','plans']]
  const labels=[...(atlasLabels[state.lang]||atlasLabels.pt)]
  labels[1]=({pt:'Trilhas',en:'Paths',es:'Rutas'})[state.lang]||'Trilhas'
  if(/^(?:trilha|aula|projeto)-/.test(h))group[1].push(h)

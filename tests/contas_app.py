@@ -22,3 +22,13 @@ def link(request):
 
 
 app.router.routes.insert(0, Route("/_link", link))
+
+
+def spend(request):
+    """Faz o dia de todos passar do limite."""
+    for row in fake.tables["usage_days"]:
+        row["seconds"] = 99999
+    return PlainTextResponse("ok")
+
+
+app.router.routes.insert(0, Route("/_esgotar", spend))

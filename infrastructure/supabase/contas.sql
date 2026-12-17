@@ -16,6 +16,7 @@ create table if not exists public.guardian_consents (
   minor uuid not null references public.accounts(user_id) on delete cascade,
   guardian uuid not null references public.accounts(user_id) on delete cascade,
   scope jsonb not null default '[]',
+  minutes smallint not null default 0, -- limite diário em minutos. 0 deixa sem limite
   terms_version text not null,
   granted_at timestamptz not null default now(),
   revoked_at timestamptz,
@@ -29,8 +30,23 @@ create table if not exists public.children (
   avatar smallint not null,
   birth date not null,
   pin_hash text not null,
+  minutes smallint not null default 15,
+  style smallint,
   terms_version text not null,
   created_at timestamptz not null default now()
+);
+create table if not exists public.progress (
+  user_id uuid primary key references public.accounts(user_id) on delete cascade,
+  version integer not null,
+  data text not null check (length(data) <= 2000000),
+  updated_at timestamptz not null default now()
+);
+-- subject é um adolescente ou um perfil Kids. O servidor apaga as linhas na exclusão.
+create table if not exists public.usage_days (
+  subject uuid not null, day date not null,
+  seconds integer not null default 0, stars integer not null default 0,
+  last double precision not null,
+  primary key (subject, day)
 );
 create table if not exists public.auth_attempts (key text not null, at double precision not null);
 create index if not exists auth_attempts_key on public.auth_attempts (key, at);
@@ -39,7 +55,7 @@ create table if not exists public.onboarding_events (
   step text not null, event text not null, ms integer not null, band text not null
 );
 do $$ declare t text; begin
-  foreach t in array array['accounts','guardian_codes','guardian_consents','children','auth_attempts','onboarding_events'] loop
+  foreach t in array array['accounts','guardian_codes','guardian_consents','children','auth_attempts','onboarding_events','progress','usage_days'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
     execute format('grant select, insert, update, delete on public.%I to service_role', t);

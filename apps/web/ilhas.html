@@ -60,7 +60,7 @@ footer{font-size:.9rem;color:#465674;padding:16px 0}
 <footer>Treino individual • Sem cronômetro. Troque de ilha quando quiser. O progresso dura até recarregar a página.</footer>
 <script>
 // Só abre com faixa de idade liberada neste aparelho.
-{let x=null;try{x=JSON.parse(localStorage.getItem('vozilha-idade'))}catch{}if(!['teen','adulto'].includes(x?.faixa))location.replace('./#hoje')}
+{let x=null;try{x=JSON.parse(localStorage.getItem('vozilha-idade'))}catch{}if(localStorage.getItem('vozilha-kids')||!['teen','adulto'].includes(x?.faixa))location.replace('./#hoje')}
 
 const $=s=>document.querySelector(s), board=$('#board'), tools=$('#tools')
 const names=['Pares de Maré','Rotas de Giz','Fio Solto','Fraseiro','Cais do Código']
