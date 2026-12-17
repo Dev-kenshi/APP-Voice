@@ -32,7 +32,7 @@ def main():
         run(sys.executable, "app.py", "--pages")
         for file in [*cwd.glob("_site/*.js"), *cwd.glob("tests/*.cjs")]:
             run(node, "--check", str(file))
-        for suite in ("lab", "trilhas", "continuity", "concurrency"):
+        for suite in ("lab", "trilhas", "continuity", "concurrency", "pilot", "material", "pedagogy", "vault_client"):
             run(node, f"tests/{suite}.cjs")
         rows = json.loads(run(node, "tests/quality.cjs", capture=True))
         if not rows:
@@ -42,6 +42,8 @@ def main():
             sys.exit("Falhas de qualidade\n" + "\n".join(failed))
         print(f"Qualidade local: {len(rows)} verificações aprovadas", flush=True)
         run(sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "voz_api.py")
+        run(sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "vault_sync.py")
+        run(sys.executable, "tests/security_local.py", "--strict")
         run(sys.executable, "tests/verificar.py")
         print("Verificação local concluída. Chrome e dispositivos reais são etapas separadas.")
 
