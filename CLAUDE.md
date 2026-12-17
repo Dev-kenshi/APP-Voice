@@ -2,7 +2,7 @@
 
 O Vozilha ensina a aprender com autonomia. O aluno escolhe um objetivo, pratica, explica de memória e tenta aplicar a ideia em outro contexto. Trabalhe em português brasileiro. Preserve a página institucional em pixel art, a raposa Nilo e a interface clara do app. Prefira escolhas por toque, exemplos preenchidos e texto opcional.
 
-## Retomar em 15 de dezembro de 2026
+## Retomar o desenvolvimento
 
 Base da preparação em 14/12 — `main` em `d12a422`. Confira o estado atual antes de editar.
 
@@ -23,7 +23,7 @@ python scripts/check.py
 
 No Windows use `py -3.12 -m venv .venv` e substitua `python` nas duas últimas linhas por `.venv\Scripts\python.exe`.
 
-O verificador usa uma cópia temporária, compila a versão estática, confere a sintaxe JS, executa lab, trilhas, continuity, quality, a API de voz simulada e verificar.py. A execução direta de verificar.py regrava tests/js.json e tests/Validacoes.xlsx. Na preparação passaram os 136 critérios de quality e os 110 de verificar.py. Há sobreposição com a matriz. TestClient emitiu um aviso de depreciação.
+O verificador usa uma cópia temporária, compila a versão estática, confere a sintaxe JS, executa lab, trilhas, continuity, concurrency, quality, a API de voz simulada e verificar.py. A execução direta de verificar.py regrava tests/js.json e tests/Validacoes.xlsx. Na preparação passaram os 136 critérios de quality e os 110 de verificar.py. Há sobreposição com a matriz. TestClient emitiu um aviso de depreciação.
 
 Para ver o app localmente
 
@@ -36,7 +36,7 @@ Abra [Hoje](http://127.0.0.1:8081/#hoje), [Trilhas](http://127.0.0.1:8081/#areas
 
 ## Primeira tarefa sugerida • evitar perda de progresso
 
-Em duas abas no mesmo perfil de teste, abra o mesmo treino. Responda em A e tente salvar em B antes de atualizar. Repita com respostas quase simultâneas. O controle atual compara o último valor conhecido com o conteúdo de vozilha-v2 e pode deixar uma janela entre leitura e escrita.
+Em duas abas no mesmo perfil de teste, abra o mesmo treino. Responda em A e tente salvar em B antes de atualizar. Repita com respostas quase simultâneas. A correção de 16/12 usa Web Locks e passou em testes locais. Priorize a verificação no Chrome descrita em [OFFLINE-SYNC.md](docs/engineering/OFFLINE-SYNC.md). A janela de concorrência ainda existe sem Web Locks.
 
 - Registre um teste reproduzível antes da correção. Confira save, lastSaved e o evento storage em apps/web/app.js. Preserve a gravação de importações e fontes.
 - A segunda aba deve manter a tentativa recuperável, explicar o conflito e oferecer proteção da cópia antes de recarregar. Evite sobrescrita silenciosa e duplicação no histórico.

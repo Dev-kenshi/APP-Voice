@@ -32,7 +32,7 @@ def main():
         run(sys.executable, "app.py", "--pages")
         for file in [*cwd.glob("_site/*.js"), *cwd.glob("tests/*.cjs")]:
             run(node, "--check", str(file))
-        for suite in ("lab", "trilhas", "continuity"):
+        for suite in ("lab", "trilhas", "continuity", "concurrency"):
             run(node, f"tests/{suite}.cjs")
         rows = json.loads(run(node, "tests/quality.cjs", capture=True))
         if not rows:

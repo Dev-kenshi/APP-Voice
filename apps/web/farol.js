@@ -440,15 +440,15 @@ async function foxRead(type,file){
  }catch{status.textContent='Não foi possível ler. Confira a conexão, a memória e o formato. Tente PNG, WAV ou TXT.'}
  finally{foxReading=false;delete status.dataset.busy}
 }
-function foxUse(store){
+async function foxUse(store){
  const text=v('foxReview'),title=v('foxTitle')||'Anotação'
  if(!text||text.length>(store?16000:8000)||title.length>250)return note('Escolha um trecho de até '+(store?16000:8000)+' caracteres e título de até 250.')
  if(store){
   const s=studioState()
   if(s.sources.some(x=>x.text===text))return note('Esse trecho já está no acervo.')
   if(vault)return note('Saia do cofre antes de guardar a fonte local.')
-  s.sources.push({title,text})
-  if(!persistProfile(state)){s.sources.pop();return note('Sem espaço. O texto continua disponível para revisão.')}
+  const source={title,text};s.sources.push(source)
+  if(!await persistProfile(state)){s.sources=s.sources.filter(item=>item!==source);return}
   foxNote='';location.hash='fontes'
  }else{
   foxNote=text;schoolText()

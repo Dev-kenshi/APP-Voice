@@ -140,10 +140,10 @@ async function studioImport(f){
   const keys=new Set(state.cards.map(c=>JSON.stringify([c.q,c.a])))
   const fresh=arr.filter(c=>{const k=JSON.stringify([c.q,c.a]);if(keys.has(k))return false;keys.add(k);return true})
   box.innerHTML='<p>'+fresh.length+' novos • '+(arr.length-fresh.length)+' repetidos</p>'+fresh.slice(0,3).map(c=>'<p>'+e(c.q)+' → '+e(c.a)+'</p>').join('')+(fresh.length?'<button id="studioAccept">Importar selecionados</button>':'')
-  if(fresh.length)el('studioAccept').onclick=()=>{
+  if(fresh.length)el('studioAccept').onclick=async()=>{
    if(vault)return note('Saia do cofre antes de importar.')
    const candidate={...state,cards:state.cards.concat(fresh)}
-   if(!persistProfile(candidate))return
+   if(!await persistProfile(candidate))return
    state=candidate;studioState().deck='';save();studio();note('Cartões importados.')
   }
  }catch{box.textContent='Use um arquivo de até 2 MB com 2 a 4 colunas e aspas balanceadas.'}
@@ -234,13 +234,13 @@ function studioSources(){
   el('newSource').onclick=()=>{el('srcTitle').value='';el('srcBody').value='';el('srcTitle').focus()}
  }
 }
-function studioStore(){
+async function studioStore(){
  const title=v('srcTitle'),text=v('srcBody'),s=studioState()
  if(!title||!text||text.length>16000||title.length>250)return note('Informe título de até 250 caracteres e texto de até 16 mil.')
  if(s.sources.some(x=>x.text===text))return note('Esse texto já está na biblioteca.')
  if(vault)return note('Saia do cofre para salvar uma fonte local.')
- s.sources.push({title,text})
- if(!persistProfile(state)){s.sources.pop();return note('Espaço insuficiente. Exporte seu perfil.')}
+ const source={title,text};s.sources.push(source)
+ if(!await persistProfile(state)){s.sources=s.sources.filter(item=>item!==source);return}
  studioSources()
  note('Fonte salva na biblioteca.')
 }

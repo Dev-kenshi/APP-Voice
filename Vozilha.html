@@ -76,8 +76,9 @@ if(typeof module!=='undefined')module.exports=islands
 
 </script><script>
 const el=id=>document.getElementById(id),v=id=>el(id).value.trim(),e=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),btn=(t,f,k='soft')=>'<button type="button" class="'+k+'" onclick="'+f+'">'+t+'</button>',a=(t,h,k='soft')=>'<a class="btn '+k+'" href="#'+h+'">'+t+'</a>',panel=(t,b)=>'<section class="panel"><h3>'+t+'</h3>'+b+'</section>',field=(id,t,z='',type='text')=>'<label>'+t+'<input id="'+id+'" type="'+type+'" value="'+e(z)+'" dir="auto"></label>',area=(id,t,z='')=>'<label>'+t+'<textarea dir="auto" id="'+id+'">'+e(z)+'</textarea></label>',sel=(id,t,options,i=0)=>'<label>'+t+'<select id="'+id+'">'+options.map((x,j)=>'<option '+(i==j?'selected':'')+'>'+e(x)+'</option>').join('')+'</select></label>',today=()=>new Date().toLocaleDateString('sv-SE')
+let lastSaved,pendingWrites=0
 let key='vozilha-v2',initial=()=>({name:'Explorador',avatar:'🦊',stage:islands.map(()=>0),cards:[],journal:[],items:[],coins:0,xp:0,projects:[],source:'',memory:false,logs:[],days:7,lang:'pt',goals:[]}),state=restoreGuest(),route,toast,mic,rec,voice,url,started,reviewIndex
-function restoreGuest(){try{return JSON.parse(localStorage.getItem(key)||'null')||initial()}catch{return initial()}}
+function restoreGuest(){try{lastSaved=localStorage.getItem(key);return JSON.parse(lastSaved||'null')||initial()}catch{return initial()}}
 function note(s){el('status').textContent=s;clearTimeout(toast);toast=setTimeout(()=>el('status').textContent='',5500)}
 function theme(){document.body.classList.toggle('light');try{localStorage.theme=document.body.className}catch{}}
 try{document.body.className=localStorage.theme||''}catch{}
@@ -165,8 +166,6 @@ function prune(){state.logs=state.logs.filter(x=>Date.parse(x.date+'T00:00:00')>
 function backup(){let t=document.createElement('a');t.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));t.download='vozilha.json';t.click();setTimeout(()=>URL.revokeObjectURL(t.href),2000)}
 function wipe(){if(confirm('Apagar todo o perfil desta aba?')){state=initial();save();settings()}}
 let vault=false
-let lastSaved
-try{lastSaved=localStorage.getItem(key)}catch{}
 function storageConflict(){
  const banner=el('syncWarning')
  if(banner){
@@ -177,17 +176,32 @@ function storageConflict(){
 function save(){return persistProfile(state)}
 function persistProfile(profile){
  if(vault)return false
+ const owner=state
+ const failed=()=>{note('Não foi possível salvar. Proteja sua cópia antes de sair.');return false}
  try{
-  const current=localStorage.getItem(key)
-  if(current!==lastSaved){storageConflict();return false}
   const next=JSON.stringify(profile)
-  localStorage.setItem(key,next);lastSaved=next;return true
- }catch{note('Sem espaço. Exporte os dados antes de sair.');return false}
+  function commit(){
+   if(vault||state!==owner)return false
+   const current=localStorage.getItem(key)
+   if(current!==lastSaved){storageConflict();return false}
+   if(current!==next)localStorage.setItem(key,next)
+   lastSaved=next
+   return true
+  }
+  if(!globalThis.isSecureContext||!globalThis.navigator?.locks?.request)return commit()
+  pendingWrites++
+  try{
+   return navigator.locks.request(key,commit).catch(failed).finally(()=>pendingWrites--)
+  }catch{pendingWrites--;return failed()}
+ }catch{return failed()}
 }
+globalThis.addEventListener?.('beforeunload',ev=>{
+ if(pendingWrites){ev.preventDefault();ev.returnValue=true}
+})
 globalThis.addEventListener?.('storage',ev=>{
- if(vault||ev.key!==key||ev.newValue===lastSaved)return
- if(['#hoje','#areas','#perfil','#home'].includes(location.hash)&&!document.querySelector('input:focus,textarea:focus')&&JSON.stringify(state)===lastSaved){
-  lastSaved=localStorage.getItem(key);state=restoreGuest();atlasRoute()
+ if(vault||(ev.key!==key&&ev.key!==null)||localStorage.getItem(key)===lastSaved)return
+ if(!pendingWrites&&['#hoje','#areas','#perfil','#home'].includes(location.hash)&&!document.querySelector('input:focus,textarea:focus')&&JSON.stringify(state)===lastSaved){
+  state=restoreGuest();atlasRoute()
  }else storageConflict()
 })
 async function account(i){try{
@@ -366,7 +380,7 @@ async function labMove(read){
    const next=labProfile(JSON.parse(new TextDecoder().decode(await labCrypt(await file.arrayBuffer(),pass,true))))
    if(!msg.isConnected||vault)throw Error()
    if(!confirm('Substituir este perfil por uma cópia com '+next.cards.length+' cartões e '+next.xp+' XP? Salve o atual antes.')){msg.textContent='Cancelado. Perfil mantido.';return}
-   if(!persistProfile(next)){msg.textContent='Cópia não aplicada. Verifique outras abas e o armazenamento.';return}
+   if(!await persistProfile(next)){msg.textContent='Cópia não aplicada. Verifique outras abas e o armazenamento.';return}
    state=next;prune();location.hash='settings';note('Perfil restaurado.')
   }
  }catch{msg.textContent='Falha. Confira a senha, o arquivo .voz, o limite de 6 MB e o espaço disponível. Saia da conta local antes de restaurar.'}
@@ -2813,15 +2827,15 @@ async function foxRead(type,file){
  }catch{status.textContent='Não foi possível ler. Confira a conexão, a memória e o formato. Tente PNG, WAV ou TXT.'}
  finally{foxReading=false;delete status.dataset.busy}
 }
-function foxUse(store){
+async function foxUse(store){
  const text=v('foxReview'),title=v('foxTitle')||'Anotação'
  if(!text||text.length>(store?16000:8000)||title.length>250)return note('Escolha um trecho de até '+(store?16000:8000)+' caracteres e título de até 250.')
  if(store){
   const s=studioState()
   if(s.sources.some(x=>x.text===text))return note('Esse trecho já está no acervo.')
   if(vault)return note('Saia do cofre antes de guardar a fonte local.')
-  s.sources.push({title,text})
-  if(!persistProfile(state)){s.sources.pop();return note('Sem espaço. O texto continua disponível para revisão.')}
+  const source={title,text};s.sources.push(source)
+  if(!await persistProfile(state)){s.sources=s.sources.filter(item=>item!==source);return}
   foxNote='';location.hash='fontes'
  }else{
   foxNote=text;schoolText()
@@ -2974,10 +2988,10 @@ async function studioImport(f){
   const keys=new Set(state.cards.map(c=>JSON.stringify([c.q,c.a])))
   const fresh=arr.filter(c=>{const k=JSON.stringify([c.q,c.a]);if(keys.has(k))return false;keys.add(k);return true})
   box.innerHTML='<p>'+fresh.length+' novos • '+(arr.length-fresh.length)+' repetidos</p>'+fresh.slice(0,3).map(c=>'<p>'+e(c.q)+' → '+e(c.a)+'</p>').join('')+(fresh.length?'<button id="studioAccept">Importar selecionados</button>':'')
-  if(fresh.length)el('studioAccept').onclick=()=>{
+  if(fresh.length)el('studioAccept').onclick=async()=>{
    if(vault)return note('Saia do cofre antes de importar.')
    const candidate={...state,cards:state.cards.concat(fresh)}
-   if(!persistProfile(candidate))return
+   if(!await persistProfile(candidate))return
    state=candidate;studioState().deck='';save();studio();note('Cartões importados.')
   }
  }catch{box.textContent='Use um arquivo de até 2 MB com 2 a 4 colunas e aspas balanceadas.'}
@@ -3068,13 +3082,13 @@ function studioSources(){
   el('newSource').onclick=()=>{el('srcTitle').value='';el('srcBody').value='';el('srcTitle').focus()}
  }
 }
-function studioStore(){
+async function studioStore(){
  const title=v('srcTitle'),text=v('srcBody'),s=studioState()
  if(!title||!text||text.length>16000||title.length>250)return note('Informe título de até 250 caracteres e texto de até 16 mil.')
  if(s.sources.some(x=>x.text===text))return note('Esse texto já está na biblioteca.')
  if(vault)return note('Saia do cofre para salvar uma fonte local.')
- s.sources.push({title,text})
- if(!persistProfile(state)){s.sources.pop();return note('Espaço insuficiente. Exporte seu perfil.')}
+ const source={title,text};s.sources.push(source)
+ if(!await persistProfile(state)){s.sources=s.sources.filter(item=>item!==source);return}
  studioSources()
  note('Fonte salva na biblioteca.')
 }

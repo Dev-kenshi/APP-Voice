@@ -1,6 +1,7 @@
 const el=id=>document.getElementById(id),v=id=>el(id).value.trim(),e=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),btn=(t,f,k='soft')=>'<button type="button" class="'+k+'" onclick="'+f+'">'+t+'</button>',a=(t,h,k='soft')=>'<a class="btn '+k+'" href="#'+h+'">'+t+'</a>',panel=(t,b)=>'<section class="panel"><h3>'+t+'</h3>'+b+'</section>',field=(id,t,z='',type='text')=>'<label>'+t+'<input id="'+id+'" type="'+type+'" value="'+e(z)+'" dir="auto"></label>',area=(id,t,z='')=>'<label>'+t+'<textarea dir="auto" id="'+id+'">'+e(z)+'</textarea></label>',sel=(id,t,options,i=0)=>'<label>'+t+'<select id="'+id+'">'+options.map((x,j)=>'<option '+(i==j?'selected':'')+'>'+e(x)+'</option>').join('')+'</select></label>',today=()=>new Date().toLocaleDateString('sv-SE')
+let lastSaved,pendingWrites=0
 let key='vozilha-v2',initial=()=>({name:'Explorador',avatar:'🦊',stage:islands.map(()=>0),cards:[],journal:[],items:[],coins:0,xp:0,projects:[],source:'',memory:false,logs:[],days:7,lang:'pt',goals:[]}),state=restoreGuest(),route,toast,mic,rec,voice,url,started,reviewIndex
-function restoreGuest(){try{return JSON.parse(localStorage.getItem(key)||'null')||initial()}catch{return initial()}}
+function restoreGuest(){try{lastSaved=localStorage.getItem(key);return JSON.parse(lastSaved||'null')||initial()}catch{return initial()}}
 function note(s){el('status').textContent=s;clearTimeout(toast);toast=setTimeout(()=>el('status').textContent='',5500)}
 function theme(){document.body.classList.toggle('light');try{localStorage.theme=document.body.className}catch{}}
 try{document.body.className=localStorage.theme||''}catch{}
@@ -88,8 +89,6 @@ function prune(){state.logs=state.logs.filter(x=>Date.parse(x.date+'T00:00:00')>
 function backup(){let t=document.createElement('a');t.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));t.download='vozilha.json';t.click();setTimeout(()=>URL.revokeObjectURL(t.href),2000)}
 function wipe(){if(confirm('Apagar todo o perfil desta aba?')){state=initial();save();settings()}}
 let vault=false
-let lastSaved
-try{lastSaved=localStorage.getItem(key)}catch{}
 function storageConflict(){
  const banner=el('syncWarning')
  if(banner){
@@ -100,17 +99,32 @@ function storageConflict(){
 function save(){return persistProfile(state)}
 function persistProfile(profile){
  if(vault)return false
+ const owner=state
+ const failed=()=>{note('Não foi possível salvar. Proteja sua cópia antes de sair.');return false}
  try{
-  const current=localStorage.getItem(key)
-  if(current!==lastSaved){storageConflict();return false}
   const next=JSON.stringify(profile)
-  localStorage.setItem(key,next);lastSaved=next;return true
- }catch{note('Sem espaço. Exporte os dados antes de sair.');return false}
+  function commit(){
+   if(vault||state!==owner)return false
+   const current=localStorage.getItem(key)
+   if(current!==lastSaved){storageConflict();return false}
+   if(current!==next)localStorage.setItem(key,next)
+   lastSaved=next
+   return true
+  }
+  if(!globalThis.isSecureContext||!globalThis.navigator?.locks?.request)return commit()
+  pendingWrites++
+  try{
+   return navigator.locks.request(key,commit).catch(failed).finally(()=>pendingWrites--)
+  }catch{pendingWrites--;return failed()}
+ }catch{return failed()}
 }
+globalThis.addEventListener?.('beforeunload',ev=>{
+ if(pendingWrites){ev.preventDefault();ev.returnValue=true}
+})
 globalThis.addEventListener?.('storage',ev=>{
- if(vault||ev.key!==key||ev.newValue===lastSaved)return
- if(['#hoje','#areas','#perfil','#home'].includes(location.hash)&&!document.querySelector('input:focus,textarea:focus')&&JSON.stringify(state)===lastSaved){
-  lastSaved=localStorage.getItem(key);state=restoreGuest();atlasRoute()
+ if(vault||(ev.key!==key&&ev.key!==null)||localStorage.getItem(key)===lastSaved)return
+ if(!pendingWrites&&['#hoje','#areas','#perfil','#home'].includes(location.hash)&&!document.querySelector('input:focus,textarea:focus')&&JSON.stringify(state)===lastSaved){
+  state=restoreGuest();atlasRoute()
  }else storageConflict()
 })
 async function account(i){try{

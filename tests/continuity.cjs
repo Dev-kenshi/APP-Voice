@@ -64,3 +64,24 @@ assert.equal(save(),false)
 assert.equal(cache['vozilha-v2'],'{"other":true}')
 cache['vozilha-v2']=old
 console.log('OK • 20 buscas, 19 treinos, 95 planos de tempo, retorno, conflito e 5 preços.')
+
+// Export the actual paused session, then import into an empty guest store.
+async function transferSprint(){
+ const password='teste de retomada 15'
+ const profile=labProfile(run('state'))
+ const bytes=new TextEncoder().encode(JSON.stringify(profile))
+ const encrypted=await (await labCrypt(bytes,password)).arrayBuffer()
+ delete cache['vozilha-v2']
+ run('state=restoreGuest()')
+ assert.equal(schoolRecord(0).session,undefined)
+ const imported=labProfile(JSON.parse(new TextDecoder().decode(await labCrypt(encrypted,password,true))))
+ assert.equal(await persistProfile(imported),true)
+ run('state=restoreGuest()')
+ assert.equal(schoolRecord(0).session.pos,1)
+ assert.equal(schoolRecord(0).session.minutes,15)
+ assert.deepEqual(schoolRecord(0).session.misses,[0])
+ go('minuto')
+ assert.match(view(),/2 de 6/)
+ console.log('OK • transferência cifrada entre dois perfis locais e retomada na questão 2.')
+}
+transferSprint().catch(error=>{console.error(error);process.exitCode=1})
