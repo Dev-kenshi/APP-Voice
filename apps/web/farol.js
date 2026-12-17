@@ -498,6 +498,16 @@ function foxDictate(){
   sr.start();status.textContent='Ouvindo…'
  }catch{note('Ditado indisponível. Use o arquivo de áudio.')}
 }
+function foxMono(decoded){
+ if(decoded.numberOfChannels===1)return decoded.getChannelData(0)
+ const samples=new Float32Array(decoded.length)
+ const weight=1/decoded.numberOfChannels
+ for(let c=0;c<decoded.numberOfChannels;c++){
+  const channel=decoded.getChannelData(c)
+  for(let j=0;j<samples.length;j++)samples[j]+=channel[j]*weight
+ }
+ return samples
+}
 async function foxRead(type,file){
  if(!file)return
  const status=el('foxStatus'),box=el('foxReview'),i=el('foxLang').selectedIndex
@@ -541,7 +551,7 @@ async function foxRead(type,file){
     foxSpeechModel=null
     foxSpeechModel={name,run:await lib.pipeline('automatic-speech-recognition',name,{dtype:'q8',device:'wasm'})}
    }
-   const samples=decoded.getChannelData(0)
+   const samples=foxMono(decoded)
    result=(await foxSpeechModel.run(samples,{language:['portuguese','english','spanish','french','german','italian'][i],task:'transcribe',chunk_length_s:25,stride_length_s:4})).text
   }
   if(!result?.trim()){status.textContent=type==='Document'?'Sem texto legível. Para páginas digitalizadas, use uma foto.':'Nenhum texto identificado. Tente uma imagem mais nítida ou um áudio sem ruído.';return}

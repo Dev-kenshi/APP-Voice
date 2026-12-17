@@ -11,3 +11,17 @@ const islands=[
 ['Filosofia','Jardim das perguntas','Como se chama uma afirmação usada para sustentar uma conclusão?','premissa','Todo A é B. X é A. Logo X é qual letra?','B','Todo músico do porto lê partituras. Lia lê partituras. Isso garante que Lia é música do porto? Responda sim ou não.','não','Uma condição necessária pode não ser suficiente.','https://plato.stanford.edu/'],
 ['Autonomia','Farol livre','Estudar novamente após um intervalo é prática espaçada ou massiva?','espaçada','Fechar o livro e lembrar uma definição é recuperação ou releitura?','recuperação','Para testar retenção após sete dias, qual vem primeiro, tentar ou consultar?','tentar','Faça uma tentativa independente antes de pedir ajuda.','https://www.learningscientists.org/']]
 if(typeof module!=='undefined')module.exports=islands
+function islandCard(i,s,id){
+ const x=islands[i]
+ return {id,topic:x[0],q:x[2+2*s],a:x[3+s*2]}
+}
+const islandAlternatives=new Map([['ilha-7-2',['Bruno envia o relatório na sexta-feira']]])
+function islandAnswerMatches(card,text){
+ const answer=clean(text)
+ if(answer===clean(card.a))return true
+ const match=/^ilha-(\d+)-([0-2])$/.exec(card.id)
+ const alternatives=islandAlternatives.get(card.id)
+ if(!match||!alternatives)return false
+ const island=islands[Number(match[1])],index=2+2*Number(match[2])
+ return card.q===island?.[index]&&card.a===island[index+1]&&alternatives.some(x=>clean(x)===answer)
+}

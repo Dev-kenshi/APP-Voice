@@ -32,8 +32,9 @@ function quest(i){
  show('<small>'+x[0]+' • '+(s+1)+'/3</small><h2>'+x[1]+'</h2>'+panel(['Descoberta','Prática','Guardião • sem pistas'][s],'<p>'+x[2+s*2]+'</p><form id="answer">'+field('resp','Sua resposta')+sel('confidence','Confiança',['1','2','3','4','5'],2)+'<button>Conferir</button></form><div id="feedback"></div>')+btn('Voltar ao mapa','map()'))
  started=Date.now()
  el('answer').onsubmit=ev=>{ev.preventDefault();if(!v('resp'))return
- if(state.stage[i]!==s)return;let correct=x[3+s*2],ok=clean(v('resp'))===clean(correct),elapsed=(Date.now()-started)/1000
- let id='ilha-'+i+'-'+s,j=state.cards.findIndex(y=>y.id===id),card=schedule(state.cards[j]||{id,topic:x[0],q:x[2+2*s],a:correct},ok,elapsed,+v('confidence'))
+ if(state.stage[i]!==s)return
+ const id='ilha-'+i+'-'+s,base=islandCard(i,s,id),ok=islandAnswerMatches(base,v('resp')),elapsed=(Date.now()-started)/1000
+ let j=state.cards.findIndex(y=>y.id===id),card=schedule(state.cards[j]||base,ok,elapsed,+v('confidence'))
  if(j<0)state.cards.push(card);else state.cards[j]=card
  if(ok){state.stage[i]++;state.xp+=s===2?30:10;if(s==2)state.coins+=2}
  log(x[0],ok,x[2+s*2]);el('answer').hidden=true
@@ -53,7 +54,7 @@ function deck(){let queue=pick(state.cards);show('<h2>Revisões</h2><p>'+queue.l
 function removeCard(i){state.cards.splice(i,1);save();deck()}
 function sayCard(i){let x=state.cards[i];speak(x.a,x.lang||'pt-BR')}
 function review(){let x=pick(state.cards)[0];if(!x)return deck();reviewIndex=state.cards.indexOf(x);started=Date.now();show(panel(e(x.topic),'<h2>'+e(x.q)+'</h2>'+field('resp','Sem consultar')+sel('confidence','Confiança',[1,2,3,4,5],2)+btn('Responder','grade()','')))}
-function grade(){let x=state.cards[reviewIndex];if(!v('resp'))return;let ok=clean(x.a)==clean(v('resp'));state.cards[reviewIndex]=schedule(x,ok,(Date.now()-started)/1000,+v('confidence'),state.goals.at(-1)?.level||0);log('Revisão',ok,x.q);show(panel(ok?'Acertou':'Revisão em 10 minutos','<p>'+e(x.a)+'</p>'+btn('Próximo','review()','')))}
+function grade(){let x=state.cards[reviewIndex];if(!v('resp'))return;let ok=islandAnswerMatches(x,v('resp'));state.cards[reviewIndex]=schedule(x,ok,(Date.now()-started)/1000,+v('confidence'),state.goals.at(-1)?.level||0);log('Revisão',ok,x.q);show(panel(ok?'Acertou':'Revisão em 10 minutos','<p>'+e(x.a)+'</p>'+btn('Próximo','review()','')))}
 function speak(text,lang){try{let s=new SpeechSynthesisUtterance(text);s.lang=lang;s.onerror=()=>note('Voz indisponível.');speechSynthesis.speak(s)}catch{note('Síntese indisponível.')}}
 function dict(id){stop();if(!confirm('O ditado pode enviar sua voz ao serviço do navegador. Todas as pessoas autorizaram?'))return
  try{voice=new (window.SpeechRecognition||window.webkitSpeechRecognition)();voice.lang=el('src')?.value||'pt-BR';voice.onresult=x=>{if(el(id))el(id).value=x.results[0][0].transcript};voice.onerror=()=>note('Falha no ditado. Use o teclado.');voice.start();note('Ditado ativo')}catch{note('Ditado indisponível neste navegador.')}}

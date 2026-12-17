@@ -58,5 +58,42 @@ for(let i=0;i<19;i++){
  assert.equal(r.returnOn,touchDate(1))
  assert.match(pathMap(i),/0\/3 acertos/)
 }
+const oldCard=run("({id:'ilha-7-2',q:islands[7][6],a:islands[7][7]})")
+const canonical='Bruno envia o relatório na sexta',variant=canonical+'-feira'
+for(const answer of [canonical,variant,variant.toUpperCase()+'.']){
+ assert.equal(schoolGrade(oldCard,answer),true)
+ assert.equal(islandAnswerMatches(oldCard,answer),true)
+}
+for(const answer of ['Bruno envia o relatório na quinta','Ana envia o relatório na sexta-feira','Bruno envia a ata na sexta-feira']){
+ assert.equal(schoolGrade(oldCard,answer),false)
+}
+assert.equal(schoolGrade({...oldCard,id:'autoral'},variant),false)
+assert.equal(schoolGrade({...oldCard,q:'Outra pergunta'},variant),false)
+for(const [answer,success] of [[canonical,true],[variant,true],['Bruno envia o relatório na quinta',false]]){
+ run("state.stage[7]=2;state.xp=0;state.coins=0")
+ quest(7);nodes.resp.value=answer;nodes.confidence.value='3'
+ const submit=nodes.answer.onsubmit
+ submit({preventDefault(){}})
+ assert.equal(run('state.stage[7]'),success?3:2)
+ assert.equal(run('state.xp'),success?30:0)
+ assert.equal(run('state.coins'),success?2:0)
+ if(success){submit({preventDefault(){}});assert.equal(run('state.xp'),30)}
+}
+run("state.cards=[{id:'ilha-7-2',topic:'Comunicação',q:islands[7][6],a:islands[7][7]}];reviewIndex=0;started=Date.now()")
+nodes.resp.value=variant;grade()
+assert.match(view(),/Acertou/)
+console.log('OK • Guardião, respostas equivalentes, XP e revisão de cartão legado.')
+const inside={},outside={}
+nodes.voiceBand.contains=node=>node===inside
+nodes.record.focus=()=>{document.activeElement=nodes.record}
+for(const focus of [inside,outside]){
+ document.activeElement=focus
+ nodes.voiceBand.hidden=false
+ stop()
+ assert.equal(nodes.voiceBand.hidden,true)
+ assert.equal(document.activeElement,focus===inside?nodes.record:outside)
+}
+delete document.activeElement
+console.log('OK • parada de gravação restaura foco da faixa sem tirar foco externo.')
 assert.equal(probeOK([1,1,9]),false)
 console.log('OK • 19 diagnósticos, recomendações por lacuna, casos práticos, recuperação e índice experimental.')

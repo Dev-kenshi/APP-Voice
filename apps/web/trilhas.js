@@ -1418,7 +1418,7 @@ function schoolUnit(card){
 function schoolGrade(card,text){
  const lesson=schoolUnit(card)
  if(typeof card.solution==='string'&&Number.isInteger(card.variant))return schoolMatch(text,card.solution)
- return lesson?schoolMatch(text,lesson[card.part?8:3]):clean(text)===clean(card.a)
+ return lesson?schoolMatch(text,lesson[card.part?8:3]):islandAnswerMatches(card,text)
 }
 function schoolErrors(){
  return state.cards.filter(x=>x.errors&&!x.streak&&!x.open)

@@ -73,6 +73,20 @@ const islands=[
 ['Filosofia','Jardim das perguntas','Como se chama uma afirmação usada para sustentar uma conclusão?','premissa','Todo A é B. X é A. Logo X é qual letra?','B','Todo músico do porto lê partituras. Lia lê partituras. Isso garante que Lia é música do porto? Responda sim ou não.','não','Uma condição necessária pode não ser suficiente.','https://plato.stanford.edu/'],
 ['Autonomia','Farol livre','Estudar novamente após um intervalo é prática espaçada ou massiva?','espaçada','Fechar o livro e lembrar uma definição é recuperação ou releitura?','recuperação','Para testar retenção após sete dias, qual vem primeiro, tentar ou consultar?','tentar','Faça uma tentativa independente antes de pedir ajuda.','https://www.learningscientists.org/']]
 if(typeof module!=='undefined')module.exports=islands
+function islandCard(i,s,id){
+ const x=islands[i]
+ return {id,topic:x[0],q:x[2+2*s],a:x[3+s*2]}
+}
+const islandAlternatives=new Map([['ilha-7-2',['Bruno envia o relatório na sexta-feira']]])
+function islandAnswerMatches(card,text){
+ const answer=clean(text)
+ if(answer===clean(card.a))return true
+ const match=/^ilha-(\d+)-([0-2])$/.exec(card.id)
+ const alternatives=islandAlternatives.get(card.id)
+ if(!match||!alternatives)return false
+ const island=islands[Number(match[1])],index=2+2*Number(match[2])
+ return card.q===island?.[index]&&card.a===island[index+1]&&alternatives.some(x=>clean(x)===answer)
+}
 
 </script><script>
 const el=id=>document.getElementById(id),v=id=>el(id).value.trim(),e=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),btn=(t,f,k='soft')=>'<button type="button" class="'+k+'" onclick="'+f+'">'+t+'</button>',a=(t,h,k='soft')=>'<a class="btn '+k+'" href="#'+h+'">'+t+'</a>',panel=(t,b)=>'<section class="panel"><h3>'+t+'</h3>'+b+'</section>',field=(id,t,z='',type='text')=>'<label>'+t+'<input id="'+id+'" type="'+type+'" value="'+e(z)+'" dir="auto"></label>',area=(id,t,z='')=>'<label>'+t+'<textarea dir="auto" id="'+id+'">'+e(z)+'</textarea></label>',sel=(id,t,options,i=0)=>'<label>'+t+'<select id="'+id+'">'+options.map((x,j)=>'<option '+(i==j?'selected':'')+'>'+e(x)+'</option>').join('')+'</select></label>',today=()=>new Date().toLocaleDateString('sv-SE')
@@ -109,8 +123,9 @@ function quest(i){
  show('<small>'+x[0]+' • '+(s+1)+'/3</small><h2>'+x[1]+'</h2>'+panel(['Descoberta','Prática','Guardião • sem pistas'][s],'<p>'+x[2+s*2]+'</p><form id="answer">'+field('resp','Sua resposta')+sel('confidence','Confiança',['1','2','3','4','5'],2)+'<button>Conferir</button></form><div id="feedback"></div>')+btn('Voltar ao mapa','map()'))
  started=Date.now()
  el('answer').onsubmit=ev=>{ev.preventDefault();if(!v('resp'))return
- if(state.stage[i]!==s)return;let correct=x[3+s*2],ok=clean(v('resp'))===clean(correct),elapsed=(Date.now()-started)/1000
- let id='ilha-'+i+'-'+s,j=state.cards.findIndex(y=>y.id===id),card=schedule(state.cards[j]||{id,topic:x[0],q:x[2+2*s],a:correct},ok,elapsed,+v('confidence'))
+ if(state.stage[i]!==s)return
+ const id='ilha-'+i+'-'+s,base=islandCard(i,s,id),ok=islandAnswerMatches(base,v('resp')),elapsed=(Date.now()-started)/1000
+ let j=state.cards.findIndex(y=>y.id===id),card=schedule(state.cards[j]||base,ok,elapsed,+v('confidence'))
  if(j<0)state.cards.push(card);else state.cards[j]=card
  if(ok){state.stage[i]++;state.xp+=s===2?30:10;if(s==2)state.coins+=2}
  log(x[0],ok,x[2+s*2]);el('answer').hidden=true
@@ -130,7 +145,7 @@ function deck(){let queue=pick(state.cards);show('<h2>Revisões</h2><p>'+queue.l
 function removeCard(i){state.cards.splice(i,1);save();deck()}
 function sayCard(i){let x=state.cards[i];speak(x.a,x.lang||'pt-BR')}
 function review(){let x=pick(state.cards)[0];if(!x)return deck();reviewIndex=state.cards.indexOf(x);started=Date.now();show(panel(e(x.topic),'<h2>'+e(x.q)+'</h2>'+field('resp','Sem consultar')+sel('confidence','Confiança',[1,2,3,4,5],2)+btn('Responder','grade()','')))}
-function grade(){let x=state.cards[reviewIndex];if(!v('resp'))return;let ok=clean(x.a)==clean(v('resp'));state.cards[reviewIndex]=schedule(x,ok,(Date.now()-started)/1000,+v('confidence'),state.goals.at(-1)?.level||0);log('Revisão',ok,x.q);show(panel(ok?'Acertou':'Revisão em 10 minutos','<p>'+e(x.a)+'</p>'+btn('Próximo','review()','')))}
+function grade(){let x=state.cards[reviewIndex];if(!v('resp'))return;let ok=islandAnswerMatches(x,v('resp'));state.cards[reviewIndex]=schedule(x,ok,(Date.now()-started)/1000,+v('confidence'),state.goals.at(-1)?.level||0);log('Revisão',ok,x.q);show(panel(ok?'Acertou':'Revisão em 10 minutos','<p>'+e(x.a)+'</p>'+btn('Próximo','review()','')))}
 function speak(text,lang){try{let s=new SpeechSynthesisUtterance(text);s.lang=lang;s.onerror=()=>note('Voz indisponível.');speechSynthesis.speak(s)}catch{note('Síntese indisponível.')}}
 function dict(id){stop();if(!confirm('O ditado pode enviar sua voz ao serviço do navegador. Todas as pessoas autorizaram?'))return
  try{voice=new (window.SpeechRecognition||window.webkitSpeechRecognition)();voice.lang=el('src')?.value||'pt-BR';voice.onresult=x=>{if(el(id))el(id).value=x.results[0][0].transcript};voice.onerror=()=>note('Falha no ditado. Use o teclado.');voice.start();note('Ditado ativo')}catch{note('Ditado indisponível neste navegador.')}}
@@ -2078,7 +2093,7 @@ function schoolUnit(card){
 function schoolGrade(card,text){
  const lesson=schoolUnit(card)
  if(typeof card.solution==='string'&&Number.isInteger(card.variant))return schoolMatch(text,card.solution)
- return lesson?schoolMatch(text,lesson[card.part?8:3]):clean(text)===clean(card.a)
+ return lesson?schoolMatch(text,lesson[card.part?8:3]):islandAnswerMatches(card,text)
 }
 function schoolErrors(){
  return state.cards.filter(x=>x.errors&&!x.streak&&!x.open)
@@ -3156,6 +3171,16 @@ function foxDictate(){
   sr.start();status.textContent='Ouvindo…'
  }catch{note('Ditado indisponível. Use o arquivo de áudio.')}
 }
+function foxMono(decoded){
+ if(decoded.numberOfChannels===1)return decoded.getChannelData(0)
+ const samples=new Float32Array(decoded.length)
+ const weight=1/decoded.numberOfChannels
+ for(let c=0;c<decoded.numberOfChannels;c++){
+  const channel=decoded.getChannelData(c)
+  for(let j=0;j<samples.length;j++)samples[j]+=channel[j]*weight
+ }
+ return samples
+}
 async function foxRead(type,file){
  if(!file)return
  const status=el('foxStatus'),box=el('foxReview'),i=el('foxLang').selectedIndex
@@ -3199,7 +3224,7 @@ async function foxRead(type,file){
     foxSpeechModel=null
     foxSpeechModel={name,run:await lib.pipeline('automatic-speech-recognition',name,{dtype:'q8',device:'wasm'})}
    }
-   const samples=decoded.getChannelData(0)
+   const samples=foxMono(decoded)
    result=(await foxSpeechModel.run(samples,{language:['portuguese','english','spanish','french','german','italian'][i],task:'transcribe',chunk_length_s:25,stride_length_s:4})).text
   }
   if(!result?.trim()){status.textContent=type==='Document'?'Sem texto legível. Para páginas digitalizadas, use uma foto.':'Nenhum texto identificado. Tente uma imagem mais nítida ou um áudio sem ruído.';return}
@@ -3757,9 +3782,11 @@ function atlasRate(ok){
 const previousStop=stop
 let voiceTick
 stop=()=>{
+ const band=el('voiceBand'),focused=document.activeElement,restoreFocus=focused&&band?.contains(focused)
  if(rec?.state==='paused')rec.stop()
  previousStop();clearInterval(voiceTick)
- if(el('voiceBand'))el('voiceBand').hidden=true
+ if(band)band.hidden=true
+ if(restoreFocus)el('record')?.focus()
 }
 const previousRecord=record
 record=async()=>{
