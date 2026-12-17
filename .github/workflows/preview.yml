@@ -36,6 +36,14 @@ jobs:
           node tests/atlas.cjs
           if test -f tests/viewport.cjs; then node tests/viewport.cjs; fi
           node tests/preview.cjs
+      - name: Cofre local em dois perfis do Chrome
+        run: |
+          profile_dir=$(mktemp -d)
+          VOZ_HOME="$profile_dir" python -m uvicorn services.api.server:app --host 127.0.0.1 --port 8082 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true; wait "$api_pid" 2>/dev/null || true; rm -rf "$profile_dir"' EXIT
+          curl --retry 6 --retry-connrefused -fsS http://127.0.0.1:8082/ -o /dev/null
+          node tests/vault_browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

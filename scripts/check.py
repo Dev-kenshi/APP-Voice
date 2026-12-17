@@ -43,6 +43,7 @@ def main():
         print(f"Qualidade local: {len(rows)} verificações aprovadas", flush=True)
         run(sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "voz_api.py")
         run(sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "vault_sync.py")
+        run(sys.executable, "hardware/tests/testes.py")
         run(sys.executable, "tests/security_local.py", "--strict")
         run(sys.executable, "tests/verificar.py")
         print("Verificação local concluída. Chrome e dispositivos reais são etapas separadas.")
