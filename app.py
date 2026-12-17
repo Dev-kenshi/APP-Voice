@@ -1,10 +1,14 @@
 """Vozilha web. Run python app.py --pages to build GitHub Pages."""
 import sys
+import base64
+import hashlib
+import re
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parent / "apps" / "web"
 FILES = ("index.html", "style.css", "app.js", "arte.js", "engine.js",
-         "campaign.js", "clip.jpg", "app.webmanifest", "logo.svg", "sw.js", "lab.js", "atlas.js", "trilhas.js", "farol.js")
+         "campaign.js", "clip.jpg", "app.webmanifest", "logo.svg", "sw.js", "lab.js", "atlas.js", "trilhas.js", "farol.js",
+         "rotas.html", "arena.html", "ilhas.html", "arena-pratica.js")
 
 
 def asset(name):
@@ -18,6 +22,9 @@ def asset(name):
         text = text.replace("'/", "'./").replace("vozilha-offline-v14", "vozilha-public-v18")
         text = text.replace("!new URL(ev.request.url).pathname.startsWith('./api/')",
                             "ev.request.url.startsWith(self.registration.scope) && !new URL(ev.request.url).pathname.includes('/api/')")
+    elif name == "trilhas.js":
+        anchor = "+a('Como usar','manual')"
+        text = text.replace(anchor, anchor + "+'<a class=soft href=./rotas.html>Todos os atalhos</a><a class=soft href=./arena.html>Jogar na Arena</a>'", 1)
     elif name == "app.js":
         text = text.replace("register('/sw.js')", "register('./sw.js')")
         # Keep the browser profile, audio download and study tools.
@@ -54,33 +61,36 @@ app=FastAPI(title="Vozilha Web", version="1.2",openapi_url=None if os.getenv("VO
 # Only an explicitly configured long-running host can share SQLite rooms.
 ARENA_ENABLED = os.getenv("VOZ_ARENA") == "1" and not os.getenv("VERCEL")
 if ARENA_ENABLED:
-    import base64
-    import hashlib
-    import re
     from services.arena import router as arena_router
     app.include_router(arena_router)
 
-    @app.get("/arena.html", include_in_schema=False)
-    @app.get("/ilhas.html", include_in_schema=False)
-    def arena_view(request: Request):
-        html = (WEB / ("ilhas.html" if request.url.path == "/ilhas.html" else "arena.html")).read_text(encoding="utf-8")
-        hashes = " ".join(
-            "'sha256-" + base64.b64encode(hashlib.sha256(script.encode()).digest()).decode() + "'"
-            for script in re.findall(r"<script>(.*?)</script>", html, re.S)
+@app.get("/rotas.html", include_in_schema=False)
+@app.get("/arena.html", include_in_schema=False)
+@app.get("/ilhas.html", include_in_schema=False)
+def arena_view(request: Request):
+    name = request.url.path.rsplit("/", 1)[-1]
+    if name not in ("rotas.html", "arena.html", "ilhas.html"):
+        raise HTTPException(404)
+    html = asset(name).decode()
+    if ARENA_ENABLED:
+        html = html.replace('data-rooms="off"', 'data-rooms="on"', 1)
+    hashes = " ".join(
+        "'sha256-" + base64.b64encode(hashlib.sha256(script.encode()).digest()).decode() + "'"
+        for script in re.findall(r"<script>(.*?)</script>", html, re.S)
+    )
+    return Response(html, media_type="text/html", headers={
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": (
+            "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; "
+            "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; "
+            "script-src 'self' " + hashes
         )
-        return Response(html, media_type="text/html", headers={
-            "Cache-Control": "no-store",
-            "Content-Security-Policy": (
-                "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; "
-                "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; "
-                "script-src 'self' " + hashes
-            )
-        })
+    })
 
-    @app.get("/arena-pratica.js", include_in_schema=False)
-    def arena_practice():
-        return Response((WEB / "arena-pratica.js").read_bytes(), media_type="text/javascript",
-                        headers={"Cache-Control": "no-cache"})
+@app.get("/arena-pratica.js", include_in_schema=False)
+def arena_practice():
+    return Response((WEB / "arena-pratica.js").read_bytes(), media_type="text/javascript",
+                    headers={"Cache-Control": "no-cache"})
 
 
 @app.middleware("http")
@@ -152,9 +162,6 @@ def frontend(name: str = "index.html"):
         raise HTTPException(404)
     mime = guess_type(name)[0] or "application/octet-stream"
     data = asset(name)
-    if ARENA_ENABLED and name == "trilhas.js":
-        anchor = b"+a('Como usar','manual')"
-        data = data.replace(anchor, anchor + b"+'<a class=soft href=/arena.html>Jogar na Arena</a>'", 1)
     return Response(data, media_type=mime, headers={
         "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
         "Cache-Control": "no-cache", "Referrer-Policy": "no-referrer"})

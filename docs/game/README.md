@@ -8,7 +8,7 @@ VOZ_ARENA=1 python -m uvicorn app:app --host 127.0.0.1 --port 8000
 
 Abra http://127.0.0.1:8000/#hoje → Jogar na Arena ou /arena.html em dois perfis de navegador no mesmo computador. Um cria sala, o outro digita o código de seis caracteres. Não compartilhe a aba original. Cada jogador responde individualmente. As notas aparecem após ambas as respostas. Cinco rodadas, 1 ponto por acerto, sem bônus de velocidade. Dupla precisa de 7 em 10. Sinais predefinidos podem ser silenciados. A revanche exige ambos. Uma partida em espera pode ser retomada na mesma aba em até duas horas sem alterações. Não há oponente fictício. Também há treino solo e /ilhas.html com cinco jogos de dois níveis.
 
-Não executar em rede pública. As rotas dependem de um processo persistente, desabilitadas por padrão e na Vercel. Pages e HTML portátil continuam locais. VOZ_ARENA_DB define o arquivo SQLite. Para reverter, reinicie sem VOZ_ARENA. Não publique o banco. Os códigos são convites, a chave fica em sessionStorage e o servidor guarda o resumo da chave. Expiração lógica de duas horas, purga sob demanda. Histórico, avaliações e XP locais são descartáveis e editáveis, inadequados para classificação pública. O servidor controla o resultado da sala. O teto de salas e a limitação por IP são para testes pequenos. Veja escala.md.
+O índice /rotas.html, o treino solo em /arena.html e os minijogos em /ilhas.html funcionam sem o servidor de salas. O build Pages inclui os três arquivos e usa URLs relativas. O HTML portátil original permanece separado. Somente o multiplayer exige processo persistente. Não expor salas na rede pública. A API de salas fica desligada por padrão e na Vercel. VOZ_ARENA_DB define o arquivo SQLite. Para reverter, reinicie sem VOZ_ARENA. Não publique o banco. Os códigos são convites, a chave fica em sessionStorage e o servidor guarda o resumo da chave. Expiração lógica de duas horas, purga sob demanda. Histórico, avaliações e XP locais são descartáveis e editáveis, inadequados para classificação pública. O servidor controla o resultado da sala. O teto de salas e a limitação por IP são para testes pequenos. Veja escala.md.
 
 ## Decisões de produto e experimentos
 
@@ -26,6 +26,7 @@ Antes da rede pública, testar separação por conta e recuperação em dois apa
 
 ```sh
 python scripts/check.py
+VERCEL=1 VOZ_ARENA=1 python tests/test_public_routes.py
 python -m unittest discover -s tests -p test_arena.py
 sh tests/arena_flow.sh
 python tests/game_matrix.py

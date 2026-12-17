@@ -1,0 +1,30 @@
+"""Run with VERCEL=1 VOZ_ARENA=1 python tests/test_public_routes.py."""
+from pathlib import Path
+import sys, os, re, base64, hashlib, subprocess
+from fastapi.testclient import TestClient
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+import app
+assert not app.ARENA_ENABLED
+with TestClient(app.app) as c:
+    assert c.post('/api/arena',json={'action':'create'}).status_code==404
+    for name in ['arena.html','ilhas.html','rotas.html','arena-pratica.js','trilhas.js']:
+        r=c.get('/'+name)
+        assert r.status_code==200
+        assert r.content==app.asset(name)
+        if name=='trilhas.js':
+            assert './rotas.html' in r.text and './arena.html' in r.text
+        if name=='arena.html':
+            assert 'data-rooms="off"' in r.text and 'if(!online || busy)' in r.text
+        if name=='rotas.html':
+            links=re.findall(r'class="item" href="\./(#[^"]+)"',r.text)
+            assert len(links)==len(set(links))==192 and '#admin' not in links
+            for i in range(19):
+                assert f'#trilha-{i}' in links and f'#projeto-{i}' in links
+                for j in range(3):
+                    for kind in ['aula','convite']:
+                        assert f'#{kind}-{i}-{j}' in links
+        for script in re.findall(r'<script>(.*?)</script>',r.text,re.S) if name.endswith('.html') else []:
+            digest=base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+            assert 'sha256-'+digest in r.headers['Content-Security-Policy']
+            subprocess.run(['node','--check'],input=script.encode(),check=True)
+print('OK • 192 links únicos, 5 arquivos, scripts e CSP, sem salas no modo Vercel')

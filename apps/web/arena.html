@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-rooms="off">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Arena • Vozilha</title>
-<link rel="icon" href="/logo.svg">
+<link rel="icon" href="./logo.svg">
 <style>
 :root{--bg:#f6f7fc;--paper:white;--ink:#18284a;--sub:#465674;--line:#ccd6e8;--wash:#eef3ff;--blue:#2554ca;--primary:white;--good:#006344;--bad:#a12c21;--gold:#ffd166}
 :root.dark{color-scheme:dark;--bg:#10182c;--paper:#192641;--ink:#f8f9fc;--sub:#c0cde7;--wash:#243659;--line:#536483;--blue:#a7c8ff;--primary:#132042;--good:#7af8c3;--bad:#ffb4ae}
@@ -74,11 +74,13 @@ header{padding:14px 0}header .row{gap:6px}header a{font-size:21px}
 .points{display:grid;gap:3px}
 }
 @media(max-width:440px){header .mini{font-size:13px;padding:7px}header a{gap:5px}header img{width:32px;height:32px}}
+[data-rooms="off"] .online,[data-rooms="on"] .offline{display:none!important}
 </style>
 </head>
 <body>
 <header>
-<a href="/#hoje" aria-label="Voltar ao Vozilha"><img src="/logo.svg" width="42" height="42" alt="">Vozilha</a>
+<a href="./rotas.html">Atalhos</a>
+<a href="./#hoje" aria-label="Voltar ao Vozilha"><img src="./logo.svg" width="42" height="42" alt="">Vozilha</a>
 <div class="row"><button id="sound" class="mini"></button><button id="theme" class="mini"></button></div>
 </header>
 <main>
@@ -88,8 +90,8 @@ header{padding:14px 0}header .row{gap:6px}header a{font-size:21px}
 <section class="hero">
 <div>
 <span class="tag">Vozilha / Arena</span>
-<h1>Duelo relâmpago</h1>
-<p>Cinco rodadas, sem cronômetro. Desafie um amigo ou joguem juntos pelo mesmo objetivo.</p>
+<h1 class="online">Duelo relâmpago</h1><h1 class="offline">Treino da raposa</h1><p class="offline">Cinco perguntas por tema. As salas para duas pessoas exigem o servidor de partidas.</p>
+<p class="online">Cinco rodadas, sem cronômetro. Desafie um amigo ou joguem juntos pelo mesmo objetivo.</p>
 </div>
 <svg viewBox="0 0 196 90" shape-rendering="crispEdges" aria-hidden="true">
 <defs>
@@ -119,24 +121,24 @@ header{padding:14px 0}header .row{gap:6px}header a{font-size:21px}
 </section>
 <div class="grid">
 <section class="card stack">
-<h2>Criar uma sala</h2>
+<h2 class="online">Criar uma sala</h2><h2 class="offline">Escolha um tema</h2>
 <label>Território<select id="topic"><option value="ingles">Ilha dos Idiomas · Inglês</option><option value="contas">Porto das Finanças · Contabilidade</option><option value="logica">Torre do Saber · Lógica</option></select></label>
-<label>Modo de jogo<select id="mode"><option value="duelo">Duelo · 1 contra 1</option><option value="dupla">Dupla · Cooperativo</option></select></label>
-<p id="rules" aria-live="polite"></p>
-<button id="create" class="main">Criar sala</button>
+<label class="online">Modo de jogo<select id="mode"><option value="duelo">Duelo · 1 contra 1</option><option value="dupla">Dupla · Cooperativo</option></select></label>
+<p class="online" id="rules" aria-live="polite"></p>
+<button id="create" class="main online">Criar sala</button>
 </section>
 <div class="stack">
-<section class="card stack">
+<section class="card stack online">
 <h2>Entrar com código</h2>
 <form id="joinForm" class="stack">
 <label for="code">Código de 6 caracteres</label>
 <div class="row"><input id="code" required pattern="[A-Za-z0-9]{6}" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="join" class="sun">Entrar</button></div>
 </form>
 </section>
-<aside class="stack"><h3>Prefere treinar?</h3><p>Pratique por conta própria com outras perguntas.</p><button class="wide" id="practice"></button><a class="mini" href="/ilhas.html">Explorar 5 minijogos →</a></aside>
+<aside class="stack"><h3>Prefere treinar?</h3><p>Pratique por conta própria com outras perguntas.</p><button class="wide" id="practice"></button><a class="mini" href="./ilhas.html">Explorar 5 minijogos →</a></aside>
 </div>
 </div>
-<small>Compartilhe o código em privado. A sala expira após 2 horas de inatividade. Recarregue esta aba para retomar a partida online.</small>
+<small class="online">Compartilhe o código em privado. A sala expira após 2 horas de inatividade. Recarregue esta aba para retomar a partida online.</small>
 </div>
 <section id="board" hidden></section>
 <details class="card" id="profile">
@@ -145,7 +147,7 @@ header{padding:14px 0}header .row{gap:6px}header a{font-size:21px}
 <button class="mini" id="resetStats">Excluir histórico e XP deste aparelho</button>
 </details>
 </main>
-<script src="/arena-pratica.js"></script>
+<script src="./arena-pratica.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -197,7 +199,8 @@ function options(){
 $('mode').addEventListener('change',options);
 $('topic').addEventListener('change',options);
 options();
-let session=read('session',null,true), state, deck, selection, timer, busy=false, poll, failures=0;
+const online=document.documentElement.dataset?.rooms==='on';
+let session=online?read('session',null,true):null, state, deck, selection, timer, busy=false, poll, failures=0;
 let profile=read('profile',{xp:0,games:0,history:[],skills:{}});
 function progress(result){
   profile=read('profile',profile);
@@ -241,7 +244,7 @@ function home(){
   save('session',null,true);
   $('board').replaceChildren();
   showBoard(false);
-  $('create').focus();
+  $(online?'create':'practice').focus();
 }
 function review(f,i){
   const hit=f.choices[state.me]===f.correct;
@@ -330,7 +333,7 @@ function answer(choice){
   draw({...state,round:Math.min(round+1,5),question:deck[round],feedback:[...feedback,item],scores:[scores[0]+Number(choice===q.answer),0],status:round===5?'done':'playing'});
 }
 async function api(action,fields={}){
-  if(busy)return;
+  if(!online || busy)return;
   clearTimeout(timer);
   poll?.abort();poll=null;
   const sync=action==='state', controller=new AbortController();
