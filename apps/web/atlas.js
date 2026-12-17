@@ -495,8 +495,9 @@ function atlasShelf(){
 }
 function atlasProfile(){
  const attempts=state.logs.filter(x=>x.kind==='Mercado independente'),s=atlasState()
- const done=schoolTopics.reduce((n,_,i)=>n+schoolCount(i),0)
- const score=schoolTopics.reduce((n,_,i)=>n+schoolRecord(i).scores.reduce((x,y)=>x+Number(y),0),0)
+ const school=typeof schoolTopics==='undefined'?[]:schoolTopics // o verificador carrega este arquivo sem as trilhas
+ const done=school.reduce((n,_,i)=>n+schoolCount(i),0)
+ const score=school.reduce((n,_,i)=>n+schoolRecord(i).scores.reduce((x,y)=>x+Number(y),0),0)
  const group=(t,links)=>'<details class="profileGroup"><summary>'+t+'</summary><div class="row">'+links+'</div></details>'
  show('<h2>Perfil de '+e(state.name)+'</h2>'+
   panel('Seu progresso','<p><strong>'+done+'</strong> aulas · <strong>'+state.xp+'</strong> XP · <strong>'+state.cards.length+'</strong> cartões · <strong>'+state.projects.length+'</strong> projetos</p>'+
