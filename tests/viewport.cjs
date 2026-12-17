@@ -30,7 +30,7 @@ async function main(){
      controls:document.querySelectorAll('main :is(input,select,textarea,button,a,summary)').length}
    })
    evidence.layouts.push({mode,...result})
-   if(result.content>result.w+1||result.navCount!==5||result.minTarget<44||result.navWidth>result.navClient+1)
+   if(result.content>result.w+1||result.navCount!==6||result.minTarget<44||result.navWidth>result.navClient+1)
     evidence.errors.push(mode+' '+JSON.stringify(result))
   }
   for(const w of widths){

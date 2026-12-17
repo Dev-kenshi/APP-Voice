@@ -22,9 +22,6 @@ def asset(name):
         text = text.replace("'/", "'./").replace("vozilha-offline-v14", "vozilha-public-v18")
         text = text.replace("!new URL(ev.request.url).pathname.startsWith('./api/')",
                             "ev.request.url.startsWith(self.registration.scope) && !new URL(ev.request.url).pathname.includes('/api/')")
-    elif name == "trilhas.js":
-        anchor = "+a('Como usar','manual')"
-        text = text.replace(anchor, anchor + "+'<a class=soft href=./rotas.html>Todos os atalhos</a><a class=soft href=./arena.html>Jogar na Arena</a>'", 1)
     elif name == "app.js":
         text = text.replace("register('/sw.js')", "register('./sw.js')")
         # Keep the browser profile, audio download and study tools.
@@ -155,9 +152,15 @@ async def transcriptions(request: Request, response: Response, language: str="pt
 def health():
     return {"status": "ok", "storage": "browser+arena-sqlite" if ARENA_ENABLED else "browser", "audio_upload": cloud_ready()}
 
+# As telas usam #rota. Um endereço sem # (por exemplo /hoje) leva à mesma tela.
+SCREENS = set(re.findall(r'href="\./#([a-z0-9-]+)"', asset("rotas.html").decode()))
+
+
 @app.get("/", include_in_schema=False)
 @app.get("/{name}", include_in_schema=False)
 def frontend(name: str = "index.html"):
+    if name in SCREENS:
+        return Response(status_code=307, headers={"Location": "/#" + name})
     if name not in FILES:
         raise HTTPException(404)
     mime = guess_type(name)[0] or "application/octet-stream"

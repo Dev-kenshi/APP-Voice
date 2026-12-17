@@ -316,7 +316,7 @@ nav svg{width:22px;height:22px;flex-shrink:0}body{padding-left:180px}#status:not
 #bird{vertical-align:middle;width:38px;height:32px}#voiceBand{position:sticky;top:0;background:var(--panel);padding:12px;border:2px solid var(--danger);z-index:4;color:var(--danger);border-radius:16px}
 #voiceBand[hidden],body.task nav#nav{display:none}body.task{padding-left:0}.map button{max-width:60%;background:#d6f3e9;color:#102733}.map button.won{background:#ffda95}.atlasStack>*{margin-block:8px}
 @media(max-width:899px){body{padding-left:100px}nav#nav{width:100px;padding:48px 4px}nav#nav a{font-size:.85rem;flex-direction:column;text-align:center;padding:10px 2px}#status:not(:empty){left:110px}.atlasToday{grid-template-columns:1fr}.atlasScene svg{max-height:280px}}
-@media(max-width:599px){body{padding-left:0}header{padding:8px 16px}.brand{font-size:1.25rem}main{padding:8px 16px calc(132px + env(safe-area-inset-bottom))}nav#nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));top:auto;bottom:0;left:0;right:0;width:100%;height:auto;max-height:35dvh;gap:0;padding:4px 0 calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-right:0}nav#nav a:last-child{grid-column:auto}nav#nav a{font-size:.78rem;line-height:1.25;gap:4px;padding:8px 0;justify-content:center;overflow-wrap:anywhere}#status:not(:empty){left:12px;bottom:90px}.atlasToday{gap:12px}.atlasToday .lead{padding:16px}.atlasScene svg{max-height:25svh}.atlasHead{margin-bottom:8px}.atlasToday .row>*{font-size:.9rem;padding:10px 4px;flex:1 1 110px}body:has(input:not([type=checkbox],[type=radio],[type=file],[type=range]):focus,textarea:focus) nav#nav{display:none}.panel .btn,main button{margin-block:3px}.row button{margin:0}#hero #pitch p{max-width:100%}}
+@media(max-width:599px){body{padding-left:0}header{padding:8px 16px}.brand{font-size:1.25rem}main{padding:8px 16px calc(132px + env(safe-area-inset-bottom))}nav#nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));top:auto;bottom:0;left:0;right:0;width:100%;height:auto;max-height:35dvh;gap:0;padding:4px 0 calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-right:0}nav#nav a:last-child{grid-column:auto}nav#nav a{font-size:.78rem;line-height:1.25;gap:4px;padding:8px 0;justify-content:center;overflow-wrap:anywhere}#status:not(:empty){left:12px;bottom:90px}.atlasToday{gap:12px}.atlasToday .lead{padding:16px}.atlasScene svg{max-height:25svh}.atlasHead{margin-bottom:8px}.atlasToday .row>*{font-size:.9rem;padding:10px 4px;flex:1 1 110px}body:has(input:not([type=checkbox],[type=radio],[type=file],[type=range]):focus,textarea:focus) nav#nav{display:none}.panel .btn,main button{margin-block:3px}.row button{margin:0}#hero #pitch p{max-width:100%}}
 @media(max-height:580px){.atlasScene svg{max-height:110px}.atlasToday{gap:8px}nav#nav{padding-top:4px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* O tema do aplicativo é independente da página institucional. */
@@ -355,6 +355,7 @@ main :is(video,audio){max-width:100%}
  .school .topline #atlasTrack{width:100%!important;max-width:100%!important}
  body:has(textarea:focus,input:focus) #status:not(:empty){bottom:auto;top:8px}
 }
+@media(max-width:374px){nav#nav a{font-size:.66rem}}
 @media(min-width:600px) and (max-height:460px){nav#nav{padding-block:8px;gap:4px}}
 @media(prefers-reduced-motion:reduce){main :is(button,.btn,.topic,.routeCard):is(:hover,:active){transform:none!important}}
 @media(forced-colors:active){#nav a.current,button,.btn{border:2px solid ButtonText}#nav a.current{text-decoration:underline}}
@@ -493,9 +494,9 @@ function atlasShelf(){
 }
 function atlasProfile(){
  const attempts=state.logs.filter(x=>x.kind==='Mercado independente')
- show('<h2>Perfil de '+e(state.name)+'</h2><div class="row">'+a('Conta e privacidade','settings')+a('Transferir perfil','transferir')+a('Desafiar um amigo','desafio')+a('Dispositivos','clip')+a('Desenvolvimento','desenvolvimento')+'</div><br>'+panel('Minha evolução','<p>'+state.xp+' XP · '+state.cards.length+' cartões · '+state.projects.length+' projetos</p><p>Mercado • '+attempts.filter(x=>x.ok).length+' acertos em '+attempts.length+' tentativas independentes. '+state.logs.filter(x=>x.kind==='Mercado assistido').length+' tentativas assistidas no histórico mantido.</p>'+a('Diário e agenda','diary')+' '+a('Metas','study'))+
+ show('<h2>Perfil de '+e(state.name)+'</h2><div class="row">'+a('Conta e privacidade','settings')+a('Transferir perfil','transferir')+a('Desafiar um amigo','desafio')+a('Dispositivos','clip')+'</div><br>'+panel('Minha evolução','<p>'+state.xp+' XP · '+state.cards.length+' cartões · '+state.projects.length+' projetos</p><p>Mercado • '+attempts.filter(x=>x.ok).length+' acertos em '+attempts.length+' tentativas independentes. '+state.logs.filter(x=>x.kind==='Mercado assistido').length+' tentativas assistidas no histórico mantido.</p>'+a('Diário e agenda','diary')+' '+a('Metas','study'))+
  panel('Acessibilidade',btn(atlasState().focus?'Sair do modo foco':'Modo foco','atlasFocus()')+' '+btn('Alternar tema','theme()')+' '+btn(atlasState().mute?'Ativar leitura':'Desativar leitura','atlasMute()')+'<p>O modo foco remove o cenário e as animações. A leitura só começa quando solicitada.</p>')+
- panel('Estudos visuais','<p>Compare a mesma missão. O atlas mantém a rota inteira visível. A oficina amplia a vila. O caderno reduz a cor.</p><div class="row">'+['Atlas','Oficina','Caderno'].map((x,i)=>btn(x,'atlasLook('+i+')')).join('')+'</div>')+a('Planos','plans')+' '+a('Sobre o Vozilha','home'))
+ panel('Estudos visuais','<p>Compare a mesma missão. O atlas mantém a rota inteira visível. A oficina amplia a vila. O caderno reduz a cor.</p><div class="row">'+['Atlas','Oficina','Caderno'].map((x,i)=>btn(x,'atlasLook('+i+')')).join('')+'</div>')+a('Sobre o Vozilha','home')+(location.protocol==='file:'?'':' <a class="btn soft" href="./rotas.html">Todos os atalhos</a>'))
 }
 function atlasLook(i){atlasState().look=['atlas','workshop','book'][i];save();location.hash='hoje'}
 function atlasFocus(){atlasState().focus=!atlasState().focus;save();atlasRoute()}
@@ -569,8 +570,20 @@ function atlasSelect(mask){
  if(!z&&!v('q'))return note('Escreva uma pergunta primeiro.')
  const s=atlasState();s.draft??={};s.draft.inquiry=z||v('q');s.topic=2;save();location.hash='livre'
 }
-const atlasLabels={pt:['Hoje','Mundo','Capturar','Acervo','Perfil'],en:['Today','World','Capture','Library','Profile'],es:['Hoy','Mundo','Capturar','Biblioteca','Perfil']}
-const atlasIcons=['M3 11L12 3 21 11V21H15V14H9V21H3Z','M3 6L9 3 15 6 21 3V18L15 21 9 18 3 21ZM9 3V18M15 6V21','M8 7A4 4 0 0 1 16 7V11A4 4 0 0 1 8 11ZM5 11A7 7 0 0 0 19 11M12 18V22','M3 4H9L12 6 15 4H21V20H15L12 22 9 20H3ZM12 6V22','M8 7A4 4 0 1 0 16 7A4 4 0 1 0 8 7M4 21A8 7 0 0 1 20 21Z']
+const atlasLabels={pt:['Hoje','Mundo','Jogar','Capturar','Acervo','Perfil'],en:['Today','World','Play','Capture','Library','Profile'],es:['Hoy','Mundo','Jugar','Capturar','Biblioteca','Perfil']}
+const atlasIcons=['M3 11L12 3 21 11V21H15V14H9V21H3Z','M3 6L9 3 15 6 21 3V18L15 21 9 18 3 21ZM9 3V18M15 6V21','M7 7H17A5 5 0 0 1 21 17L17 15H7L3 17A5 5 0 0 1 7 7ZM8 9V13M6 11H10M16 11H16.1','M8 7A4 4 0 0 1 16 7V11A4 4 0 0 1 8 11ZM5 11A7 7 0 0 0 19 11M12 18V22','M3 4H9L12 6 15 4H21V20H15L12 22 9 20H3ZM12 6V22','M8 7A4 4 0 1 0 16 7A4 4 0 1 0 8 7M4 21A8 7 0 0 1 20 21Z']
+// Tudo o que se joga sozinho ou com um amigo fica a um toque do Início.
+function atlasPlay(){
+ const card=(t,d,links)=>panel(t,'<p>'+d+'</p><div class="row">'+links+'</div>')
+ const page=(t,f)=>'<a class="btn primary" href="./'+f+'">'+t+'</a>'
+ // O arquivo único não leva as páginas da Arena e das ilhas.
+ const web=location.protocol!=='file:'
+ show('<h2>Jogar</h2><p>Partidas curtas para praticar o que você estuda. Todos os jogos desta tela funcionam sem outra pessoa conectada.</p>'+
+  (web?card('Treino da raposa','Cinco perguntas por tema, sem cronômetro.',page('Treinar','arena.html'))+card('Cinco ilhas','Cinco minijogos de raciocínio e estudo.',page('Explorar ilhas','ilhas.html')):'')+
+  card('Jogos da raposa','Memória, atenção e cálculo, com recorde pessoal.',a('Ver jogos','jogos','primary')+a('Desafio de raciocínio','raciocinio')+a('Laboratório','laboratorio'))+
+  card('Arquipélago','Missões em que cada acerto acende um farol.',a('Abrir mapa','mundo','primary')+a('Próxima missão','play')+a('Mapa clássico','map')+a('Mercado','missao'))+
+  card('Desafiar um amigo','Envie uma pergunta por link. Cada um responde no próprio aparelho, sem sala ao vivo.',a('Criar convite','desafio','primary')))
+}
 function atlasWorld(){
  map()
  el('view').insertAdjacentHTML('afterbegin','<div class="row">'+a('Todas as áreas','areas')+' '+a('Mercado','missao','')+a('Lua','lua')+a('Minha pergunta','livre')+a('Treino','treino')+'</div><br>')
@@ -637,7 +650,7 @@ function atlasRoute(){
   atlasAccess(true)
   return
  }
- const pages={...(typeof schoolPages==='function'?schoolPages(h):{}),oficina:studio,fontes:studioSources,autonomia:studioProof,areas:atlasAreas,hoje:atlasToday,mundo:atlasWorld,missao:atlasMission,lua:()=>atlasFree(true),livre:()=>atlasFree(false),minuto:atlasMinute,acervo:atlasShelf,perfil:atlasProfile,audio:atlasCapture}
+ const pages={...(typeof schoolPages==='function'?schoolPages(h):{}),oficina:studio,fontes:studioSources,autonomia:studioProof,areas:atlasAreas,hoje:atlasToday,jogar:atlasPlay,mundo:atlasWorld,missao:atlasMission,lua:()=>atlasFree(true),livre:()=>atlasFree(false),minuto:atlasMinute,acervo:atlasShelf,perfil:atlasProfile,audio:atlasCapture}
  document.body.classList.toggle('focusMode',!!atlasState().focus)
  document.body.classList.toggle('task',h==='missao'||/^(?:aula|projeto)-[0-9]/.test(h))
  if(Object.hasOwn(pages,h)){
@@ -645,10 +658,11 @@ function atlasRoute(){
   el('hero').hidden=true;route=h;pages[h]()
  }else if(Object.hasOwn(Object.prototype,h))location.hash='hoje'
  else labRoute()
- const group=[['hoje','home','minuto','resultado-treino','agenda','manual'],['areas','texto','study','mundo','map','play','missao','lua','livre','treino'],['audio','clip','importar'],['acervo','deck','tutor','nilo','diary','oficina','fontes','autonomia'],['perfil','desafio','laboratorio','perfil-estudo','jogos','raciocinio','lembretes','settings','desenvolvimento','transferir','piloto','plans']]
+ const group=[['hoje','home','minuto','resultado-treino','agenda','manual'],['areas','texto','study','lua','livre','treino'],['jogar','mundo','map','play','missao','desafio','laboratorio','jogos','raciocinio'],['audio','clip','importar'],['acervo','deck','tutor','nilo','diary','oficina','fontes','autonomia'],['perfil','perfil-estudo','lembretes','settings','desenvolvimento','transferir','piloto','plans']]
  const labels=[...(atlasLabels[state.lang]||atlasLabels.pt)]
  labels[1]=({pt:'Trilhas',en:'Paths',es:'Rutas'})[state.lang]||'Trilhas'
  if(/^(?:trilha|aula|projeto)-/.test(h))group[1].push(h)
+ if(h.startsWith('convite-'))group[2].push(h)
  el('nav').innerHTML=group.map((list,i)=>'<a '+(list.includes(h)?'class="current" aria-current="page" ':'')+'href="#'+list[0]+'"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="'+atlasIcons[i]+'"/></svg>'+labels[i]+'</a>').join('')
  atlasAccess(false)
  if(['acervo','deck','treino','tutor','study','diary'].includes(h))el('view').insertAdjacentHTML('afterbegin',studioLinks())

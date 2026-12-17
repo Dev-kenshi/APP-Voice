@@ -4,7 +4,7 @@ const base='http://127.0.0.1:8376';
 async function run(){
  const get=async path=>{const res=await fetch(base+path);assert.equal(res.status,200);return res.text()};
  const html=await get('/arena.html'),bank=await get('/arena-pratica.js');
- assert.match(await get('/trilhas.js'),/Jogar na Arena/);
+ assert.match(await get('/atlas.js'),/arena\.html/);
  new vm.Script((await get('/ilhas.html')).split('<script>')[1].split('</script>')[0]);
  function player(){
   const nodes={}, noop=()=>{},node=id=>nodes[id]??={id,value:id==='topic'?'ingles':'duelo',addEventListener:noop,setAttribute:noop,focus:noop,querySelector:node};
