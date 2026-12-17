@@ -1,5 +1,5 @@
 // Chrome descartável em loopback. Sem dados de visitantes.
-const {chromium}=require('playwright-core'),assert=require('node:assert/strict'),fs=require('node:fs')
+const {chromium}=require('./com_idade.cjs'),assert=require('node:assert/strict'),fs=require('node:fs')
 const url='http://127.0.0.1:8081/',report={routes:[],errors:[]}
 function office(){
  return require('node:child_process').execFileSync('python',['-c',`import io,sys,zipfile

@@ -8,6 +8,7 @@ global.document={body:{classList:{toggle(){},remove(){},contains(){return false}
 global.scrollTo=()=>{}
 global.location={hash:'#home',protocol:'file:'}
 global.localStorage={setItem(k,v){cache[k]=v},getItem(k){return cache[k]}}
+localStorage.setItem('vozilha-idade',JSON.stringify({faixa:'adulto',ate:'',legado:true}))
 global.setTimeout=()=>1
 const html=fs.readFileSync('_site/index.html','utf8')
 const scriptNames=Array.from(html.matchAll(/<script src="(.*?)"><\/script>/g),m=>m[1])

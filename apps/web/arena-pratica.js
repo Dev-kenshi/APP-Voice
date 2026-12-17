@@ -1,3 +1,9 @@
+// Sem faixa de idade liberada neste aparelho, a página volta à pergunta inicial.
+if (typeof location !== 'undefined' && typeof localStorage !== 'undefined') {
+  let x = null;
+  try { x = JSON.parse(localStorage.getItem('vozilha-idade')) } catch {}
+  if (!['teen', 'adulto'].includes(x?.faixa)) location.replace('./#hoje');
+}
 // Exercícios locais independentes das perguntas de partidas entre jogadores.
 (() => {
   const card = (prompt, options, answer, explanation) => ({prompt, options, answer, explanation});

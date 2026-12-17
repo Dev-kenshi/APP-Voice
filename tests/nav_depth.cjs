@@ -1,6 +1,6 @@
 /* Mede quantos toques separam o Início (#hoje) de cada tela, só por links visíveis.
    Uso: BASE=http://127.0.0.1:8081/ node tests/nav_depth.cjs   (MAX=3 por padrão) */
-const {chromium}=require('playwright-core'),fs=require('fs')
+const {chromium}=require('./com_idade.cjs'),fs=require('fs')
 const BASE=process.env.BASE||'http://127.0.0.1:8081/',MAX=Number(process.env.MAX||3)
 const all=[...fs.readFileSync('apps/web/rotas.html','utf8').matchAll(/class="item" href="\.\/(#[^"]+)"/g)].map(x=>x[1])
 const exempt=new Set(['#resultado-treino','#reaplicar']) // só existem depois de um treino concluído

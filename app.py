@@ -7,7 +7,7 @@ from pathlib import Path
 
 WEB = Path(__file__).resolve().parent / "apps" / "web"
 FILES = ("index.html", "style.css", "app.js", "arte.js", "engine.js",
-         "campaign.js", "clip.jpg", "app.webmanifest", "logo.svg", "sw.js", "lab.js", "atlas.js", "trilhas.js", "farol.js",
+         "campaign.js", "clip.jpg", "app.webmanifest", "logo.svg", "sw.js", "lab.js", "atlas.js", "trilhas.js", "farol.js", "comecar.js", "comecar.js",
          "rotas.html", "arena.html", "ilhas.html", "arena-pratica.js")
 
 
@@ -61,6 +61,16 @@ ARENA_ENABLED = bool(supabase_config()) or (os.getenv("VOZ_ARENA") == "1" and no
 if ARENA_ENABLED:
     from services.arena import router as arena_router
     app.include_router(arena_router)
+
+# Sem as chaves do Supabase, estas rotas respondem 503 e o app segue só no aparelho.
+from services.accounts import router as account_router, metrics as metrics_router, enabled as accounts_enabled
+app.include_router(account_router)
+app.include_router(metrics_router)
+
+# Sem as chaves do Supabase, estas rotas respondem 503 e o app segue só no aparelho.
+from services.accounts import router as account_router, metrics as metrics_router, enabled as accounts_enabled
+app.include_router(account_router)
+app.include_router(metrics_router)
 
 @app.get("/rotas.html", include_in_schema=False)
 @app.get("/arena.html", include_in_schema=False)
@@ -155,7 +165,7 @@ def health():
     return {"status": "ok", "storage": "browser+arena-" + ("supabase" if supabase_config() else "sqlite") if ARENA_ENABLED else "browser", "audio_upload": cloud_ready()}
 
 # As telas usam #rota. Um endereço sem # (por exemplo /hoje) leva à mesma tela.
-SCREENS = set(re.findall(r'href="\./#([a-z0-9-]+)"', asset("rotas.html").decode()))
+SCREENS = set(re.findall(r'href="\./#([a-z0-9-]+)"', asset("rotas.html").decode())) | {"entrar", "nova-senha"}
 
 
 @app.get("/", include_in_schema=False)
@@ -171,6 +181,10 @@ def frontend(name: str = "index.html"):
         data = data.replace("card('Treino da raposa','Cinco perguntas por tema, sem cronômetro.',page('Treinar'".encode(),
                             "card('Arena','Duelo ou dupla com código de sala, ou treino individual.',page('Abrir Arena'".encode(), 1)
         data = data.replace(" Todos os jogos desta tela funcionam sem outra pessoa conectada.".encode(), b"", 1)
+    if accounts_enabled() and name == "comecar.js":
+        data = data.replace(b"const contasOnline=false", b"const contasOnline=true", 1)
+    if accounts_enabled() and name == "comecar.js":
+        data = data.replace(b"const contasOnline=false", b"const contasOnline=true", 1)
     return Response(data, media_type=mime, headers={
         "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
         "Cache-Control": "no-cache", "Referrer-Policy": "no-referrer"})

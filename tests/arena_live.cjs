@@ -1,5 +1,5 @@
 /* Duas pessoas no Chrome, Supabase simulado. Requer uvicorn arena_cloud_app:app --app-dir tests na porta 8378. */
-const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
+const {chromium}=require('./com_idade.cjs'),assert=require('node:assert/strict')
 const BASE='http://127.0.0.1:8378/'
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME,channel:process.env.CHROME?undefined:'chrome'}),socks=[],errors=[]

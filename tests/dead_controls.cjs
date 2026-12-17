@@ -1,6 +1,6 @@
 /* Clica em cada botão visível de cada tela, em perfil novo, e acusa os que não produzem efeito algum.
    Uso: BASE=http://127.0.0.1:8081/ node tests/dead_controls.cjs [rota...] */
-const {chromium}=require('playwright-core'),fs=require('fs')
+const {chromium}=require('./com_idade.cjs'),fs=require('fs')
 const BASE=process.env.BASE||'http://127.0.0.1:8081/'
 const fixed=[...fs.readFileSync('apps/web/rotas.html','utf8').matchAll(/class="item" href="\.\/(#[^"]+)"/g)].map(x=>x[1]).filter(h=>!/-\d/.test(h))
 const routes=process.argv.slice(2).length?process.argv.slice(2):[...new Set([...fixed,'#jogar','#trilha-0','#aula-0-0','#projeto-0','#convite-0-0','arena.html','ilhas.html','rotas.html'])]
