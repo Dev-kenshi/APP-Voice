@@ -1,0 +1,60 @@
+const {chromium}=require('playwright-core');
+const a=require('node:assert/strict');
+const base=process.env.PROTOTYPE_URL||'http://127.0.0.1:8379';
+const intro='vozilha-ilha-v2:primeira-apresentacao',deadline='vozilha-ilha-v2:en-work-report-friday',last='I will send the report on Friday.';
+(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,
+  args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ try{
+  const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce',serviceWorkers:'block'});
+  const p=await c.newPage(),freq=[],errors=[];
+  p.setDefaultTimeout(12000);p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>freq.push(r.url()));
+  await p.addInitScript(()=>{localStorage.setItem('vozilha-idade',JSON.stringify({faixa:'adulto',ate:'',legado:true}));if(location.pathname==='/ilha-lab.html'&&!localStorage.getItem('vozilha-ilha-v1')){
+   localStorage.setItem('vozilha-ilha-v1','{"primeira-apresentacao":25}');
+   localStorage.setItem('vozilha-v2','{"xp":70,"t":"do not touch"}');
+  }});
+  await p.goto(base+'/#jogar');
+  await p.getByText('Jogos da raposa',{exact:true}).first().waitFor();
+  a.equal(await p.getByRole('link',{name:'Abrir ilha experimental'}).count(),0);
+  await p.goto(base+'/?experimento=ilha#jogar');
+  await p.getByRole('link',{name:'Abrir ilha experimental'}).click();
+  await p.locator('canvas').waitFor();a.equal(await p.locator('#xp').textContent(),'25 XP');
+  a.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await p.getByRole('button',{name:'Prazo do relatório'}).click();
+  a.ok(await p.getByText('When will you send the report?',{exact:true}).isVisible());
+  a.ok(!freq.some(x=>x.includes('vozilha-deadline.mp4')));
+  await p.getByText('Ver cena de 8 segundos',{exact:true}).click();
+  await p.locator('video').evaluate(v=>v.load());
+  await p.waitForFunction(()=>{const v=document.querySelector('video');return v?.readyState>=1&&Math.abs(v.duration-8)<.1});
+  await p.locator('video').evaluate(v=>{v.currentTime=5});
+  await p.waitForFunction(()=>{const v=document.querySelector('video');return !v.seeking&&v.currentTime>=5});
+  await p.getByRole('button',{name:/Começar missão/}).click();
+  a.ok(await p.locator('#answer').evaluate(x=>x===document.activeElement));
+  await p.locator('#answer').fill('I will send the report by Friday');
+  await p.getByRole('button',{name:'Validar resposta'}).click();
+  a.match(await p.locator('#result').textContent(),/até sexta/);
+  a.equal(await p.locator('#xp').textContent(),'25 XP');
+  await p.locator('#answer').fill(last);await p.getByRole('button',{name:'Validar resposta'}).click();
+  a.equal(await p.locator('#xp').textContent(),'50 XP');
+  a.equal(await p.getByRole('button',{name:'Revisar sem dica'}).isVisible(),false);
+  a.equal(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).xp,deadline),25);
+  await p.evaluate(k=>{const r=JSON.parse(localStorage.getItem(k));r.at-=86401000;localStorage.setItem(k,JSON.stringify(r));},deadline);
+  await p.goto(base+'/ilha-lab.html?sem3d');
+  a.equal(await p.locator('canvas').count(),0);
+  await p.getByRole('button',{name:'Prazo do relatório'}).click();
+  await p.getByRole('button',{name:'Revisar sem dica'}).click();
+  a.equal(await p.getByText('Ver uma dica',{exact:true}).isVisible(),false);
+  await p.locator('#answer').fill(last);await p.getByRole('button',{name:'Validar resposta'}).click();
+  a.match(await p.locator('#review-state').textContent(),/concluída/);
+  a.equal(await p.locator('#xp').textContent(),'50 XP');
+  a.equal(await p.evaluate(()=>localStorage.getItem('vozilha-v2')),'{"xp":70,"t":"do not touch"}');
+  await p.evaluate(()=>localStorage.setItem('vozilha-kids','true'));
+  await p.reload();await p.getByText('Este laboratório é um piloto para adultos.',{exact:false}).waitFor();
+  a.equal(await p.locator('canvas').count(),0);
+  a.deepEqual(errors,[]);
+  a.equal(freq.some(u=>!u.startsWith(base)),false);
+  const range=await fetch(base+'/vozilha-deadline.mp4',{headers:{Range:'bytes=0-1023'}});
+  a.equal(range.status,206);a.equal((await range.arrayBuffer()).byteLength,1024);
+  console.log('OK: launcher opt-in, WebGL2 390 px, foco, vídeo sob demanda/seek, Range 206, XP antigo e idempotente, prazo, D1 via relógio sintético, fallback, bloqueio Kids e zero serviços externos.');
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

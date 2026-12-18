@@ -591,6 +591,7 @@ function atlasPlay(){
  const web=location.protocol!=='file:'
  show('<h2>Jogar</h2><p>Partidas curtas para praticar o que você estuda. Todos os jogos desta tela funcionam sem outra pessoa conectada.</p>'+
   (web?card('Treino da raposa','Cinco perguntas por tema, sem cronômetro.',page('Treinar','arena.html'))+card('Cinco ilhas','Cinco minijogos de raciocínio e estudo.',page('Explorar ilhas','ilhas.html')):'')+
+  (web&&!kidsAtivo()&&new URLSearchParams(location.search).get('experimento')==='ilha'?card('Ilha do Conhecimento','Piloto para adultos: duas missões de inglês, com ou sem 3D.',page('Abrir ilha experimental','ilha-lab.html')):'')+
   card('Jogos da raposa','Memória, atenção e cálculo, com recorde pessoal.',a('Ver jogos','jogos','primary')+a('Desafio de raciocínio','raciocinio')+a('Laboratório','laboratorio'))+
   card('Arquipélago','Missões em que cada acerto acende um farol.',a('Abrir mapa','mundo','primary')+a('Próxima missão','play')+a('Mapa clássico','map')+a('Mercado','missao'))+
   card('Desafiar um amigo','Envie uma pergunta por link. Cada um responde no próprio aparelho, sem sala ao vivo.',a('Criar convite','desafio','primary')))

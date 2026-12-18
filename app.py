@@ -8,12 +8,13 @@ from pathlib import Path
 WEB = Path(__file__).resolve().parent / "apps" / "web"
 FILES = ("index.html", "style.css", "app.js", "arte.js", "engine.js",
          "campaign.js", "clip.jpg", "app.webmanifest", "logo.svg", "sw.js", "lab.js", "atlas.js", "trilhas.js", "farol.js", "comecar.js", "familia.js",
-         "rotas.html", "arena.html", "ilhas.html", "arena-pratica.js")
+         "rotas.html", "arena.html", "ilhas.html", "arena-pratica.js",
+         "ilha-lab.html", "vozilha-deadline.mp4", "vozilha-deadline-poster.png", "vozilha-deadline.vtt")
 
 
 def asset(name):
     data = (WEB / name).read_bytes()
-    if name == "clip.jpg":
+    if name.endswith((".jpg", ".png", ".mp4")):
         return data
     text = data.decode()
     if name == "app.webmanifest":
@@ -51,6 +52,7 @@ if __name__ == "__main__" and "--pages" in sys.argv:
     sys.exit(0)
 
 from fastapi import FastAPI, HTTPException, Response, Request
+from fastapi.responses import FileResponse
 from mimetypes import guess_type
 import os
 app=FastAPI(title="Vozilha Web", version="1.2",openapi_url=None if os.getenv("VOZ_RESTRICTED")=="1" else "/openapi.json")
@@ -91,6 +93,28 @@ def arena_view(request: Request):
             "script-src 'self' " + hashes
         )
     })
+
+@app.get("/ilha-lab.html", include_in_schema=False)
+def lab_island():
+    html = asset("ilha-lab.html").decode()
+    hashes = " ".join(
+        "'sha256-" + base64.b64encode(hashlib.sha256(script.encode()).digest()).decode() + "'"
+        for script in re.findall(r"<script>(.*?)</script>", html, re.S)
+    )
+    return Response(html, media_type="text/html", headers={
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": (
+            "default-src 'none'; style-src 'unsafe-inline'; media-src 'self'; img-src 'self'; "
+            "connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; "
+            "script-src " + hashes
+        )
+    })
+
+
+@app.get("/vozilha-deadline.mp4", include_in_schema=False)
+def lab_video():
+    return FileResponse(WEB / "vozilha-deadline.mp4", media_type="video/mp4")
+
 
 @app.get("/arena-pratica.js", include_in_schema=False)
 def arena_practice():

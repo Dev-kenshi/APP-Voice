@@ -6,3 +6,6 @@
 *.step binary
 *.jpg binary
 *.png binary
+
+# Generated bundle includes upstream Three.js shader whitespace.
+apps/web/ilha-lab.html -diff -whitespace
