@@ -1,4 +1,5 @@
 # Vozilha • guia de desenvolvimento
+P2: preservar os dois projetos gratuitos existentes. Testar PostgreSQL apenas em contêiner descartável até haver projeto Vozilha dedicado.
 
 O Vozilha ensina a aprender com autonomia. O aluno escolhe um objetivo, pratica, explica de memória e tenta aplicar a ideia em outro contexto. Trabalhe em português brasileiro. Preserve a página institucional em pixel art, a raposa Nilo e a interface clara do app. Prefira escolhas por toque, exemplos preenchidos e texto opcional.
 

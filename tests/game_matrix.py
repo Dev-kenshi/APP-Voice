@@ -120,6 +120,30 @@ def evidence():
             record(197, db.execute("SELECT count(*) FROM arena_rooms").fetchone()==(1,) and
                    not db.execute("SELECT code FROM arena_rooms WHERE code IN (?,?)",(a["code"],b["code"])).fetchall(),
                    "Após TTL só restou a nova sala no SQLite")
+        # Repete o mesmo duelo com os padrões de desempenho trocados.
+        placares = []
+        sigilo = []
+        for forte in (0, 1):
+            with patch("services.arena.deck", return_value=decks[1]):
+                arena.iniciar()
+            for rodada, item in enumerate(decks[1], 1):
+                certo = item["answer"]
+                errado = (certo + 1) % len(item["options"])
+                escolhas = [certo if j == forte or rodada <= 2 else errado for j in (0, 1)]
+                primeiro = rodada % 2
+                segundo = 1 - primeiro
+                antes = estado(segundo, arena.cred[segundo])
+                arena.ok(primeiro, "answer", **arena.cred[primeiro], round=rodada, choice=escolhas[primeiro])
+                espera = estado(segundo, arena.cred[segundo])
+                final = arena.ok(segundo, "answer", **arena.cred[segundo], round=rodada, choice=escolhas[segundo])
+                sigilo.append(
+                    espera == {**antes, "answered": [j == primeiro for j in (0, 1)]}
+                    and final["feedback"][-1]["choices"] == [item["options"][i] for i in escolhas]
+                )
+            placares.append(final["scores"])
+        record(87, placares == [[5, 2], [2, 5]], "Mesmo baralho com papéis invertidos produziu 5 a 2 e 2 a 5")
+        record(88, len(sigilo) == 10 and all(sigilo),
+               "Em dez rodadas só answered mudou antes da resolução e ambas as escolhas apareceram depois")
     finally:
         arena.doCleanups()
 
