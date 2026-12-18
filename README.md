@@ -1,4 +1,5 @@
 # Vozilha • APP-Voice
+**Fase P2** • [Guia de infraestrutura e resultados](docs/game/P2.md). O modo local continua disponível sem Supabase.
 
 **Desenvolvimento** • [Comece pelo guia do Claude](CLAUDE.md) e consulte o [estado da execução](EXECUTION-STATE.md). Com as dependências de desenvolvimento instaladas, rode `python scripts/check.py`.
 

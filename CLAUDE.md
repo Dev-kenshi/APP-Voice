@@ -1,13 +1,14 @@
 # Vozilha • guia de desenvolvimento
+P2: preservar os dois projetos gratuitos existentes. Testar PostgreSQL apenas em contêiner descartável até haver projeto Vozilha dedicado.
 
 O Vozilha ensina a aprender com autonomia. O aluno escolhe um objetivo, pratica, explica de memória e tenta aplicar a ideia em outro contexto. Trabalhe em português brasileiro. Preserve a página institucional em pixel art, a raposa Nilo e a interface clara do app. Prefira escolhas por toque, exemplos preenchidos e texto opcional.
 
 ## Retomar o desenvolvimento
 
-Retome em `work/vozilha-400`. Confira EXECUTION-STATE.md e TESTING.md para o estado de 17/12.
+Confira a main e a prévia `work/p2-verificacao`. Leia docs/game/P2.md. Confira EXECUTION-STATE.md e TESTING.md para o estado de 17/12.
 
 1. Leia [EXECUTION-STATE.md](EXECUTION-STATE.md), [pendências](docs/quality/KNOWN-ISSUES.md) e [jornadas](docs/product/USER-JOURNEYS.md). Confira `git status --short --branch`, `git log -5 --oneline` e diferenças locais. Preserve alterações já feitas.
-2. Use a branch de trabalho `claude/vozilha-10x` ou uma derivada. Confira mudanças posteriores na main. Não force atualização nem faça publicação em produção sem pedido do responsável. Um push na main dispara o fluxo de publicação.
+2. Use uma branch derivada da revisão mais recente verificada. Confira mudanças posteriores na main. Não force atualização nem faça publicação em produção sem pedido do responsável. Um push na main dispara o fluxo de publicação.
 3. Rode a verificação local. Corrija primeiro regressões reproduzíveis. Evite recomeçar o projeto ou repetir auditorias concluídas.
 
 ## Instalação e testes

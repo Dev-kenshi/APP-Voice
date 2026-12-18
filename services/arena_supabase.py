@@ -1,5 +1,7 @@
 """Salas da Arena no Supabase. O servidor grava com a chave secreta e o Realtime só avisa que algo mudou."""
 import os
+import json
+from base64 import urlsafe_b64decode
 import re
 
 import httpx
@@ -21,6 +23,16 @@ def config():
                   "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_SUPABASE_ANON_KEY")
     if not re.fullmatch(r"https://[a-z0-9.-]+", url) or not secret or not public or secret == public:
         return None
+    # Never forward a misplaced administrative credential to Realtime clients.
+    # This checks key classification only. Supabase authenticates the key.
+    if not public.startswith("sb_publishable_"):
+        try:
+            _, payload, _ = public.split(".")
+            claims = json.loads(urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+            if not isinstance(claims, dict) or claims.get("role") != "anon":
+                return None
+        except (ValueError, UnicodeError):
+            return None
     return url, secret, public
 
 
