@@ -1,0 +1,31 @@
+name: Arena com Supabase descartável
+on:
+  push:
+    branches: [work/sala-p2]
+permissions:
+  contents: read
+jobs:
+  sala:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: pip install -q -r requirements.txt websockets
+      - name: Iniciar serviços descartáveis e migrar
+        run: |
+          supabase init
+          mkdir -p supabase/migrations
+          cp infrastructure/supabase/contas.sql supabase/migrations/20261218000001_contas.sql
+          cp infrastructure/supabase/arena.sql supabase/migrations/20261218000002_arena.sql
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor > /dev/null 2>&1 || { docker ps -a --format '{{.Names}} {{.Status}}'; exit 1; }
+      - run: python tests/sala_local.py
+      - if: always()
+        run: supabase stop --no-backup
