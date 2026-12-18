@@ -23,6 +23,6 @@ jobs:
               assert 'vozilha' in page.lower()
               print('Página OK',path or '/')
               if path=='arena.html':
-                  print('Salas disponíveis', 'data-rooms="on"' in page)
+                  print('Salas disponíveis', 'data-rooms="on"' in page.split('<html',1)[1].split('>',1)[0])
           print('Banco Arena Supabase', 'supabase' in json.loads(read('api/health'))['storage'])
           print('Conta ativa',json.loads(read('api/v1/account/status'))['enabled'])
