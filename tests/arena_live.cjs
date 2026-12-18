@@ -35,7 +35,7 @@ const BASE='http://127.0.0.1:8378/'
  const n=A.calls;await A.waitForTimeout(4000);assert.ok(A.calls-n<=1,'consulta demais com Realtime ativo')
  // Queda do Realtime volta para a consulta periódica.
  for(const [,ws] of socks)await ws.close();await A.waitForTimeout(300)
- const m=A.calls;await A.waitForTimeout(4000);assert.ok(A.calls-m>=2,'sem consulta de reserva')
+ const m=A.calls;await A.waitForTimeout(5600);assert.ok(A.calls-m>=2,'sem consulta de reserva')
  on=false;await relay
  const C=await player(true)
  await C.context().grantPermissions(['clipboard-read','clipboard-write'],{origin:BASE})

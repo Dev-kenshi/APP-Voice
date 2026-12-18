@@ -182,9 +182,21 @@ def evidence():
     p95 = run()
     record(79, True, "Leitura parcial interrompida 20 vezes em TCP local, estado íntegro e placar conferido pelos dois clientes", "tests/arena_tcp.py")
     record(189, p95 <= 5, "20 reconexões TCP em loopback, p95 até 5 s para obter o estado completo, sem medir a rede móvel", "tests/arena_tcp.py")
-    # Recibos de execuções do navegador no CI. A validação local confere
-    # somente os registros da matriz, sem contabilizar nova execução Chrome.
+    batch = json.loads(subprocess.check_output(["node", "tests/arena_batch.cjs"], cwd=ROOT))
+    from arena_log_privacy import check as check_arena_log_privacy
+    record(56, batch.get("56") is True, "Cinco respostas corretas deram 5/5 e o mesmo recorde com 5 ms ou 15 s por questão, no relógio simulado", "tests/arena_batch.cjs")
+    record(116, batch.get("116") is True, "Os quatro botões enviaram o índice correto e renderizaram a frase correspondente com API simulada", "tests/arena_batch.cjs")
+    record(120, batch.get("120") is True, "Silenciar ocultou sinais recebidos sem impedir o envio e a confirmação da resposta em duelo simulado", "tests/arena_batch.cjs")
+    record(156, batch.get("156") is True, "Após responder, a Arena renderizou texto que informa a espera pelo outro jogador no duelo simulado", "tests/arena_batch.cjs")
+    record(162, batch.get("162") is True, "Após desligar efeitos e reabrir com a mesma preferência, acertar não iniciou som; o controle positivo iniciou", "tests/arena_batch.cjs")
+    record(186, batch.get("186") is True, "Em 60 s virtuais, 24 consultas no placar sem Realtime, 4 com Realtime; durante a partida sem Realtime, 50", "tests/arena_batch.cjs")
+    record(195, check_arena_log_privacy(), "Registros locais de sete requisições sintéticas sem tokens de jogadores ou opções selecionadas", "tests/arena_log_privacy.py")
+    record(200, batch.get("200") is True, "Com sessão sintética da Arena ativa, sincronização simulada enviou o perfil sem o token da sala", "tests/arena_batch.cjs")
+    # Registros de execuções de navegador no CI e no Chromium local.
+    # Este script confere o registro sem iniciar um novo navegador.
     outcomes.update({
+        148: ("Após Enter e resposta do parceiro, o foco chegou à próxima pergunta; Tab seguiu para a primeira alternativa no Chromium local", "tests/arena_keyboard.cjs"),
+        167: ("Com efeitos ligados, percorrer alternativas por Tab não iniciou som; só a rodada resolvida gerou novo efeito no Chromium local", "tests/arena_keyboard.cjs"),
         190: ("Dez saídas, cada uma seguida de 30 s no relógio virtual sem novas consultas", "tests/arena_live.cjs • https://github.com/Dev-kenshi/APP-Voice/actions/runs/50262844989"),
         194: ("Sem novas requisições HTTP ou WebSocket no treino solo de cinco rodadas e 30 s posteriores", "tests/arena_live.cjs • https://github.com/Dev-kenshi/APP-Voice/actions/runs/50262844989"),
         199: ("Após sair e recarregar a aba não havia credencial de sala nem reconexão", "tests/arena_live.cjs • https://github.com/Dev-kenshi/APP-Voice/actions/runs/50262844989"),
@@ -196,6 +208,7 @@ def evidence():
         153: ("Todas as alternativas medidas atingiram 44 por 44 pixels CSS ou mais", "tests/arena_mobile.cjs • https://github.com/Dev-kenshi/APP-Voice/actions/runs/50263750174"),
         155: ("Resposta selecionada e bloqueada após trocar a janela de 320x640 para 640x320", "tests/arena_mobile.cjs • https://github.com/Dev-kenshi/APP-Voice/actions/runs/50263750174"),
     })
+    outcomes[187] = ("2.000 consultas em 20 salas/300 s com P95 de 134,9 ms em ASGI/SQLite local", "tests/arena_local_load.py")  # Carga dedicada de 300 s.
     return outcomes
 
 

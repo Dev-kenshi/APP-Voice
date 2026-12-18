@@ -402,7 +402,7 @@ async function api(action,fields={}){
     if(!sync){busy=false;if($('notice').textContent==='Enviando…')$('notice').textContent=''}
     if(!sync||poll===controller){
       poll=null;
-      if(session)timer=setTimeout(()=>api('state'),failures?Math.min(12000,2000*failures):stale?50:liveOk?15000:document.hidden?3500:1200);
+      if(session)timer=setTimeout(()=>api('state'),failures?Math.min(12000,2000*failures):stale?50:liveOk?15000:document.hidden?3500:state?.status==='done'?2500:1200);
       stale=false;
     }
   }
