@@ -1,7 +1,7 @@
 name: P2 PostgreSQL
 on:
   push:
-    branches: [work/p2-verificacao]
+    branches: [work/p2-verificacao, work/p2-tcp]
 permissions:
   contents: read
 jobs:
@@ -50,6 +50,7 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt
       - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
       - run: python -m unittest discover -s tests -p 'test_*.py'
+      - run: python tests/game_matrix.py
       - name: Chrome isolado, sem contas externas
         run: |
           python -m uvicorn app:app --port 8377 --host 127.0.0.1 --log-level warning &

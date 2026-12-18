@@ -165,6 +165,10 @@ def evidence():
     record(83, respostas[1]==["Você venceu!","Raposa venceu!"], "Expressão da interface indicou vitória do criador em 3 a 2 para ambos")
     record(84, respostas[2]==["Vocês venceram!"]*2, "Expressão da interface indicou vitória conjunta em 4 mais 3")
     record(85, respostas[3]==["Meta ainda não alcançada"]*2, "Expressão da interface indicou meta não atingida em 3 mais 3")
+    from arena_tcp import run
+    p95 = run()
+    record(79, True, "Leitura parcial interrompida 20 vezes em TCP local, estado íntegro e placar conferido pelos dois clientes", "tests/arena_tcp.py")
+    record(189, p95 <= 5, "20 reconexões TCP em loopback, p95 até 5 s para obter o estado completo, sem medir a rede móvel", "tests/arena_tcp.py")
     return outcomes
 
 
