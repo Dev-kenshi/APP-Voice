@@ -1,0 +1,66 @@
+name: P2 PostgreSQL
+on:
+  push:
+    branches: [work/p2-verificacao]
+permissions:
+  contents: read
+jobs:
+  integracao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 3s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Simular papéis e usuários em banco descartável sem portas publicadas
+        run: |
+          docker exec -i ${{ job.services.db.id }} psql -X -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+          create role anon;
+          create role authenticated;
+          create role service_role bypassrls;
+          create schema auth;
+          create table auth.users (id uuid primary key);
+          SQL
+      - name: Reaplicar migrações e verificar acesso e conflitos
+        run: |
+          for script in infrastructure/supabase/{arena,contas}.sql infrastructure/supabase/{arena,contas}.sql tests/p2.sql; do
+            docker exec -i ${{ job.services.db.id }} psql -X -U postgres -v ON_ERROR_STOP=1 < "$script"
+          done
+  navegacao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python -m pip install -r requirements-dev.txt
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - run: python -m unittest discover -s tests -p 'test_*.py'
+      - name: Chrome isolado, sem contas externas
+        run: |
+          python -m uvicorn app:app --port 8377 --host 127.0.0.1 --log-level warning &
+          web=$!
+          python -m uvicorn contas_app:app --app-dir tests --port 8379 --host 127.0.0.1 --log-level warning &
+          contas=$!
+          python -m uvicorn arena_cloud_app:app --app-dir tests --port 8378 --host 127.0.0.1 --log-level warning &
+          arena=$!
+          python app.py --pages
+          python -m http.server 8081 --bind 127.0.0.1 --directory _site >/dev/null 2>&1 &
+          pages=$!
+          trap 'kill "$web" "$contas" "$arena" "$pages" || true' EXIT
+          for port in 8377 8378 8379 8081; do curl -fs --retry 6 --retry-connrefused "http://127.0.0.1:$port/" -o /dev/null; done
+          for test in direct_urls viewport comecar contas_ui familia_ui arena_live nav_depth dead_controls; do node "tests/$test.cjs"; done

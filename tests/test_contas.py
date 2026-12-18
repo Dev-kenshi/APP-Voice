@@ -133,6 +133,19 @@ class TestContas(unittest.TestCase):
         usado = self.pessoa().get(API + f"confirm?token_hash={token}&type=recovery", follow_redirects=False)
         self.assertEqual(usado.headers["location"], "/#entrar")
 
+    def test_recuperacao_vinculada_a_sessao_e_ao_prazo(self):
+        email = "prazo@exemplo.test"
+        comum = self.criar(email, 30)
+        self.post(comum, "recover", email=email)
+        token = next(t for t, (_, k) in self.fake.links.items() if k == "recovery")
+        novo = self.pessoa()
+        novo.get(API + f"confirm?token_hash={token}&type=recovery", follow_redirects=False)
+        comum.cookies.set("vz_pw", novo.cookies["vz_pw"], path=accounts.PATH)
+        self.post(comum, "password", 403, senha="Outra-chave-99")
+        with patch.object(accounts, "time") as relogio:
+            relogio.time.return_value = time.time() + 901
+            self.post(novo, "password", 403, senha="Outra-chave-99")
+
     def test_13_anos_nao_cria_nem_burla(self):
         c = self.pessoa()
         dados = dict(email="e@exemplo.test", senha=SENHA, aceite=True, versao=accounts.TERMS)

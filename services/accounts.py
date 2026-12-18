@@ -1,6 +1,7 @@
 """Contas com Supabase Auth. Senhas, hash e e-mails ficam no Supabase. Idade e permissões são decididas aqui."""
 from base64 import urlsafe_b64encode
 from hashlib import scrypt, sha256
+import hmac
 import json
 import os
 import re
@@ -295,11 +296,21 @@ def _recover(request, data):
     return JSONResponse({"mensagem": "Se houver uma conta, o link de recuperação chegará por e-mail."})
 
 
+def _recovery_signature(token, expires):
+    message = f"recovery:{expires}:{token}".encode()
+    return hmac.new(cloud.config()[1].encode(), message, sha256).hexdigest()
+
+
 def _new_password(request, data):
     # Só vale logo após o link de recuperação, marcado por cookie próprio.
-    if not request.cookies.get("vz_pw"):
+    expires, _, signature = request.cookies.get("vz_pw", "").partition(".")
+    token = request.cookies.get("vz_at")
+    if (not token or not re.fullmatch(r"[0-9]{1,12}", expires) or int(expires) <= time.time()
+            or not signature.isascii() or not secrets.compare_digest(signature, _recovery_signature(token, expires))):
         raise HTTPException(403, "Abra o link de recuperação enviado por e-mail.")
     person = _person(request, need_row=False)
+    if person.token != token:
+        raise HTTPException(403, "Solicite outro link de recuperação.")
     word = _password(data, person.user.get("email") or "")
     if _auth("PUT", "user", person.token, json={"password": word}).status_code != 200:
         raise HTTPException(422, "Senha recusada. Escolha outra.")
@@ -490,9 +501,12 @@ async def confirm(request: Request, token_hash: str = "", type: str = ""):
         res = _auth("POST", "verify", json={"type": type, "token_hash": token_hash})
         if res.status_code != 200:
             return RedirectResponse("/#entrar", 303)
-        out = _arrive(request, RedirectResponse("/#nova-senha" if type == "recovery" else "/#entrar", 303), res.json())
+        session = res.json()
+        out = _arrive(request, RedirectResponse("/#nova-senha" if type == "recovery" else "/#entrar", 303), session)
         if type == "recovery":
-            _cookie(out, "vz_pw", "1", 900, "strict")
+            expires = str(int(time.time()) + 900)
+            signature = _recovery_signature(session["access_token"], expires)
+            _cookie(out, "vz_pw", f"{expires}.{signature}", 900, "strict")
         return out
     return await _run(finish)
 
