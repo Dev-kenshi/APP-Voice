@@ -2,6 +2,7 @@ name: Arena com Supabase descartável
 on:
   push:
     branches: [work/sala-p2]
+    paths: [".github/workflows/sala.yml", "tests/sala_local.py", "services/**", "infrastructure/supabase/**"]
 permissions:
   contents: read
 jobs:

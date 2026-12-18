@@ -210,6 +210,8 @@ function progress(result){
     profile.xp+=hits*10;
     profile.games++;
     const skill=profile.skills[topic]??={hits:0,total:0};
+    // Reconstitui o melhor resultado disponível antes de truncar o histórico.
+    skill.best=Math.max(hits,Number(skill.best)||0,...profile.history.filter(h=>h.topic===topic && h.total===total).map(h=>Number(h.hits)||0));
     skill.hits+=hits;skill.total+=total;
     const now=Date.now();
     const prior=profile.history.find(h=>h.topic===topic && h.mode===mode && h.total===total);
@@ -222,7 +224,7 @@ function progress(result){
   $('stats').textContent='Minha arena  ·  Nível '+(1+Math.floor(profile.xp/100))+'  ·  '+profile.xp+' XP';
   $('history').innerHTML='<p>'+profile.games+' partidas concluídas neste navegador. Cada acerto vale 10 XP ao terminar. A cada 100 XP você sobe um nível.</p>'+
     '<progress aria-label="XP neste nível" max="100" value="'+profile.xp%100+'"></progress>'+
-    Object.entries(profile.skills).map(([key,s])=>'<p><b>'+topics[key]+'</b> · '+Number(s.hits)+' acertos em '+Number(s.total)+' questões</p>').join('')+
+    Object.entries(profile.skills).map(([key,s])=>'<p><b>'+topics[key]+'</b> · '+Number(s.hits)+' acertos em '+Number(s.total)+' questões'+(Number.isInteger(s.best)?' · Recorde: '+s.best+'/5':'')+'</p>').join('')+
     '<p>Últimos 7 dias · '+growth+' partidas com mais acertos que a anterior no mesmo tema e modo e avaliação positiva. É um sinal de progresso, sem comprovar domínio.</p>'+
     (profile.games?'<p><b>Últimas partidas</b></p>':'')+
     profile.history.slice(0,5).map(h=>'<p>'+modes[h.mode]+' · '+topics[h.topic]+' · '+Number(h.hits)+'/'+Number(h.total)+'</p>').join('');

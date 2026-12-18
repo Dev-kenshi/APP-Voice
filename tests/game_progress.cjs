@@ -31,4 +31,16 @@ play(last);
 const unique = stored===snapshot && profile.history.length===3 && profile.games===3;
 now+=30*86400000;
 openProfile();
-console.log(JSON.stringify([ui.stats.textContent.includes('Nível 2  ·  100 XP'),boundary,unique,split]));
+const held = ui.stats.textContent.includes('Nível 2  ·  100 XP');
+const resumed = openProfile();
+resumed({...game('solo',5),mode:'solo'});
+const solo = JSON.parse(stored);
+resumed({...game('lost',0),scores:[0,5]});
+const lost = JSON.parse(stored);
+const preserved = solo.xp===lost.xp && solo.skills.ingles.hits===lost.skills.ingles.hits &&
+  lost.history.some(h=>h.id==='solo:0' && h.hits===5);
+const best = lost.skills.ingles.best===5 && ui.history.innerHTML.includes('Recorde: 5/5');
+for(let n=0;n<4;n++)resumed(game('extra'+n,5));
+resumed(game('final',2));
+const carry = ui.stats.textContent.includes('Nível 4  ·  370 XP') && ui.history.innerHTML.includes('max="100" value="70"');
+console.log(JSON.stringify([held,boundary,unique,split,preserved,best,carry]));

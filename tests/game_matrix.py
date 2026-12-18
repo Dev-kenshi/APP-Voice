@@ -48,8 +48,11 @@ def evidence():
     contas, logica = check_learning(bank, local)
     record(48, contas, "8 cálculos refeitos e 12 classificações ou efeitos contábeis conferidos na Arena e no treino", "tests/game_learning.py")
     record(49, logica, "20 respostas conferidas com modelos lógicos incluindo contraexemplos à recíproca", "tests/game_learning.py")
-    pause, boundary, unique, split = json.loads(subprocess.check_output(
+    pause, boundary, unique, split, kept, best, carry = json.loads(subprocess.check_output(
         ["node", "tests/game_progress.cjs"], cwd=ROOT))
+    record(25, kept, "Derrota de 0 a 5 preservou XP, acertos e registro do treino solo", "tests/game_progress.cjs")
+    record(34, best, "Recorde de 5/5 permaneceu visível após zero acertos", "tests/game_progress.cjs")
+    require(carry, "Saldo de XP acumulado")
     record(21, pause, "Perfil local reaberto após 30 dias simulados manteve 100 XP", "tests/game_progress.cjs")
     record(22, boundary, "Um acerto levou de 90 XP no nível 1 a 100 XP no nível 2", "tests/game_progress.cjs")
     record(24, unique, "Reaplicar o mesmo ID de partida e jogador manteve três registros e 100 XP", "tests/game_progress.cjs")

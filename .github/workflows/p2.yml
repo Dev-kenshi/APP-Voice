@@ -2,6 +2,7 @@ name: P2 PostgreSQL
 on:
   push:
     branches: [work/p2-verificacao, work/p2-tcp, work/sala-p2]
+    paths-ignore: ["docs/**", "EXECUTION-STATE.md", ".github/workflows/leitura.yml"]
 permissions:
   contents: read
 jobs:
