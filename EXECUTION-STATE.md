@@ -1,8 +1,8 @@
-FASE: P2 • validação de reconexão na Arena local.
-ÚLTIMO COMMIT: base 7533a48, PR #9 integrado, 4/4 checks em 6fce537.
-CONCLUÍDO: recuperação vinculada à sessão com prazo, verificação da chave pública, testes de redirecionamento e CI isolado de banco e navegador.
-EM ANDAMENTO: homologação das contas e salas Supabase. Guia em docs/game/P2.md.
-PENDENTE: confirmação do banco, OAuth e e-mail reais, dois aparelhos, acessibilidade, revisão profissional Kids e Bebê, hardware e piloto. Recursos sociais aguardam moderação e validação da infraestrutura.
-BLOQUEIOS: Supabase conectado. Cota gratuita esgotada, preservar os dois projetos existentes. Nenhuma migração remota aplicada.
-TESTES: 138 de qualidade, 110 complementares, 36 testes Python, 195 redirecionamentos verificados. GAME 45/200 com 155 pendentes. Dados sintéticos.
-PRÓXIMA AÇÃO: verificar CI de work/p2-tcp e homologar Supabase quando houver capacidade gratuita.
+FASE: P2 • PR #11, homologação isolada.
+ÚLTIMO COMMIT: cf0c532 sobre main 13bf849 (PR #10 integrado).
+CONCLUÍDO: recorde por tema, duas contas e três sessões Supabase CLI, conflito de progresso, duelo por token, placar, Realtime e revanche. Testes e evidências em docs/game/P2.md.
+EM ANDAMENTO: checks da branch work/sala-p2. Não promover sem validação do ambiente remoto.
+PENDENTE: GAME 63/200, restam 83 técnicos, 36 subjetivos e 18 estudos. Dispositivos reais, e-mail, OAuth, moderação, revisão Kids e Bebê e hardware seguem fora da prova.
+BLOQUEIOS: organização Vozilha sem projeto acessível. Preservar os dois projetos gratuitos. Produção com contas e salas desativadas. Nenhuma migração remota.
+TESTES: PostgreSQL isolado e 36 testes Python, Chrome de CI, 110 verificações complementares, cinco rodadas no Supabase temporário. Sem comprovação de multiplayer público.
+PRÓXIMA AÇÃO: homologar no projeto dedicado quando houver capacidade e configurar apenas a prévia, mantendo segredos no servidor.

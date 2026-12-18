@@ -1,7 +1,8 @@
 name: P2 PostgreSQL
 on:
   push:
-    branches: [work/p2-verificacao, work/p2-tcp]
+    branches: [work/p2-verificacao, work/p2-tcp, work/sala-p2]
+    paths-ignore: ["docs/**", "EXECUTION-STATE.md", ".github/workflows/leitura.yml"]
 permissions:
   contents: read
 jobs:
@@ -51,6 +52,13 @@ jobs:
       - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
       - run: python -m unittest discover -s tests -p 'test_*.py'
       - run: python tests/game_matrix.py
+      - name: Arena móvel a 320 px
+        run: |
+          python -m uvicorn arena_cloud_app:app --app-dir tests --port 8378 --host 127.0.0.1 --log-level warning &
+          api=$!
+          trap 'kill "$api" || true' EXIT
+          curl -fs --retry 5 --retry-connrefused http://127.0.0.1:8378/arena.html -o /dev/null
+          node tests/arena_mobile.cjs
       - name: Chrome isolado, sem contas externas
         run: |
           python -m uvicorn app:app --port 8377 --host 127.0.0.1 --log-level warning &

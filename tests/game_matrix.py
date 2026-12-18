@@ -44,6 +44,19 @@ def evidence():
     local = json.loads(subprocess.check_output(["node","-e",
         "global.window={}; require('./apps/web/arena-pratica.js'); console.log(JSON.stringify(window.VozPratica))"], cwd=ROOT))
     require(all(local[t] for t in ("ingles","contas","logica")), "Treino incompleto")
+    from game_learning import check_learning
+    contas, logica = check_learning(bank, local)
+    record(48, contas, "8 cálculos refeitos e 12 classificações ou efeitos contábeis conferidos na Arena e no treino", "tests/game_learning.py")
+    record(49, logica, "20 respostas conferidas com modelos lógicos incluindo contraexemplos à recíproca", "tests/game_learning.py")
+    pause, boundary, unique, split, kept, best, carry = json.loads(subprocess.check_output(
+        ["node", "tests/game_progress.cjs"], cwd=ROOT))
+    record(25, kept, "Derrota de 0 a 5 preservou XP, acertos e registro do treino solo", "tests/game_progress.cjs")
+    record(34, best, "Recorde de 5/5 permaneceu visível após zero acertos", "tests/game_progress.cjs")
+    require(carry, "Saldo de XP acumulado")
+    record(21, pause, "Perfil local reaberto após 30 dias simulados manteve 100 XP", "tests/game_progress.cjs")
+    record(22, boundary, "Um acerto levou de 90 XP no nível 1 a 100 XP no nível 2", "tests/game_progress.cjs")
+    record(24, unique, "Reaplicar o mesmo ID de partida e jogador manteve três registros e 100 XP", "tests/game_progress.cjs")
+    record(26, split, "Após um acerto em lógica o inglês permaneceu em 9 de 10", "tests/game_progress.cjs")
     prompts = {norm(c["prompt"]) for d in local.values() for c in d}
     record(46, prompts.isdisjoint(norm(c["prompt"]) for c in cards), f"{len(prompts)} enunciados locais sem coincidência com os 15 sorteados")
     for i, name, limit in [(181,"arena.html",150000),(182,"arena-pratica.js",100000)]:
@@ -169,6 +182,20 @@ def evidence():
     p95 = run()
     record(79, True, "Leitura parcial interrompida 20 vezes em TCP local, estado íntegro e placar conferido pelos dois clientes", "tests/arena_tcp.py")
     record(189, p95 <= 5, "20 reconexões TCP em loopback, p95 até 5 s para obter o estado completo, sem medir a rede móvel", "tests/arena_tcp.py")
+    # Recibos de execuções do navegador no CI. A validação local confere
+    # somente os registros da matriz, sem contabilizar nova execução Chrome.
+    outcomes.update({
+        190: ("Dez saídas, cada uma seguida de 30 s no relógio virtual sem novas consultas", "tests/arena_live.cjs • https://github.com/Dev-kenshi/APP-Voice/actions/runs/50262844989"),
+        194: ("Sem novas requisições HTTP ou WebSocket no treino solo de cinco rodadas e 30 s posteriores", "tests/arena_live.cjs • https://github.com/Dev-kenshi/APP-Voice/actions/runs/50262844989"),
+        199: ("Após sair e recarregar a aba não havia credencial de sala nem reconexão", "tests/arena_live.cjs • https://github.com/Dev-kenshi/APP-Voice/actions/runs/50262844989"),
+        32: ("Perfil local permaneceu inalterado após sair da sala antes da primeira resposta", "tests/arena_mobile.cjs • https://github.com/Dev-kenshi/APP-Voice/actions/runs/50263750174"),
+        146: ("Alternativas longas sem transbordamento a 320 pixels CSS", "tests/arena_mobile.cjs • https://github.com/Dev-kenshi/APP-Voice/actions/runs/50263750174"),
+        150: ("Raposa e Coruja por extenso sob filtro de escala de cinza", "tests/arena_mobile.cjs • https://github.com/Dev-kenshi/APP-Voice/actions/runs/50263750174"),
+        151: ("Em movimento reduzido não houve animações ou transições na questão", "tests/arena_mobile.cjs • https://github.com/Dev-kenshi/APP-Voice/actions/runs/50263750174"),
+        152: ("Mensagem de erro com contraste calculado de pelo menos 4,5 nos três temas", "tests/arena_mobile.cjs • https://github.com/Dev-kenshi/APP-Voice/actions/runs/50263750174"),
+        153: ("Todas as alternativas medidas atingiram 44 por 44 pixels CSS ou mais", "tests/arena_mobile.cjs • https://github.com/Dev-kenshi/APP-Voice/actions/runs/50263750174"),
+        155: ("Resposta selecionada e bloqueada após trocar a janela de 320x640 para 640x320", "tests/arena_mobile.cjs • https://github.com/Dev-kenshi/APP-Voice/actions/runs/50263750174"),
+    })
     return outcomes
 
 

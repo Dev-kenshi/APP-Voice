@@ -1,0 +1,28 @@
+name: Conferir publicação Vozilha
+on:
+  push:
+    branches: [work/sala-p2]
+    paths: ['.github/workflows/leitura.yml']
+permissions: {}
+jobs:
+  leitura:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Consultar somente páginas e indicadores públicos sem credenciais
+        shell: python
+        run: |
+          import urllib.request as web, json
+          base='https://app-voice.vercel.app/'
+          def read(path):
+              with web.urlopen(base+path, timeout=10) as res:
+                  assert res.url.startswith(base) and res.status==200
+                  return res.read().decode()
+          for path in ['', 'rotas.html','arena.html']:
+              page=read(path)
+              assert 'vozilha' in page.lower()
+              print('Página OK',path or '/')
+              if path=='arena.html':
+                  print('Salas disponíveis', 'data-rooms="on"' in page.split('<html',1)[1].split('>',1)[0])
+          print('Banco Arena Supabase', 'supabase' in json.loads(read('api/health'))['storage'])
+          print('Conta ativa',json.loads(read('api/v1/account/status'))['enabled'])
