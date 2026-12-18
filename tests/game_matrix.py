@@ -44,6 +44,16 @@ def evidence():
     local = json.loads(subprocess.check_output(["node","-e",
         "global.window={}; require('./apps/web/arena-pratica.js'); console.log(JSON.stringify(window.VozPratica))"], cwd=ROOT))
     require(all(local[t] for t in ("ingles","contas","logica")), "Treino incompleto")
+    from game_learning import check_learning
+    contas, logica = check_learning(bank, local)
+    record(48, contas, "8 cálculos refeitos e 12 classificações ou efeitos contábeis conferidos na Arena e no treino", "tests/game_learning.py")
+    record(49, logica, "20 respostas conferidas com modelos lógicos incluindo contraexemplos à recíproca", "tests/game_learning.py")
+    pause, boundary, unique, split = json.loads(subprocess.check_output(
+        ["node", "tests/game_progress.cjs"], cwd=ROOT))
+    record(21, pause, "Perfil local reaberto após 30 dias simulados manteve 100 XP", "tests/game_progress.cjs")
+    record(22, boundary, "Um acerto levou de 90 XP no nível 1 a 100 XP no nível 2", "tests/game_progress.cjs")
+    record(24, unique, "Reaplicar o mesmo ID de partida e jogador manteve três registros e 100 XP", "tests/game_progress.cjs")
+    record(26, split, "Após um acerto em lógica o inglês permaneceu em 9 de 10", "tests/game_progress.cjs")
     prompts = {norm(c["prompt"]) for d in local.values() for c in d}
     record(46, prompts.isdisjoint(norm(c["prompt"]) for c in cards), f"{len(prompts)} enunciados locais sem coincidência com os 15 sorteados")
     for i, name, limit in [(181,"arena.html",150000),(182,"arena-pratica.js",100000)]:
