@@ -5,6 +5,8 @@ from pathlib import Path
 import random
 import subprocess
 import sys
+import sqlite3
+import time
 import unittest
 from unittest.mock import patch
 
@@ -69,6 +71,76 @@ def evidence():
     for test, checks in suites.items():
         for i, detail in checks.items():
             record(i, True, detail, "tests/test_arena.py • "+test)
+    arena = TestArena()
+    try:
+        arena.setUp()
+        salas = arena.simultaneas("create", [dict(topic=t, mode="duelo") for t in ("logica", "ingles")])
+        require(all(r.status_code == 200 for r in salas), "Criação concorrente")
+        a, b = [dict(code=r.json()["code"], token=r.json()["token"]) for r in salas]
+        record(61, a["code"] != b["code"], "Duas criações concorrentes retornaram códigos distintos")
+        convidado = arena.ok(1, "join", code=a["code"])
+        c = dict(code=a["code"], token=convidado["token"])
+        estado = lambda j, cred: arena.ok(j, "state", **cred)
+        record(63, estado(1,b)["topic"]=="ingles" and convidado["topic"]==estado(0,a)["topic"]=="logica",
+               "Criador de sala de inglês entrou em lógica e ambos receberam lógica")
+        arena.negar(0, "signal", **a, signal="texto livre")
+        record(117, estado(1,c)["signals"]==[], "API recusou texto e parceiro não recebeu sinal")
+        with patch("services.arena.time.time", return_value=time.time()):
+            arena.ok(0, "signal", **a, signal=0)
+            arena.ok(1, "signal", **c, signal=2)
+            recusa = arena.enviar(0, "signal", **a, signal=1)
+            atual = estado(1,c)
+            record(71, atual["signals"]==[dict(player=0, signal=0),dict(player=1, signal=2)],
+                   "Sinais 0 e 2 atribuídos respectivamente aos jogadores 0 e 1")
+            record(119, recusa.status_code==429 and len(atual["signals"])==2,
+                   "Segundo sinal do criador no mesmo segundo retornou 429 sem entrega")
+            record(89, atual["scores"]==[0,0], "Placar permaneceu zerado após elogio e agradecimento")
+        for rodada in range(1,6):
+            arena.ok(0,"answer",**a,round=rodada,choice=0)
+            fim = arena.ok(1,"answer",**c,round=rodada,choice=1)
+            if rodada==1:
+                volta = estado(0,a)
+                record(69, volta["round"]==2 and len(volta["feedback"])==1 and volta["feedback"]==fim["feedback"],
+                       "Criador voltou sem consultas intermediárias e recebeu histórico da primeira rodada")
+        record(78, estado(1,b)["feedback"]==[], "Histórico da sala de inglês vazio após cinco rodadas em lógica")
+        arena.ok(1,"leave",**b)
+        arena.negar(0,"join",code=b["code"])
+        record(72, estado(1,b)["status"]=="left", "Convite recusado após saída do criador em espera")
+        x,y = estado(0,a), estado(1,c)
+        record(74, x["status"]==y["status"]=="done" and len(x["feedback"])==5 and
+               all(x[k]==y[k] for k in ("scores","feedback","matchId")), "Ambas as consultas finais coincidiram no placar e nas cinco rodadas")
+        arena.ok(0,"rematch",**a)
+        arena.ok(1,"leave",**c)
+        saida = estado(0,a)
+        record(77, saida["status"]=="left" and saida["matchId"]==x["matchId"], "Saída após pedido unilateral manteve partida encerrada sem novo ID")
+        from services.arena import TTL
+        with patch("services.arena.time.time", return_value=time.time()+TTL+2):
+            arena.ok(0,"create",topic="ingles",mode="duelo")
+        with sqlite3.connect(arena.banco) as db:
+            record(197, db.execute("SELECT count(*) FROM arena_rooms").fetchone()==(1,) and
+                   not db.execute("SELECT code FROM arena_rooms WHERE code IN (?,?)",(a["code"],b["code"])).fetchall(),
+                   "Após TTL só restou a nova sala no SQLite")
+    finally:
+        arena.doCleanups()
+
+    # Executa a expressão de resultado da interface com os dois pontos de vista.
+    html = (ROOT/"apps/web/arena.html").read_text(encoding="utf-8")
+    expr = next(line.strip() for line in html.splitlines() if line.strip().startswith("const result="))
+    js = """
+    const solo=false, names=['Raposa','Coruja'];
+    function mostrar(mode,scores,me){
+      const sum=scores[0]+scores[1];
+    """ + expr + """
+      return result;
+    }
+    for(const [mode,scores] of [['duelo',[3,3]],['duelo',[3,2]],['dupla',[4,3]],['dupla',[3,3]]])
+      console.log(JSON.stringify([0,1].map(me=>mostrar(mode,scores,me))));
+    """
+    respostas = list(map(json.loads, subprocess.check_output(["node","-e",js], text=True).splitlines()))
+    record(82, respostas[0]==["Empate!"]*2, "Expressão da interface indicou empate para ambos em 3 a 3")
+    record(83, respostas[1]==["Você venceu!","Raposa venceu!"], "Expressão da interface indicou vitória do criador em 3 a 2 para ambos")
+    record(84, respostas[2]==["Vocês venceram!"]*2, "Expressão da interface indicou vitória conjunta em 4 mais 3")
+    record(85, respostas[3]==["Meta ainda não alcançada"]*2, "Expressão da interface indicou meta não atingida em 3 mais 3")
     return outcomes
 
 

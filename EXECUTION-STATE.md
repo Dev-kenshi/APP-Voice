@@ -1,8 +1,8 @@
-FASE: P2, Perfil simplificado em work/perfil-simples e onboarding com contas em work/onboarding, empilhado sobre ele. Multiplayer Supabase publicado e desligado até existirem as chaves.
-ÚLTIMO COMMIT: main bbfba67, com os PRs #4, #5 e #6. PR #7 aberto com work/onboarding, que reúne Perfil, onboarding, sincronização, Kids e guia Bebê.
-CONCLUÍDO: Progresso entre aparelhos pela conta, com escolha em caso de conflito. Limite diário e relatório de tempo para responsáveis. Vozilha Kids com sessão própria, teste lúdico e seis ilhas. Guia Bebê em #bebe. Exclusão de conta. Sair encerra só o aparelho atual. Porta de idade neutra, 14 ou mais no Vozilha, Começo guiado em #comecar com preferências, 12 cenas originais, 8 desafios adaptativos, raposa, mentor e primeira missão. Mapa de Evolução em #mapa com radar, projeção e cartão. Contas no servidor com Supabase Auth, responsável, perfis Kids, limites de tentativa e métricas sem identificador. Termos e privacidade em rascunho. Perfil com resumo e três grupos.
-EM ANDAMENTO: criação do projeto Supabase e das variáveis na Vercel pelo responsável. Passos em docs/game/SUPABASE.md e docs/product/CONTAS.md.
-PENDENTE: merge com OK. Revisão do Kids por educador e do guia Bebê por pediatra. Contas, e-mails e quatro logins sociais no Supabase real. Partida com dois aparelhos. Revisão jurídica, aferição de idade. Validação com pessoas do teste, do diagnóstico e da projeção. Acessibilidade real, comunidades moderadas, hardware e piloto comercial.
-BLOQUEIOS: Prévia da Vercel protegida por login. Contas e salas públicas aguardam as chaves do Supabase.
-TESTES: scripts/check.py (136 + 110), test_public_routes, test_contas (17, Supabase Auth simulado), familia_ui (sincronização, Kids e tempo em 360 px, simulado), comecar (7 idades nos limites e fluxo completo em 320 e 1280 px), contas_ui (360 px, simulado), test_arena (16), arena_live simulado, atlas, viewport (107 cenários), preview, nav_depth, dead_controls, direct_urls (195 telas com recarga). GAME 25/200 aprovados, 175 pendentes. No Windows, duas checagens de permissão POSIX não se aplicam. vault_browser não executado.
-PRÓXIMA AÇÃO: teste do responsável na prévia e OK para o merge. Depois, rodar os dois SQL, definir as variáveis e testar cada login com contas de teste.
+FASE: P2 • validação de infraestrutura em work/p2-verificacao.
+ÚLTIMO COMMIT: 63e5b41 sobre main ff84775. PRs #1 a #8 integrados, inclusive onboarding e família.
+CONCLUÍDO: recuperação vinculada à sessão com prazo, verificação da chave pública, testes de redirecionamento e CI isolado de banco e navegador.
+EM ANDAMENTO: homologação das contas e salas Supabase. Guia em docs/game/P2.md.
+PENDENTE: confirmação do banco, OAuth e e-mail reais, dois aparelhos, acessibilidade, revisão profissional Kids e Bebê, hardware e piloto. Recursos sociais aguardam moderação e validação da infraestrutura.
+BLOQUEIOS: sem painel autenticado de Supabase e Vercel nesta sessão. Não presumir que as migrações estejam ausentes ou aplicadas.
+TESTES: 138 de qualidade, 110 complementares, 36 testes Python, 195 redirecionamentos verificados. GAME 41/200 com 159 pendentes. Dados sintéticos.
+PRÓXIMA AÇÃO: conferir CI da branch, validar ambiente de teste separado e executar a lista de homologação antes de promover.
