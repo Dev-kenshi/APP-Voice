@@ -20,6 +20,7 @@ class Manifest(BaseModel):
 
 # Built-in declarations only: these rows grant no permission and execute no plug-in code.
 PLUGINS = (
+    ("study-templates", "Modelos completos de estudo e base editável", "local"),
     ("study-plan", "Disciplinas, metas e agenda neste navegador", "local"),
     ("photo-preview", "Visualização local de foto, com registro manual", "local"),
     ("in-app-reminder", "Pendências na agenda com a central aberta", "local"),

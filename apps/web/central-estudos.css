@@ -120,3 +120,20 @@
   .central-estudos :focus-visible { outline-color: Highlight; }
   .central-estudos :where(.ce-button, .ce-panel, .ce-card, .ce-badge) { border-color: ButtonText; }
 }
+
+.ce-library { border-top: .3rem solid var(--ce-green); }
+.ce-filter { max-inline-size: 24rem; }
+.ce-model-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .55rem; list-style: none; padding: 0; }
+.ce-model-cards button { width: 100%; text-align: start; justify-content: flex-start; }
+.ce-model-cards button[aria-pressed="true"] { background: var(--ce-tint); border-width: 2px; }
+.ce-model-preview, .ce-base-note { border: 1px solid var(--ce-line); border-radius: .7rem; background: var(--ce-tint); padding: .85rem; }
+.ce-model-preview > :not(:first-child), .ce-base-note > :not(:first-child) { margin-block-start: .65rem; }
+.ce-model-detail { display: grid; gap: .55rem; overflow-wrap: anywhere; }
+.ce-model-detail :is(ul, ol) { padding-inline-start: 1.35rem; }
+.ce-model-detail li + li { margin-block-start: .25rem; }
+.ce-model-detail h4 { margin: .15rem 0 -.25rem; }
+.ce-model-detail a { display: inline-flex; align-items: center; min-block-size: 48px; color: var(--ce-green); text-underline-offset: .2em; }
+.ce-model-detail summary, .ce-session-base > summary { min-block-size: 48px; padding-block: .65rem; font-weight: 720; cursor: pointer; }
+.ce-model-detail details > p { margin: .15rem 0 .65rem; }
+.ce-model-cards li, .ce-model-preview, .ce-base-note, .ce-session-base { min-width: 0; }
+.ce-blank { justify-self: start; }

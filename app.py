@@ -79,6 +79,7 @@ if app.state.study_hub_enabled:
     @app.get("/central-estudos.html", include_in_schema=False)
     @app.get("/central-estudos.js", include_in_schema=False)
     @app.get("/central-estudos-core.js", include_in_schema=False)
+    @app.get("/central-estudos-modelos.js", include_in_schema=False)
     @app.get("/central-estudos.css", include_in_schema=False)
     def study_hub_asset(request: Request):
         name = request.url.path.rsplit("/", 1)[-1]

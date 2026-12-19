@@ -18,7 +18,7 @@ class StudyHubContract(unittest.TestCase):
     def test_default_stays_dark_and_does_not_redirect_home(self):
         client = self.client(False)
         self.assertEqual(client.get("/?entrada=central-estudos", follow_redirects=False).status_code, 200)
-        for url in ("/central-estudos.html", "/central-estudos-core.js", "/api/v1/study-hub/capabilities"):
+        for url in ("/central-estudos.html", "/central-estudos-core.js", "/central-estudos-modelos.js", "/api/v1/study-hub/capabilities"):
             with self.subTest(url=url):
                 self.assertEqual(client.get(url).status_code, 404)
 
@@ -33,7 +33,7 @@ class StudyHubContract(unittest.TestCase):
         self.assertEqual(page.headers["cache-control"], "no-store")
         self.assertIn("microphone=()", page.headers["permissions-policy"])
         self.assertEqual(page.headers["x-robots-tag"], "noindex, nofollow")
-        for name in ("central-estudos.js", "central-estudos-core.js", "central-estudos.css"):
+        for name in ("central-estudos.js", "central-estudos-core.js", "central-estudos-modelos.js", "central-estudos.css"):
             self.assertEqual(client.get("/" + name).status_code, 200)
 
     def test_manifest_lists_local_export_and_planned_without_activating_them(self):
@@ -51,6 +51,7 @@ class StudyHubContract(unittest.TestCase):
         for key in ("notion", "obsidian", "calendar"):
             self.assertEqual(plugins[key]["state"], "export")
         self.assertEqual(plugins["study-plan"]["state"], "local")
+        self.assertEqual(plugins["study-templates"]["state"], "local")
         for row in payload["plugins"]:
             self.assertEqual(set(row), {"id", "label", "state", "permission"})
         self.assertEqual(client.post("/api/v1/study-hub/assistant").status_code, 404)

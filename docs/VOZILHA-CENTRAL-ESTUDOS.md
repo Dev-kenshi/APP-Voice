@@ -67,3 +67,9 @@ Base: UI PWA progressiva → serviços de domínio → adaptadores com interface
 5. **Publicação:** feature flags por função/provedor desligadas por padrão, migrations reversíveis e habilidade de desabilitar workers sem deixar ações serem repetidas. Cada PR registra SHA, teste/preview real e limitações; nenhum conector conta como “pronto” com documentação, mock ou botão sozinho. Reversão deve proteger dados já locais, cancelar filas futuras e manter registro mínimo de operações externas que o usuário realmente autorizou.
 
 **Importação manual no Notion:** o arquivo de nota pode ser importado por Texto e Markdown; isso não conecta a conta nem sincroniza alterações. [Ajuda oficial](https://www.notion.com/pt/help/import-data-into-notion).
+
+## Catálogo de prévias e conteúdo editável
+
+A Central começa com dois modelos por modalidade: Faculdade, Escola, Concurso e ENEM. Cada modelo entrega objetivo, contexto, conceitos, exemplo resolvido, exercício original, resposta comentada recolhida, roteiro e referência. O catálogo é autoral e não afirma cobrir uma prova ou edital inteiro. Mostre a base editorial separada das notas, prazo, exemplos e objetivos particulares. A prévia não salva nem agenda; usar o modelo transfere os campos editáveis para o formulário, e só salvar registra a sessão. Dados legados sem referência continuam manuais e válidos.
+
+Para adicionar um modelo, use ID estável não reutilizado, defina a modalidade, revise exercício e gabarito independentemente e aponte para uma fonte de referência HTTPS. Alterações que mudem a habilidade avaliada ou invalidem o exercício devem criar um novo ID; preserve as referências de sessões já salvas. Rode `node tests/central_estudos_modelos.cjs` e o teste de entrada no navegador.

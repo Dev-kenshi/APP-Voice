@@ -13,12 +13,107 @@
   let copyId = null;
   let imageURL = null;
   let dueTimer;
+  const models = Array.isArray(window.VozCentralModelos) ? window.VozCentralModelos : [];
+  const modelIndex = new Map(models.map((model) => [model.id, model]));
+  let previewModel = null;
+  let formModelId = null;
 
   function tag(name, text, className) {
     const node = document.createElement(name);
     if (text != null) node.textContent = text;
     if (className) node.className = className;
     return node;
+  }
+
+  function findModel(id) { return modelIndex.get(id) || null; }
+
+  function sourceURL(model) {
+    try {
+      const url = new URL(model.source.url);
+      return url.protocol === 'https:' ? url.href : null;
+    } catch { return null; }
+  }
+
+  function modelDetails(model, preview = false) {
+    const body = tag('div', null, 'ce-model-detail');
+    const title = tag(preview ? 'h3' : 'h4', model.title);
+    if (preview) {
+      title.id = 'ce-model-title';
+      title.tabIndex = -1;
+    }
+    const topics = tag('ul');
+    topics.append(...model.points.map((point) => tag('li', point)));
+    const checklist = tag('ol');
+    checklist.append(...model.checklist.map((step) => tag('li', step)));
+    const answer = tag('details', null, 'ce-model-answer');
+    answer.append(tag('summary', 'Ver resposta comentada'), tag('p', model.answer));
+    body.append(title, tag('p', model.subject + ' · ' + model.minutes + ' min', 'ce-meta'),
+      tag('p', model.overview), tag('h4', 'O que revisar'), topics,
+      tag('h4', 'Exemplo resolvido'), tag('p', model.example),
+      tag('h4', 'Sua vez'), tag('p', model.exercise), answer, tag('h4', 'Roteiro pronto'), checklist);
+    const href = sourceURL(model);
+    if (href) {
+      const link = tag('a', model.source.label + ' (nova aba)');
+      link.href = href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      const reference = tag('p');
+      reference.append('Fonte para aprofundar: ', link);
+      body.append(reference);
+    }
+    return body;
+  }
+
+  function chooseModel(model, focus = false) {
+    previewModel = model;
+    $('model-preview').hidden = !model;
+    $('model-content').replaceChildren(...(model ? [modelDetails(model, true)] : []));
+    for (const button of $('model-cards').querySelectorAll('[data-model-id]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.modelId === model?.id));
+    }
+    if (focus && model) $('model-title').focus();
+  }
+
+  function renderModels() {
+    const items = models.filter((model) => model.mode === $('model-mode').value);
+    $('model-cards').replaceChildren(...items.map((model) => {
+      const row = tag('li');
+      const button = tag('button', model.title, 'ce-button ce-button--secondary');
+      button.type = 'button';
+      button.dataset.modelId = model.id;
+      button.setAttribute('aria-controls', $('model-preview').id);
+      button.addEventListener('click', () => chooseModel(model, true));
+      row.append(button);
+      return row;
+    }));
+    chooseModel(items[0] || null);
+  }
+
+  function setFormModel(id) {
+    const model = findModel(id);
+    formModelId = model?.id ?? null;
+    $('plan-base').hidden = !model;
+    $('plan-base-text').textContent = model ? 'Base pronta: ' + model.title + '. Os campos abaixo continuam editáveis.' : '';
+  }
+
+  function applyPreview() {
+    const model = previewModel;
+    if (!model) return;
+    if (editId) {
+      tell('Salve ou cancele a edição da agenda antes de começar por uma base.', true);
+      $('form-title').focus();
+      return;
+    }
+    const fields = {title: model.title, mode: model.mode, subject: model.subject, goal: model.goal, minutes: String(model.minutes)};
+    const changed = ['title', 'subject', 'goal'].some((key) => $(key).value.trim() && $(key).value.trim() !== fields[key]) ||
+      ($('mode').value !== 'faculdade' && $('mode').value !== fields.mode) ||
+      ($('minutes').value !== $('minutes').defaultValue && $('minutes').value !== fields.minutes);
+    if (changed && !window.confirm('Substituir título, modalidade, disciplina, objetivo e duração pelos dados desta base? Data, anotações, foto e resumo serão mantidos.')) return;
+    for (const [key, value] of Object.entries(fields)) $(key).value = value;
+    setFormModel(model.id);
+    $('suggestion').hidden = true;
+    tell('Base carregada no formulário. Nada foi salvo ainda.');
+    $('form-title').focus();
   }
 
   function tell(text, error = false) {
@@ -40,6 +135,7 @@
   function sanitize(item) {
     const clean = { id: item.id, completed: item.completed, createdAt: item.createdAt };
     names.forEach((name) => { clean[name] = item[name]; });
+    if (typeof item.modelId === 'string' && /^[a-z0-9-]{1,100}$/.test(item.modelId)) clean.modelId = item.modelId;
     return clean;
   }
 
@@ -136,6 +232,7 @@
       }
     } else field.date = null;
     field.minutes = Number(field.minutes);
+    if (formModelId) field.modelId = formModelId;
     const previous = records.find((record) => record.id === editId);
     field.createdAt = previous?.date === field.date ? previous.createdAt : Date.now();
     return field;
@@ -149,7 +246,9 @@
 
   function suggestion(record, focus = false) {
     const current = plan(record);
-    $('checklist').replaceChildren(...current.checklist.map((task) => tag('li', task)));
+    const model = findModel(record.modelId);
+    const steps = model?.mode === record.mode ? model.checklist : current.checklist;
+    $('checklist').replaceChildren(...steps.map((task) => tag('li', task)));
     $('suggestion').hidden = false;
     if (focus) $('suggestion-title').focus();
   }
@@ -158,6 +257,7 @@
     clearPhoto();
     editId = null;
     $('form').reset();
+    setFormModel(null);
     $('form-title').textContent = 'Nova sessão';
     $('submit').textContent = 'Salvar sessão';
     $('cancel').hidden = true;
@@ -213,6 +313,12 @@
       const meta = tag('p', [record.subject, date, record.minutes + ' min'].join(' · ') + ' · ', 'ce-meta');
       meta.append(status);
       card.append(heading, mode, meta, objective);
+      const base = findModel(record.modelId);
+      if (base?.mode === record.mode) {
+        const details = tag('details', null, 'ce-session-base');
+        details.append(tag('summary', 'Base pronta: ' + base.title), modelDetails(base));
+        card.append(details);
+      }
       if (record.notes) card.append(tag('p', 'Anotações: ' + record.notes, 'ce-note'));
       if (record.memory) card.append(tag('p', 'Texto ou memória: ' + record.memory, 'ce-note'));
       const buttons = tag('div', null, 'ce-actions');
@@ -240,6 +346,7 @@
     clearPhoto();
     editId = record.id;
     names.forEach((key) => { $(key).value = key === 'date' ? localInput(record.date) : record[key]; });
+    setFormModel(record.modelId);
     $('form-title').textContent = 'Editar sessão';
     $('submit').textContent = 'Salvar alterações';
     $('cancel').hidden = false;
@@ -265,7 +372,18 @@
   function markdown(record) {
     const result = [ '# ' + marked(record.title), '', '**Assunto:** ' + marked(record.subject), '',
       core.toMarkdown(plan(record)).replace(/^# Primeiro bloco de estudo\n\n/, '').trim(), '' ];
-    if (record.notes) result.push('## Anotações', '', marked(record.notes), '');
+    const base = findModel(record.modelId);
+    if (base?.mode === record.mode) {
+      result.push('## Base pronta: ' + marked(base.title), '', marked(base.overview), '',
+        ...base.points.map((point) => '- ' + marked(point)), '',
+        '### Exemplo resolvido', '', marked(base.example), '',
+        '### Exercício', '', marked(base.exercise), '',
+        '### Resposta comentada', '', marked(base.answer), '',
+        '### Roteiro pronto', '', ...base.checklist.map((step) => '- [ ] ' + marked(step)), '');
+      const href = sourceURL(base);
+      if (href) result.push('Fonte: ' + marked(base.source.label) + ' — <' + href + '>', '');
+    }
+    if (record.notes) result.push('## Suas anotações', '', marked(record.notes), '');
     if (record.memory) result.push('## Texto ou memória', '', marked(record.memory), '');
     return result.join('\n');
   }
@@ -294,6 +412,18 @@
     }
   }
 
+  $('model-mode').addEventListener('change', renderModels);
+  $('model-use').addEventListener('click', applyPreview);
+  $('plan-base-remove').addEventListener('click', () => {
+    setFormModel(null);
+    $('suggestion').hidden = true;
+    tell('A base foi desvinculada. Os campos foram mantidos.');
+    $('title').focus();
+  });
+  $('mode').addEventListener('change', () => {
+    const current = findModel(formModelId);
+    if (current && current.mode !== $('mode').value) setFormModel(null);
+  });
   $('form').addEventListener('input', () => { $('suggestion').hidden = true; });
   $('suggest').addEventListener('click', () => {
     const input = fromInputs();
@@ -398,4 +528,8 @@
   }
   restore();
   render();
+  if (models.length) {
+    $('model-library').hidden = false;
+    renderModels();
+  }
 })();

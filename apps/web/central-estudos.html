@@ -7,6 +7,7 @@
   <title>Central de estudos | Vozilha</title>
   <link rel="stylesheet" href="./central-estudos.css">
   <script src="./central-estudos-core.js" defer></script>
+  <script src="./central-estudos-modelos.js" defer></script>
   <script src="./central-estudos.js" defer></script>
 </head>
 <body class="central-estudos">
@@ -27,11 +28,31 @@
     <noscript><p class="ce-error">Ative o JavaScript para usar a agenda local.</p></noscript>
     <p id="ce-status" class="ce-status" role="status"></p>
     <p id="ce-error" class="ce-error" role="alert"></p>
+    <section id="ce-model-library" class="ce-panel ce-library" aria-labelledby="ce-model-heading" hidden>
+      <p class="ce-kicker">Comece por um exemplo</p>
+      <h2 id="ce-model-heading">Sessões prontas para adaptar</h2>
+      <p class="ce-hint">Escolha uma modalidade e veja o conteúdo antes de usar. Ler a prévia não cria uma sessão na sua agenda. Os exercícios são autorais: não são questões oficiais nem cobrem todo o currículo ou edital.</p>
+      <a class="ce-button ce-button--secondary ce-blank" href="#ce-form-title">Ir ao formulário</a>
+      <div class="ce-field ce-filter">
+        <label for="ce-model-mode">Ver modelos de</label>
+        <select id="ce-model-mode"><option value="faculdade">Faculdade</option><option value="escola">Escola</option><option value="concurso">Concurso</option><option value="enem">ENEM</option></select>
+      </div>
+      <ul id="ce-model-cards" class="ce-model-cards"></ul>
+      <section id="ce-model-preview" class="ce-model-preview" aria-labelledby="ce-model-title" hidden>
+        <div id="ce-model-content"></div>
+        <p class="ce-hint">Você pode mudar título, disciplina, objetivo e duração, e acrescentar data, anotações, foto de consulta ou resumo. A base de estudo continua separada.</p>
+        <button class="ce-button" id="ce-model-use" type="button">Usar esta base</button>
+      </section>
+    </section>
     <div class="ce-grid">
       <section class="ce-panel" aria-labelledby="ce-form-title">
         <p class="ce-kicker">Planejar</p>
         <h2 id="ce-form-title" tabindex="-1">Nova sessão</h2>
         <form class="ce-form" id="ce-form">
+          <div id="ce-plan-base" class="ce-base-note" hidden>
+            <p id="ce-plan-base-text"></p>
+            <button id="ce-plan-base-remove" class="ce-button ce-button--secondary" type="button">Desvincular base sem limpar campos</button>
+          </div>
           <div class="ce-fields">
             <div class="ce-field"><label for="ce-title">Título da sessão</label><input id="ce-title" maxlength="100" required placeholder="Ex.: Revisão para a prova"></div>
             <div class="ce-field"><label for="ce-mode">Modalidade</label><select id="ce-mode"><option value="faculdade">Faculdade</option><option value="escola">Escola</option><option value="concurso">Concurso</option><option value="enem">ENEM</option></select></div>
