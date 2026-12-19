@@ -37,7 +37,8 @@ def main():
         if args.tarballs:
             raw = (args.tarballs / archive).read_bytes()
         else:
-            url = 'https://registry.npmjs.org/' + path + archive
+            filename = archive.removeprefix('tesseract.js-data-') if path.startswith('@') else archive
+            url = 'https://registry.npmjs.org/' + path + filename
             with urllib.request.urlopen(url, timeout=45) as response:
                 raw = response.read(32 * 1024 * 1024)
         if hashlib.sha256(raw).hexdigest() != expected:
