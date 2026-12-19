@@ -6,3 +6,7 @@ PENDENTE: GAME 63/200, restam 83 técnicos, 36 subjetivos e 18 estudos. Disposit
 BLOQUEIOS: organização Vozilha sem projeto acessível. Preservar os dois projetos gratuitos. Produção com contas e salas desativadas. Nenhuma migração remota.
 TESTES: PostgreSQL isolado e 36 testes Python, Chrome de CI, 110 verificações complementares, cinco rodadas no Supabase temporário. Sem comprovação de multiplayer público.
 PRÓXIMA AÇÃO: homologar no projeto dedicado quando houver capacidade e configurar apenas a prévia, mantendo segredos no servidor.
+
+## Central de estudos local-first (em revisão)
+
+Prévia independente e desativada por padrão: `VOZ_STUDY_HUB=1 python -m uvicorn app:app`, entrada `/?entrada=central-estudos`. Agenda e metas são do navegador, sem sincronização e sem upload de fotos. Exportação é manual. O manifesto da API declara quais recursos são locais, exportações ou planejados; ele não ativa permissões. Escopo, contratos futuros e critérios de liberação: [Central de estudos](docs/VOZILHA-CENTRAL-ESTUDOS.md). Não habilitar em produção antes de revisão.

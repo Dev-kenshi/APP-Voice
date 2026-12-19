@@ -42,6 +42,8 @@ def main():
             sys.exit("Falhas de qualidade\n" + "\n".join(failed))
         print(f"Qualidade local: {len(rows)} verificações aprovadas", flush=True)
         run(sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "voz_api.py")
+        run(sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_study_hub.py")
+        run(node, "tests/central_estudos_core.cjs")
         run(sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "vault_sync.py")
         run(sys.executable, "hardware/tests/testes.py")
         run(sys.executable, "tests/security_local.py", "--strict")
