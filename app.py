@@ -70,6 +70,32 @@ from services.accounts import router as account_router, metrics as metrics_route
 app.include_router(account_router)
 app.include_router(metrics_router)
 
+# Central de estudos em revisão. Não entra no GitHub Pages nem liga por padrão.
+app.state.study_hub_enabled = os.getenv("VOZ_STUDY_HUB") == "1"
+if app.state.study_hub_enabled:
+    from services.study_hub import router as study_hub_router
+    app.include_router(study_hub_router)
+
+    @app.get("/central-estudos.html", include_in_schema=False)
+    @app.get("/central-estudos.js", include_in_schema=False)
+    @app.get("/central-estudos-core.js", include_in_schema=False)
+    @app.get("/central-estudos-modelos.js", include_in_schema=False)
+    @app.get("/central-estudos.css", include_in_schema=False)
+    def study_hub_asset(request: Request):
+        name = request.url.path.rsplit("/", 1)[-1]
+        headers = {
+            "Cache-Control": "no-store",
+            "X-Robots-Tag": "noindex, nofollow",
+            "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        }
+        if name.endswith(".html"):
+            headers["Content-Security-Policy"] = (
+                "default-src 'none'; script-src 'self'; style-src 'self'; "
+                "img-src 'self' blob: data:; connect-src 'none'; "
+                "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+            )
+        return FileResponse(WEB / name, headers=headers)
+
 # Piloto de revisão. Não habilitar em produção nem na compilação estática.
 app.state.work_english_enabled = os.getenv("VOZ_WORK_ENGLISH") == "1"
 if app.state.work_english_enabled:
@@ -230,6 +256,11 @@ SCREENS = set(re.findall(r'href="\./#([a-z0-9-]+)"', asset("rotas.html").decode(
 @app.get("/", include_in_schema=False)
 @app.get("/{name}", include_in_schema=False)
 def frontend(request: Request, name: str = "index.html"):
+    if (request.app.state.study_hub_enabled and request.url.path == "/"
+            and request.query_params.get("entrada") == "central-estudos"):
+        return Response(status_code=307, headers={
+            "Location": "/central-estudos.html", "Cache-Control": "no-store",
+        })
     if (request.app.state.work_english_enabled and request.url.path == "/"
             and request.query_params.get("entrada") == "trabalho"):
         return Response(status_code=307, headers={

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Planeje e registre seus estudos no seu navegador.">
+  <title>Central de estudos | Vozilha</title>
+  <link rel="stylesheet" href="./central-estudos.css">
+  <script src="./central-estudos-core.js" defer></script>
+  <script src="./central-estudos-modelos.js" defer></script>
+  <script src="./central-estudos.js" defer></script>
+</head>
+<body class="central-estudos">
+  <a class="ce-skip" href="#main">Pular para o conteúdo</a>
+  <header class="ce-header">
+    <nav class="ce-shell ce-nav" aria-label="Vozilha">
+      <a href="./" class="ce-brand">Vozilha</a>
+      <a href="./#hoje" class="ce-back">Voltar para Hoje</a>
+    </nav>
+  </header>
+  <main id="main" class="ce-shell ce-main" tabindex="-1">
+    <section class="ce-hero" aria-labelledby="ce-page-title">
+      <p class="ce-kicker">Organização e revisão</p>
+      <h1 id="ce-page-title">Central de estudos</h1>
+      <p class="ce-lead">Registre uma sessão, organize o próximo estudo e revise o que você conseguiu lembrar sem consultar o material.</p>
+      <p class="ce-hint">Sem conta ou sincronização. Os textos ficam neste navegador; use a exportação se quiser guardar uma cópia.</p>
+    </section>
+    <noscript><p class="ce-error">Ative o JavaScript para usar a agenda local.</p></noscript>
+    <p id="ce-status" class="ce-status" role="status"></p>
+    <p id="ce-error" class="ce-error" role="alert"></p>
+    <section id="ce-model-library" class="ce-panel ce-library" aria-labelledby="ce-model-heading" hidden>
+      <p class="ce-kicker">Comece por um exemplo</p>
+      <h2 id="ce-model-heading">Sessões prontas para adaptar</h2>
+      <p class="ce-hint">Escolha uma modalidade e veja o conteúdo antes de usar. Ler a prévia não cria uma sessão na sua agenda. Os exercícios são autorais: não são questões oficiais nem cobrem todo o currículo ou edital.</p>
+      <a class="ce-button ce-button--secondary ce-blank" href="#ce-form-title">Ir ao formulário</a>
+      <div class="ce-field ce-filter">
+        <label for="ce-model-mode">Ver modelos de</label>
+        <select id="ce-model-mode"><option value="faculdade">Faculdade</option><option value="escola">Escola</option><option value="concurso">Concurso</option><option value="enem">ENEM</option></select>
+      </div>
+      <ul id="ce-model-cards" class="ce-model-cards"></ul>
+      <section id="ce-model-preview" class="ce-model-preview" aria-labelledby="ce-model-title" hidden>
+        <div id="ce-model-content"></div>
+        <p class="ce-hint">Você pode mudar título, disciplina, objetivo e duração, e acrescentar data, anotações, foto de consulta ou resumo. A base de estudo continua separada.</p>
+        <button class="ce-button" id="ce-model-use" type="button">Usar esta base</button>
+      </section>
+    </section>
+    <div class="ce-grid">
+      <section class="ce-panel" aria-labelledby="ce-form-title">
+        <p class="ce-kicker">Planejar</p>
+        <h2 id="ce-form-title" tabindex="-1">Nova sessão</h2>
+        <form class="ce-form" id="ce-form">
+          <div id="ce-plan-base" class="ce-base-note" hidden>
+            <p id="ce-plan-base-text"></p>
+            <button id="ce-plan-base-remove" class="ce-button ce-button--secondary" type="button">Desvincular base sem limpar campos</button>
+          </div>
+          <div class="ce-fields">
+            <div class="ce-field"><label for="ce-title">Título da sessão</label><input id="ce-title" maxlength="100" required placeholder="Ex.: Revisão para a prova"></div>
+            <div class="ce-field"><label for="ce-mode">Modalidade</label><select id="ce-mode"><option value="faculdade">Faculdade</option><option value="escola">Escola</option><option value="concurso">Concurso</option><option value="enem">ENEM</option></select></div>
+            <div class="ce-field"><label for="ce-subject">Disciplina ou assunto</label><input id="ce-subject" maxlength="120" required placeholder="Ex.: Contabilidade de custos"></div>
+            <div class="ce-field"><label for="ce-goal">Objetivo</label><input id="ce-goal" maxlength="160" required placeholder="Ex.: Resolver dois exercícios de custeio"></div>
+            <div class="ce-field"><label for="ce-date">Data e hora (opcional)</label><input id="ce-date" type="datetime-local" aria-describedby="ce-schedule-note"><p class="ce-hint" id="ce-schedule-note">No fuso deste aparelho. A agenda local não envia notificações.</p></div>
+            <div class="ce-field"><label for="ce-minutes">Duração em minutos</label><input id="ce-minutes" type="number" value="25" min="5" max="120" step="1" required></div>
+          </div>
+          <div class="ce-field"><label for="ce-notes">Anotações (opcional)</label><textarea id="ce-notes" rows="3" maxlength="5000"></textarea></div>
+          <div class="ce-photo">
+            <div class="ce-field"><label for="ce-photo">Consultar uma foto (opcional)</label><input id="ce-photo" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" aria-describedby="ce-photo-note"></div>
+            <p class="ce-hint" id="ce-photo-note">Prévia só nesta tela. A imagem não é enviada nem salva, e a central não extrai texto automaticamente.</p>
+            <img id="ce-preview" class="ce-preview" alt="Prévia da foto selecionada" hidden>
+            <button id="ce-clear-photo" class="ce-button ce-button--secondary" type="button" hidden>Remover foto da prévia</button>
+          </div>
+          <div class="ce-field"><label for="ce-memory">Texto transcrito ou resumo de memória (opcional)</label><textarea id="ce-memory" rows="4" maxlength="5000" placeholder="Cole texto extraído em outro app ou escreva o que aprendeu sem consultar."></textarea></div>
+          <div class="ce-actions">
+            <button class="ce-button" id="ce-submit" type="submit">Salvar sessão</button>
+            <button class="ce-button ce-button--secondary" id="ce-suggest" type="button">Sugerir roteiro</button>
+            <button class="ce-button ce-button--secondary" id="ce-cancel" type="button" hidden>Cancelar edição</button>
+          </div>
+          <section id="ce-suggestion" class="ce-suggestion" aria-labelledby="ce-suggestion-title" hidden>
+            <h3 id="ce-suggestion-title" tabindex="-1">Roteiro sugerido</h3>
+            <p class="ce-hint">Baseado em regras fixas de estudo, sem IA.</p>
+            <ol id="ce-checklist"></ol>
+          </section>
+        </form>
+      </section>
+      <section class="ce-panel" aria-labelledby="ce-agenda-title">
+        <p class="ce-kicker">Acompanhar</p>
+        <h2 id="ce-agenda-title" tabindex="-1">Minha agenda</h2>
+        <p class="ce-hint">Use .ics no calendário e .md no Obsidian ou na importação do Notion. A exportação inclui seus textos: confira o conteúdo antes de compartilhar. As contas não estão conectadas.</p>
+        <div class="ce-actions"><button class="ce-button ce-button--secondary" id="ce-export-all" type="button" disabled>Exportar agenda (JSON)</button></div>
+        <p id="ce-empty" class="ce-empty">Nenhuma sessão por enquanto.</p>
+        <ul id="ce-list" class="ce-list"></ul>
+        <section id="ce-delete-panel" class="ce-delete-panel" aria-labelledby="ce-delete-title" hidden>
+          <h3 id="ce-delete-title" tabindex="-1">Excluir sessão?</h3>
+          <p id="ce-delete-desc"></p>
+          <div class="ce-actions">
+            <button class="ce-button ce-button--danger" type="button" data-action="confirm-delete">Excluir sessão</button>
+            <button class="ce-button ce-button--secondary" type="button" data-action="cancel-delete">Manter sessão</button>
+          </div>
+        </section>
+        <section id="ce-copy-panel" aria-labelledby="ce-copy-title" hidden>
+          <h3 id="ce-copy-title">Copie o texto da sessão</h3>
+          <label for="ce-copy-text">Texto para copiar</label>
+          <textarea id="ce-copy-text" class="ce-copy-text" rows="6" readonly></textarea>
+          <button class="ce-button ce-button--secondary" id="ce-close-copy" type="button">Fechar texto</button>
+        </section>
+      </section>
+    </div>
+  </main>
+  <footer class="ce-footer"><div class="ce-shell">Central local do Vozilha. Não inclua senhas nem dados sensíveis.</div></footer>
+</body>
+</html>
