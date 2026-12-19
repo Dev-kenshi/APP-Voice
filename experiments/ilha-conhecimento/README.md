@@ -1,0 +1,12 @@
+# Ilha do Conhecimento · edição cinema
+Experimento isolado para adultos. Em preview/autohospedagem, visite /?experimento=ilha#jogar. O menu padrão não carrega nem mostra a cena. Alternativa: /ilha-lab.html?sem3d. Em distribuição por ZIP, extraia tudo e abra Ilha-do-Conhecimento.html. Se o navegador bloquear legenda/microfone em file://, sirva o diretório com python -m http.server e use localhost; a atividade e a transcrição em HTML continuam disponíveis.
+
+- Three.js 0.183.2, MIT. A cena 3D trabalha sob demanda, com entrada por toque ou teclado, anúncio de proximidade e caminho HTML em caso de falha WebGL.
+- Duas missões, 25 XP cada; o progresso antigo da ilha é reconhecido, sem editar o perfil principal. As respostas digitadas não são persistidas. Revisão de prazo após 24 h no mesmo navegador e sem recompensa repetida.
+- Clipe original com Pillow/FFmpeg, sem áudio, com pista VTT e transcrição. O player recebe URL só ao abrir o bloco; sem autoplay. Vídeo offline exige os arquivos juntos no ZIP. Sem cache novo no service worker e sem promessa de offline a frio no app hospedado.
+- Talos: o editor e o MCP não foram executados, porque a beta [requer convite](https://talosengine.ai/access/). Higgsfield: o [CLI MIT oficial](https://github.com/higgsfield-ai/cli) v1.2.3 foi validado localmente por checksum e pela opção --version, sem login; [geração exigiria conta e créditos](https://higgsfield.ai/creator-hub/help-center/integrations/how-do-i-access-higgsfield-via-cli). Não confundir o clipe com geração Higgsfield ou a ilha com Talos.
+- Microfone opcional para treino de fala local, sem gravação, transcrição ou avaliação automática. Não há conta, conexão ao Supabase, telemetria ou cobrança no módulo.
+- Para rebuild, em experiments/ilha-conhecimento execute npm ci, npm test e npm run build; copie dist/Ilha-do-Conhecimento.html para apps/web/ilha-lab.html. A produção não foi modificada. Para remover, reverta o commit experimental. O app.py e o build de Pages servem os recursos da mesma origem.
+
+## Testes
+Com o app.py rodando em loopback, defina PROTOTYPE_URL para a origem e CHROMIUM_PATH para um Chromium instalado. Execute node experiments/ilha-conhecimento/integration.smoke.cjs pela raiz; requer Playwright Core compatível. A suíte de cena está em scene.smoke.mjs. Testes locais não certificam dispositivos físicos, leitores de tela, eficácia pedagógica ou prévia hospedada.
