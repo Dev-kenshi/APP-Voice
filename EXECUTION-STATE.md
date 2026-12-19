@@ -6,3 +6,7 @@ PENDENTE: GAME 63/200, restam 83 técnicos, 36 subjetivos e 18 estudos. Disposit
 BLOQUEIOS: organização Vozilha sem projeto acessível. Preservar os dois projetos gratuitos. Produção com contas e salas desativadas. Nenhuma migração remota.
 TESTES: PostgreSQL isolado e 36 testes Python, Chrome de CI, 110 verificações complementares, cinco rodadas no Supabase temporário. Sem comprovação de multiplayer público.
 PRÓXIMA AÇÃO: homologar no projeto dedicado quando houver capacidade e configurar apenas a prévia, mantendo segredos no servidor.
+
+## Piloto competitivo • Inglês no trabalho
+
+Mudança em revisão, isolada por `VOZ_WORK_ENGLISH=1`. Oferece três casos fictícios e correção objetiva por critério; não mede fala, fluência ou desempenho real no trabalho. Mantém a experiência padrão e o Pages sem o piloto. Entrada de teste: `/?entrada=trabalho` no FastAPI habilitado. Instruções, plano de execução e condições para avançar: [Prompt competitivo](docs/VOZILHA-PROMPT-COMPETITIVO.md). Não promover antes de revisão, teste Android/iOS e piloto com adultos.
