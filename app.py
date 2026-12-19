@@ -70,8 +70,15 @@ from services.accounts import router as account_router, metrics as metrics_route
 app.include_router(account_router)
 app.include_router(metrics_router)
 
-# Central de estudos em revisão. Não entra no GitHub Pages nem liga por padrão.
-app.state.study_hub_enabled = os.getenv("VOZ_STUDY_HUB") == "1"
+from services.pilot_review import OCR_ASSETS, PREVIEW_HEADERS, pilot_flag, pilot_page
+
+OCR_DIR = WEB / "_study-ocr"
+
+# Tokens are installation switches, not participant authentication.
+app.state.study_hub_enabled = pilot_flag("VOZ_STUDY_HUB")
+app.state.study_ocr_available = app.state.study_hub_enabled and pilot_flag("VOZ_STUDY_OCR") and all(
+    (OCR_DIR / name).is_file() for name in OCR_ASSETS
+)
 if app.state.study_hub_enabled:
     from services.study_hub import router as study_hub_router
     app.include_router(study_hub_router)
@@ -81,6 +88,10 @@ if app.state.study_hub_enabled:
     @app.get("/central-estudos-core.js", include_in_schema=False)
     @app.get("/central-estudos-modelos.js", include_in_schema=False)
     @app.get("/central-estudos.css", include_in_schema=False)
+    @app.get("/central-estudos-ocr.js", include_in_schema=False)
+    @app.get("/study-handoff.html", include_in_schema=False)
+    @app.get("/study-handoff.js", include_in_schema=False)
+    @app.get("/study-handoff-ui.js", include_in_schema=False)
     def study_hub_asset(request: Request):
         name = request.url.path.rsplit("/", 1)[-1]
         headers = {
@@ -89,15 +100,33 @@ if app.state.study_hub_enabled:
             "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
         }
         if name.endswith(".html"):
+            ocr = name == "central-estudos.html" and request.app.state.study_ocr_available
+            html = (WEB / name).read_text(encoding="utf-8")
+            if ocr:
+                html = html.replace('data-ocr-available="off"', 'data-ocr-available="on"', 1)
             headers["Content-Security-Policy"] = (
                 "default-src 'none'; script-src 'self'; style-src 'self'; "
                 "img-src 'self' blob: data:; connect-src 'none'; "
-                "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+                + ("worker-src 'self'; " if ocr else "")
+                + "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
             )
+            return Response(html, media_type="text/html", headers=headers)
         return FileResponse(WEB / name, headers=headers)
 
+    @app.get("/_study-ocr/{name}", include_in_schema=False)
+    def study_ocr_asset(request: Request, name: str):
+        if name not in OCR_ASSETS or not request.app.state.study_ocr_available:
+            raise HTTPException(404)
+        headers = dict(PREVIEW_HEADERS)
+        if name == "worker.min.js":
+            headers["Content-Security-Policy"] = (
+                "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'"
+            )
+        return FileResponse(OCR_DIR / name, media_type=OCR_ASSETS[name], headers=headers)
+
+
 # Piloto de revisão. Não habilitar em produção nem na compilação estática.
-app.state.work_english_enabled = os.getenv("VOZ_WORK_ENGLISH") == "1"
+app.state.work_english_enabled = pilot_flag("VOZ_WORK_ENGLISH")
 if app.state.work_english_enabled:
     from competitive_api import router as work_english_router
     app.include_router(work_english_router)
@@ -119,6 +148,20 @@ if app.state.work_english_enabled:
                 "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
             )
         return FileResponse(WEB / name, headers=headers)
+
+if app.state.study_hub_enabled or app.state.work_english_enabled:
+    @app.get("/pilotos.html", include_in_schema=False)
+    def study_pilots(request: Request):
+        headers = dict(PREVIEW_HEADERS)
+        headers["Content-Security-Policy"] = (
+            "default-src 'none'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'"
+        )
+        return Response(pilot_page(request), media_type="text/html", headers=headers)
+
+    @app.get("/pilotos.css", include_in_schema=False)
+    def study_pilots_styles():
+        return FileResponse(WEB / "central-estudos.css", media_type="text/css", headers=PREVIEW_HEADERS)
+
 
 @app.get("/rotas.html", include_in_schema=False)
 @app.get("/arena.html", include_in_schema=False)

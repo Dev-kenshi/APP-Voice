@@ -14,3 +14,7 @@ Mudança em revisão, isolada por `VOZ_WORK_ENGLISH=1`. Oferece três casos fict
 ## Central de estudos local-first (em revisão)
 
 Prévia independente e desativada por padrão: `VOZ_STUDY_HUB=1 python -m uvicorn app:app`, entrada `/?entrada=central-estudos`. Agenda e metas são do navegador, sem sincronização e sem upload de fotos. Exportação é manual. O manifesto da API declara quais recursos são locais, exportações ou planejados; ele não ativa permissões. Escopo, contratos futuros e critérios de liberação: [Central de estudos](docs/VOZILHA-CENTRAL-ESTUDOS.md). Não habilitar em produção antes de revisão.
+
+## Próxima homologação: foto → estudo
+
+Em branch de revisão: seletor `/pilotos.html`, OCR local opcional em português com edição antes do salvamento e preparação manual de lembrete a partir de texto colado. Pilotos desligados por padrão e bloqueados em Vercel Production. [Runbook de homologação](docs/product/HOMOLOGACAO-PILOTOS.md) e [protocolo com dez adultos](docs/product/PILOTO-CENTRAL-INGLES.md). Não há envio de foto, e-mail, notificação em segundo plano ou integração OAuth. Homologação física, publicação da prévia protegida e piloto humano ainda precisam ocorrer.

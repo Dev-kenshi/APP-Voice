@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Treinar com um trecho | Vozilha</title>
+  <link rel="stylesheet" href="./central-estudos.css">
+  <script src="./study-handoff.js" defer></script>
+  <script src="./study-handoff-ui.js" defer></script>
+</head>
+<body class="central-estudos">
+  <a class="ce-skip" href="#main">Pular para o conteúdo</a>
+  <header class="ce-header">
+    <nav class="ce-shell ce-nav" aria-label="Vozilha">
+      <a class="ce-brand" href="./">Vozilha</a>
+      <a class="ce-back" href="./central-estudos.html">Voltar à Central de estudos</a>
+    </nav>
+  </header>
+  <main class="ce-shell ce-main" id="main" tabindex="-1">
+    <section class="ce-hero" aria-labelledby="handoff-title">
+      <p class="ce-kicker">Treino local</p>
+      <h1 id="handoff-title">Treinar com um trecho</h1>
+      <p class="ce-lead">Transforme parte de um e-mail ou outra mensagem em um rascunho para estudar e explicar a tarefa com suas palavras.</p>
+      <p class="ce-hint" id="handoff-privacy">Use apenas o trecho necessário e retire dados sensíveis. O Vozilha não acessa sua caixa de entrada, não envia mensagens e não salva o rascunho.</p>
+    </section>
+    <noscript><p class="ce-panel">Ative o JavaScript para montar o rascunho neste navegador.</p></noscript>
+    <section class="ce-panel" aria-labelledby="handoff-editor" id="handoff-panel" hidden>
+      <h2 id="handoff-editor">Montar rascunho de estudo</h2>
+      <form class="ce-form" id="handoff-form" autocomplete="off" aria-describedby="handoff-privacy" novalidate>
+        <div class="ce-field">
+          <label for="handoff-subject">Assunto (opcional)</label>
+          <input id="handoff-subject" maxlength="180" type="text" placeholder="Ex.: Relatório de vendas">
+        </div>
+        <div class="ce-field">
+          <label for="handoff-body">Trecho da mensagem</label>
+          <textarea id="handoff-body" maxlength="2000" rows="5" aria-describedby="handoff-body-hint"></textarea>
+          <p class="ce-hint" id="handoff-body-hint">Informe o assunto ou um trecho de até 2.000 caracteres.</p>
+        </div>
+        <div class="ce-field">
+          <label for="handoff-deadline">Prazo (opcional)</label>
+          <input id="handoff-deadline" type="date" min="0001-01-01" max="9999-12-31" aria-describedby="handoff-deadline-hint">
+          <p class="ce-hint" id="handoff-deadline-hint">Escolha a data explicitamente. O texto não é usado para adivinhar o prazo.</p>
+        </div>
+        <p class="ce-error" id="handoff-error" role="alert"></p>
+        <div class="ce-actions">
+          <button class="ce-button" type="submit">Gerar rascunho</button>
+          <button class="ce-button ce-button--secondary" type="reset">Limpar</button>
+        </div>
+      </form>
+    </section>
+    <section class="ce-panel" id="handoff-result" aria-labelledby="handoff-result-title" hidden>
+      <h2 id="handoff-result-title">Seu rascunho</h2>
+      <div class="ce-field">
+        <label for="handoff-output">Texto para copiar manualmente</label>
+        <textarea id="handoff-output" readonly rows="11"></textarea>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
