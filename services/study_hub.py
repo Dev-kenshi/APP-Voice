@@ -1,6 +1,6 @@
 """First-party study-hub capability manifest. No dynamic plugins or remote calls."""
 from typing import Literal
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
 router = APIRouter(prefix="/api/v1/study-hub")
@@ -32,6 +32,7 @@ PLUGINS = (
     ("bring-your-own-key", "Usar a própria chave de IA", "planned"),
     ("notion-sync", "Sincronizar páginas selecionadas no Notion", "planned"),
     ("spotify", "Associar playlists e episódios de estudo", "planned"),
+    ("manual-reminder-draft", "Preparar lembrete com texto colado manualmente", "local"),
     ("mail-reminders", "Transformar e-mails escolhidos em lembretes", "planned"),
     ("push-notifications", "Receber alertas com o site fechado", "planned"),
     ("learning-platforms", "Importar atividades de plataformas de estudo", "planned"),
@@ -39,9 +40,11 @@ PLUGINS = (
 
 
 @router.get("/capabilities", response_model=Manifest)
-def capabilities():
-    return Manifest(schema_version=1, plugins=[
-        Capability(id=key, label=label, state=state,
-                   permission="future_opt_in" if state == "planned" else "none")
-        for key, label, state in PLUGINS
-    ])
+def capabilities(request: Request):
+    plugins = []
+    for key, label, state in PLUGINS:
+        if key == "local-ocr" and request.app.state.study_ocr_available:
+            state = "local"
+        plugins.append(Capability(id=key, label=label, state=state,
+                                  permission="future_opt_in" if state == "planned" else "none"))
+    return Manifest(schema_version=1, plugins=plugins)

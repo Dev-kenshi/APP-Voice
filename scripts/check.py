@@ -46,6 +46,8 @@ def main():
         run(sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_study_hub.py")
         run(node, "tests/central_estudos_core.cjs")
         run(node, "tests/central_estudos_modelos.cjs")
+        run(node, "tests/study_handoff.cjs")
+        run(sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_pilot_review.py")
         run(sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "vault_sync.py")
         run(sys.executable, "hardware/tests/testes.py")
         run(sys.executable, "tests/security_local.py", "--strict")

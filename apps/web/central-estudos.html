@@ -8,9 +8,10 @@
   <link rel="stylesheet" href="./central-estudos.css">
   <script src="./central-estudos-core.js" defer></script>
   <script src="./central-estudos-modelos.js" defer></script>
+  <script src="./central-estudos-ocr.js" defer></script>
   <script src="./central-estudos.js" defer></script>
 </head>
-<body class="central-estudos">
+<body class="central-estudos" data-ocr-available="off">
   <a class="ce-skip" href="#main">Pular para o conteúdo</a>
   <header class="ce-header">
     <nav class="ce-shell ce-nav" aria-label="Vozilha">
@@ -63,12 +64,30 @@
           </div>
           <div class="ce-field"><label for="ce-notes">Anotações (opcional)</label><textarea id="ce-notes" rows="3" maxlength="5000"></textarea></div>
           <div class="ce-photo">
-            <div class="ce-field"><label for="ce-photo">Consultar uma foto (opcional)</label><input id="ce-photo" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" aria-describedby="ce-photo-note"></div>
-            <p class="ce-hint" id="ce-photo-note">Prévia só nesta tela. A imagem não é enviada nem salva, e a central não extrai texto automaticamente.</p>
+            <div class="ce-field"><label for="ce-photo">Consultar uma foto (opcional)</label><input id="ce-photo" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="ce-photo-note"></div>
+            <p class="ce-hint" id="ce-photo-note">Prévia só nesta tela. A imagem não é enviada nem salva. Escolha um JPEG, PNG ou WebP de até 10 MiB.</p>
             <img id="ce-preview" class="ce-preview" alt="Prévia da foto selecionada" hidden>
-            <button id="ce-clear-photo" class="ce-button ce-button--secondary" type="button" hidden>Remover foto da prévia</button>
+            <div class="ce-actions">
+              <button id="ce-ocr-extract" class="ce-button ce-button--secondary" type="button" aria-controls="ce-ocr-review" aria-describedby="ce-ocr-note" disabled>Extrair texto no aparelho</button>
+              <button id="ce-clear-photo" class="ce-button ce-button--secondary" type="button" hidden>Remover foto da prévia</button>
+              <button id="ce-ocr-cancel" class="ce-button ce-button--secondary" type="button" hidden>Cancelar extração</button>
+            </div>
+            <p class="ce-hint" id="ce-ocr-note">A extração pode precisar de internet para carregar o leitor de português do Vozilha. A foto não sai do aparelho. Se preferir, digite no campo abaixo.</p>
+            <progress id="ce-ocr-progress" max="1" aria-label="Progresso da extração" hidden></progress>
+            <p id="ce-ocr-status" class="ce-status" role="status"></p>
+            <p id="ce-ocr-error" class="ce-error" role="alert"></p>
+            <section id="ce-ocr-review" class="ce-ocr-review ce-field" aria-labelledby="ce-ocr-title" hidden>
+              <h3 id="ce-ocr-title">Revise o texto extraído</h3>
+              <p id="ce-ocr-review-note" class="ce-hint">Confira com o original. O leitor pode errar. Só o texto que você adicionar ao campo abaixo entrará na sessão, e só ao salvar.</p>
+              <label for="ce-ocr-text">Texto extraído (editável)</label>
+              <textarea id="ce-ocr-text" rows="5" autocomplete="off" aria-describedby="ce-ocr-review-note"></textarea>
+              <div class="ce-actions">
+                <button id="ce-ocr-apply" class="ce-button" type="button">Adicionar ao texto da sessão</button>
+                <button id="ce-ocr-discard" class="ce-button ce-button--secondary" type="button">Descartar texto extraído</button>
+              </div>
+            </section>
           </div>
-          <div class="ce-field"><label for="ce-memory">Texto transcrito ou resumo de memória (opcional)</label><textarea id="ce-memory" rows="4" maxlength="5000" placeholder="Cole texto extraído em outro app ou escreva o que aprendeu sem consultar."></textarea></div>
+          <div class="ce-field"><label for="ce-memory">Texto transcrito ou resumo de memória (opcional)</label><textarea id="ce-memory" rows="4" maxlength="5000" placeholder="Digite ou cole seu texto, ou escreva o que aprendeu sem consultar."></textarea></div>
           <div class="ce-actions">
             <button class="ce-button" id="ce-submit" type="submit">Salvar sessão</button>
             <button class="ce-button ce-button--secondary" id="ce-suggest" type="button">Sugerir roteiro</button>

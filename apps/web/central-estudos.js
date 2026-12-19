@@ -12,6 +12,13 @@
   let deleteId = null;
   let copyId = null;
   let imageURL = null;
+  let ocrJob = null;
+  let verifiedPhoto = null;
+  let photoSelection = 0;
+  const ocr = window.VozilhaOCR;
+  const ocrEnabled = document.body.dataset.ocrAvailable === 'on' && typeof ocr?.recognize === 'function';
+  const ocrTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+  const ocrMaxBytes = 10 * 1024 * 1024;
   let dueTimer;
   const models = Array.isArray(window.VozCentralModelos) ? window.VozCentralModelos : [];
   const modelIndex = new Map(models.map((model) => [model.id, model]));
@@ -168,41 +175,203 @@
     else tell(message + ' A mudança ficou só nesta tela; exporte antes de fechar.', true);
   }
 
-  function clearPhoto() {
+  function ocrTell(message = '', problem = false) {
+    $(problem ? 'ocr-status' : 'ocr-error').textContent = '';
+    $(problem ? 'ocr-error' : 'ocr-status').textContent = message;
+  }
+
+  function ocrPhotoIssue(file) {
+    if (!ocrTypes.has(file.type)) return 'Use JPEG, PNG ou WebP para extrair texto.';
+    if (file.size > ocrMaxBytes) return 'Use uma foto de até 10 MiB para extrair texto.';
+    return '';
+  }
+
+  function syncOCR() {
+    const busy = Boolean(ocrJob);
+    $('photo').disabled = busy || !$('ocr-review').hidden;
+    $('clear-photo').disabled = busy;
+    $('ocr-extract').disabled = !ocrEnabled || busy || !$('ocr-review').hidden || !verifiedPhoto;
+    $('ocr-progress').hidden = !busy;
+    $('ocr-cancel').hidden = !busy;
+  }
+
+  function releasePreview() {
     if (imageURL) URL.revokeObjectURL(imageURL);
     imageURL = null;
-    $('photo').value = '';
     $('preview').removeAttribute('src');
     $('preview').hidden = true;
     $('clear-photo').hidden = true;
   }
 
-  $('photo').addEventListener('change', () => {
+  function clearPhoto() {
+    ++photoSelection;
+    verifiedPhoto = null;
+    releasePreview();
+    $('photo').value = '';
+    syncOCR();
+  }
+
+  function stopOCR() {
+    const job = ocrJob;
+    ocrJob = null;
+    job?.abort();
+    clearPhoto();
+  }
+
+  function hideReview() {
+    $('ocr-text').value = '';
+    $('ocr-review').hidden = true;
+    syncOCR();
+  }
+
+  function resetOCR() {
+    stopOCR();
+    hideReview();
+    ocrTell();
+  }
+
+  if (!ocrEnabled) {
+    $('ocr-note').textContent = 'A extração não está disponível nesta versão. Digite ou cole o texto no campo abaixo.';
+  }
+
+  function ocrErrorText(error, fallback) {
+    const messages = {
+      format: 'Use uma foto em JPEG, PNG ou WebP.',
+      size: 'Use uma foto de até 10 MiB.',
+      dimensions: 'A imagem é grande demais. Recorte a área com texto ou reduza a resolução.',
+      decode: 'Não consegui abrir a foto. Tente outra imagem.',
+      unavailable: 'O leitor não está disponível agora. Confira a conexão ou digite o texto abaixo.',
+      timeout: 'A leitura demorou demais. Tente uma foto menor ou digite o texto abaixo.',
+      recognition: 'Não consegui ler a foto. Tente uma imagem mais nítida ou digite o texto abaixo.'
+    };
+    return error?.name === 'VozilhaOCRError' && Object.hasOwn(messages, error.code) ? messages[error.code] : fallback;
+  }
+
+  $('photo').addEventListener('change', async () => {
+    if (ocrJob) return;
     const file = $('photo').files?.[0];
-    if (imageURL) URL.revokeObjectURL(imageURL);
-    imageURL = null;
-    $('preview').removeAttribute('src');
-    $('preview').hidden = true;
-    $('clear-photo').hidden = true;
+    const selected = ++photoSelection;
+    verifiedPhoto = null;
+    releasePreview();
+    ocrTell();
+    syncOCR();
     if (!file) return;
-    if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif'].includes(file.type) || file.size > 12_000_000) {
+    const problem = ocrPhotoIssue(file);
+    if (problem || typeof ocr?.validate !== 'function') {
       clearPhoto();
-      tell('Escolha uma imagem PNG, JPEG, WebP, GIF ou AVIF de até 12 MB.', true);
+      ocrTell(problem || 'A prévia está indisponível. Você ainda pode digitar ou colar o texto abaixo.', true);
       return;
     }
+    try {
+      await ocr.validate(file);
+      if (selected !== photoSelection) return;
+    } catch (error) {
+      if (selected !== photoSelection) return;
+      clearPhoto();
+      ocrTell(ocrErrorText(error, 'Não consegui abrir a imagem selecionada.'), true);
+      return;
+    }
+    verifiedPhoto = file;
     imageURL = URL.createObjectURL(file);
     $('preview').src = imageURL;
     $('preview').hidden = false;
     $('clear-photo').hidden = false;
-    tell('Prévia disponível nesta tela. A foto não será salva.');
+    syncOCR();
+    ocrTell('Prévia disponível nesta tela. A foto não será salva.');
   });
   $('preview').addEventListener('error', () => {
-    if (!imageURL) return;
+    if (!imageURL || ocrJob) return;
     clearPhoto();
-    tell('Não consegui abrir a imagem selecionada.', true);
+    ocrTell('Não consegui abrir a imagem selecionada.', true);
   });
-  $('clear-photo').addEventListener('click', () => { clearPhoto(); $('photo').focus(); });
-  addEventListener('pagehide', (event) => { if (!event.persisted && imageURL) URL.revokeObjectURL(imageURL); });
+  $('clear-photo').addEventListener('click', () => {
+    clearPhoto();
+    ocrTell('Foto removida.');
+    $('photo').focus();
+  });
+
+  $('ocr-extract').addEventListener('click', async () => {
+    const file = verifiedPhoto;
+    if (!ocrEnabled || !file || ocrJob || !$('ocr-review').hidden) return;
+    const job = new AbortController();
+    const progress = $('ocr-progress');
+    ocrJob = job;
+    progress.removeAttribute('value');
+    syncOCR();
+    $('ocr-cancel').focus();
+    ocrTell('Preparando a leitura. Isso pode levar alguns instantes.');
+    try {
+      const text = await ocr.recognize(file, {
+        signal: job.signal,
+        onProgress: (fraction) => {
+          if (ocrJob !== job || !Number.isFinite(fraction) || fraction <= 0) return;
+          const value = Math.min(1, Math.floor(fraction * 100) / 100);
+          if (value > progress.value) progress.value = value;
+        }
+      });
+      if (ocrJob !== job) return;
+      const needsFocus = document.activeElement === $('ocr-cancel');
+      ocrJob = null;
+      clearPhoto();
+      if (typeof text !== 'string' || !text.trim()) {
+        ocrTell('Não encontrei texto legível. Tente outra foto, com luz e foco, ou digite o texto abaixo.', true);
+        if (needsFocus) $('photo').focus();
+        return;
+      }
+      $('ocr-text').value = text.trim();
+      $('ocr-review').hidden = false;
+      ocrTell('Texto extraído. Revise antes de adicionar à sessão.');
+      if (needsFocus) $('ocr-text').focus();
+    } catch (error) {
+      if (ocrJob !== job) return;
+      const needsFocus = document.activeElement === $('ocr-cancel');
+      ocrJob = null;
+      clearPhoto();
+      if (error?.name === 'AbortError') ocrTell('Extração cancelada. Nada foi adicionado.');
+      else ocrTell(ocrErrorText(error, 'Não consegui extrair o texto. Tente outra foto ou digite o texto abaixo.'), true);
+      if (needsFocus) $('photo').focus();
+    }
+  });
+
+  $('ocr-cancel').addEventListener('click', () => {
+    stopOCR();
+    ocrTell('Extração cancelada. Nada foi adicionado.');
+    $('photo').focus();
+  });
+  $('ocr-text').addEventListener('input', () => ocrTell());
+  $('ocr-apply').addEventListener('click', () => {
+    if ($('ocr-review').hidden) return;
+    const text = $('ocr-text').value.trim();
+    if (!text) {
+      ocrTell('Digite o texto que deseja adicionar ou descarte a extração.', true);
+      $('ocr-text').focus();
+      return;
+    }
+    const memory = $('memory');
+    const separator = memory.value.trim() ? '\n\n' : '';
+    const existing = separator ? memory.value : '';
+    if (existing.length + separator.length + text.length > memory.maxLength) {
+      const remaining = Math.max(0, memory.maxLength - existing.length - separator.length);
+      ocrTell(remaining ? 'Reduza o texto extraído a ' + remaining + ' caracteres para adicioná-lo sem apagar o que você já escreveu.' :
+        'O campo da sessão já está cheio. Edite seu texto manualmente ou descarte a extração.', true);
+      $('ocr-text').focus();
+      return;
+    }
+    memory.value = existing + separator + text;
+    memory.dispatchEvent(new Event('input', { bubbles: true }));
+    hideReview();
+    ocrTell('Texto adicionado ao formulário. Salve a sessão quando estiver pronta.');
+    memory.focus();
+  });
+  $('ocr-discard').addEventListener('click', () => {
+    hideReview();
+    ocrTell('Texto extraído descartado. Seu texto da sessão foi mantido.');
+    $('memory').focus();
+  });
+  addEventListener('pagehide', () => {
+    if (ocrJob) ocrTell('Extração interrompida. Nada foi adicionado.');
+    stopOCR();
+  });
 
   function localInput(raw) {
     if (raw === null) return '';
@@ -254,7 +423,7 @@
   }
 
   function fieldReset() {
-    clearPhoto();
+    resetOCR();
     editId = null;
     $('form').reset();
     setFormModel(null);
@@ -343,7 +512,7 @@
   }
 
   function edit(record) {
-    clearPhoto();
+    resetOCR();
     editId = record.id;
     names.forEach((key) => { $(key).value = key === 'date' ? localInput(record.date) : record[key]; });
     setFormModel(record.modelId);
@@ -442,6 +611,16 @@
   });
   $('form').addEventListener('submit', (event) => {
     event.preventDefault();
+    if (ocrJob) {
+      ocrTell('Aguarde a leitura ou cancele a extração antes de salvar.', true);
+      $('ocr-cancel').focus();
+      return;
+    }
+    if (!$('ocr-review').hidden) {
+      ocrTell('Adicione ou descarte o texto extraído antes de salvar.', true);
+      $('ocr-text').focus();
+      return;
+    }
     const input = fromInputs();
     if (!input) return;
     try {
