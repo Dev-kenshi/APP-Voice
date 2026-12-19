@@ -75,6 +75,7 @@ header{padding:14px 0}header .row{gap:6px}header a{font-size:21px}
 }
 @media(max-width:440px){header .mini{font-size:13px;padding:7px}header a{gap:5px}header img{width:32px;height:32px}}
 [data-rooms="off"] .online,[data-rooms="on"] .offline{display:none!important}
+.arena-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 </style>
 </head>
 <body>
@@ -86,6 +87,7 @@ header{padding:14px 0}header .row{gap:6px}header a{font-size:21px}
 <main>
 <div id="error" role="alert"></div>
 <div id="notice" role="status"></div>
+<div id="roundNotice" class="arena-sr-only" role="status" aria-atomic="true"></div>
 <div id="lobby">
 <section class="hero">
 <div>
@@ -245,6 +247,7 @@ function home(){
   session=state=selection=null;failures=0;
   save('session',null,true);
   $('board').replaceChildren();
+  if($('roundNotice').textContent)$('roundNotice').textContent='';
   showBoard(false);
   $(online?'create':'practice').focus();
 }
@@ -304,6 +307,12 @@ function draw(s,announce=true){
     }
   }
   $('board').innerHTML=html;
+  const roundNotice=$('roundNotice');
+  if(status==='playing'&&q&&advance){
+    roundNotice.textContent='Rodada '+round+' de '+total;
+  }else if((status!=='playing'||!q)&&roundNotice.textContent){
+    roundNotice.textContent='';
+  }
   signals(s);
   if(announce && previous && s.matchId===previous.matchId && previous.feedback.length<log.length)ping(log.at(-1).choices[me]===log.at(-1).correct);
   if(advance){
