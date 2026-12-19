@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10182a">
+  <meta name="description" content="Pratique inglês de trabalho com missões curtas e relatórios fictícios.">
+  <title>Inglês no trabalho | Vozilha</title>
+  <link rel="stylesheet" href="./work-english.css">
+  <script src="./work-english.js" defer></script>
+</head>
+<body class="work-english">
+  <a class="we-skip" href="#main">Pular para o conteúdo</a>
+  <header class="we-header">
+    <div class="we-shell we-nav">
+      <a class="we-brand" href="./" aria-label="Vozilha, início">Vozilha</a>
+      <a class="we-back" href="./#jogar">Voltar para Jogar</a>
+    </div>
+  </header>
+  <main class="we-shell we-main" id="main" tabindex="-1">
+    <section class="we-hero" aria-labelledby="pilot-title">
+      <p class="we-eyebrow">Piloto · Inglês no trabalho</p>
+      <h1 id="pilot-title">O resultado mudou. Como você explica?</h1>
+      <p class="we-lead">Leia um relatório fictício e treine como apresentar o número, explicar a diferença e propor o próximo passo em inglês.</p>
+      <ul class="we-facts">
+        <li>3 decisões por missão</li>
+        <li>Sem cadastro ou microfone</li>
+        <li>Dados fictícios</li>
+      </ul>
+      <a class="we-button we-start" href="#mission-area">Começar missão</a>
+    </section>
+    <nav class="we-phases" aria-label="Etapas do piloto" hidden id="we-phases">
+      <ol id="we-phase-list"></ol>
+    </nav>
+    <p class="we-storage" id="we-storage">O progresso fica neste navegador; não conta como XP nem certificação. O desafio novo abre sete dias após concluir a prática. Trocar de navegador ou limpar os dados pode reiniciar a espera.</p>
+    <section class="we-panel" id="mission-area" tabindex="-1" aria-label="Área da missão">
+      <p class="we-status" id="we-status" role="status"></p>
+      <p class="we-error" id="we-error" role="alert"></p>
+      <button class="we-button we-button--secondary" id="we-retry" type="button" hidden>Tentar carregar de novo</button>
+      <noscript><p>Ative o JavaScript para carregar as missões e receber a correção.</p></noscript>
+      <article class="we-mission" id="we-mission" hidden>
+        <p class="we-eyebrow" id="we-phase-label"></p>
+        <h2 id="we-mission-title" lang="en" tabindex="-1"></h2>
+        <p class="we-brief" id="we-brief"></p>
+        <form class="we-form" id="we-form">
+          <div id="we-questions"></div>
+          <button class="we-button" id="we-submit" type="submit">Conferir minhas escolhas</button>
+        </form>
+        <section class="we-result" id="we-result" aria-labelledby="we-result-title" hidden>
+          <h3 id="we-result-title" tabindex="-1">Resultado desta tentativa</h3>
+          <p class="we-score" id="we-score"></p>
+          <ul class="we-feedback" id="we-feedback"></ul>
+          <button class="we-button" id="we-next" type="button" hidden></button>
+          <button class="we-button we-button--secondary" id="we-redo" type="button">Refazer missão</button>
+        </section>
+      </article>
+    </section>
+  </main>
+  <footer class="we-footer"><div class="we-shell">As escolhas são enviadas ao servidor para correção, sem uso de conta. Não insira dados reais.</div></footer>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{
+  "closing-baseline": {
+    "number": {
+      "correct": "b",
+      "success": "R$32.400 − R$30.000 = R$2.400 acima. In English: R$2,400 above budget.",
+      "retry": "Compare o valor registrado com o orçamento. Cheque tanto a diferença quanto a direção."
+    },
+    "explanation": {
+      "correct": "a",
+      "success": "Dois comprovantes estão pendentes; isso não prova que viagens causaram a diferença. Use “we do not yet know” para deixar a incerteza clara.",
+      "retry": "O comprovante pendente sustenta uma observação. O texto também comprova a causa?"
+    },
+    "next_step": {
+      "correct": "c",
+      "success": "Cruze os comprovantes com a lista e atualize Ana até segunda às 16h, mesmo se ainda houver dúvida sobre a causa.",
+      "retry": "Separe a verificação do prazo de atualização. Não é preciso concluir a análise para informar o status."
+    }
+  },
+  "closing-practice": {
+    "number": {
+      "correct": "c",
+      "success": "R$54.800 − R$50.000 = R$4.800 acima. In English: R$4,800 above budget.",
+      "retry": "Qual dos números é o orçamento? Subtraia para achar a diferença e confirme se o custo ficou acima ou abaixo."
+    },
+    "explanation": {
+      "correct": "b",
+      "success": "Ainda falta verificar os números das faturas. “Possible, but not confirmed” comunica a hipótese sem tratá-la como fato.",
+      "retry": "O que já foi revisado no relatório? Procure uma opção que não assuma o resultado dessa revisão."
+    },
+    "next_step": {
+      "correct": "a",
+      "success": "Compare os números das faturas antes de ajustar o fechamento e informe Paula até sexta às 15h.",
+      "retry": "Confirme a data pedida e procure uma verificação que não altere o relatório antes de ter evidência."
+    }
+  },
+  "closing-transfer": {
+    "number": {
+      "correct": "a",
+      "success": "R$80.000 − R$73.200 = R$6.800 abaixo. Não inclua recebimentos previstos no valor já recebido.",
+      "retry": "Compare a meta só com o que já foi recebido. O pagamento futuro é um dado separado."
+    },
+    "explanation": {
+      "correct": "c",
+      "success": "O banco confirmou R$2.000 para a próxima semana. Isso explica uma parte, não a diferença inteira de R$6.800.",
+      "retry": "Compare o valor confirmado pelo banco com a diferença total. É tudo, nada ou apenas uma parte?"
+    },
+    "next_step": {
+      "correct": "b",
+      "success": "Revise os pagamentos pendentes sem antecipar o registro do dinheiro e passe o status para Rui até quinta às 11h.",
+      "retry": "Cheque qual opção mantém o recebido separado do previsto e respeita o dia pedido."
+    }
+  }
+}

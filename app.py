@@ -70,6 +70,30 @@ from services.accounts import router as account_router, metrics as metrics_route
 app.include_router(account_router)
 app.include_router(metrics_router)
 
+# Piloto de revisão. Não habilitar em produção nem na compilação estática.
+app.state.work_english_enabled = os.getenv("VOZ_WORK_ENGLISH") == "1"
+if app.state.work_english_enabled:
+    from competitive_api import router as work_english_router
+    app.include_router(work_english_router)
+
+    @app.get("/work-english.html", include_in_schema=False)
+    @app.get("/work-english.js", include_in_schema=False)
+    @app.get("/work-english.css", include_in_schema=False)
+    def work_english_asset(request: Request):
+        name = request.url.path.rsplit("/", 1)[-1]
+        headers = {
+            "Cache-Control": "no-store",
+            "X-Robots-Tag": "noindex, nofollow",
+            "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        }
+        if name.endswith(".html"):
+            headers["Content-Security-Policy"] = (
+                "default-src 'none'; script-src 'self'; style-src 'self'; "
+                "img-src 'self' data:; connect-src 'self'; "
+                "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+            )
+        return FileResponse(WEB / name, headers=headers)
+
 @app.get("/rotas.html", include_in_schema=False)
 @app.get("/arena.html", include_in_schema=False)
 @app.get("/ilhas.html", include_in_schema=False)
@@ -125,7 +149,7 @@ def arena_practice():
 @app.middleware("http")
 async def private_headers(request,call_next):
     out=await call_next(request)
-    out.headers["Permissions-Policy"]="camera=(), geolocation=()"
+    out.headers.setdefault("Permissions-Policy", "camera=(), geolocation=()")
     out.headers["Referrer-Policy"]="no-referrer"
     out.headers["X-Content-Type-Options"]="nosniff"
     out.headers["X-Frame-Options"]="DENY"
@@ -190,7 +214,12 @@ SCREENS = set(re.findall(r'href="\./#([a-z0-9-]+)"', asset("rotas.html").decode(
 
 @app.get("/", include_in_schema=False)
 @app.get("/{name}", include_in_schema=False)
-def frontend(name: str = "index.html"):
+def frontend(request: Request, name: str = "index.html"):
+    if (request.app.state.work_english_enabled and request.url.path == "/"
+            and request.query_params.get("entrada") == "trabalho"):
+        return Response(status_code=307, headers={
+            "Location": "/work-english.html", "Cache-Control": "no-store",
+        })
     if name in SCREENS:
         return Response(status_code=307, headers={"Location": "/#" + name})
     if name not in FILES:
