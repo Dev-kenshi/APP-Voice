@@ -36,6 +36,28 @@ class StudyHubContract(unittest.TestCase):
         for name in ("central-estudos.js", "central-estudos-core.js", "central-estudos-modelos.js", "central-estudos.css"):
             self.assertEqual(client.get("/" + name).status_code, 200)
 
+    def test_both_pilots_can_coexist_but_enable_independently(self):
+        for study, english in ((False, False), (True, False), (False, True), (True, True)):
+            with self.subTest(study=study, english=english), patch.dict(os.environ, {
+                "VOZ_STUDY_HUB": str(int(study)),
+                "VOZ_WORK_ENGLISH": str(int(english)),
+            }):
+                module = importlib.reload(importlib.import_module("app"))
+                with TestClient(module.app) as client:
+                    for campaign, page, api, enabled, policy in (
+                        ("central-estudos", "/central-estudos.html", "/api/v1/study-hub/capabilities", study, "connect-src 'none'"),
+                        ("trabalho", "/work-english.html", "/api/v1/work-english/missions", english, "connect-src 'self'"),
+                    ):
+                        jump = client.get("/?entrada=" + campaign, follow_redirects=False)
+                        view = client.get(page)
+                        self.assertEqual(jump.status_code, 307 if enabled else 200)
+                        self.assertEqual(view.status_code, 200 if enabled else 404)
+                        self.assertEqual(client.get(api).status_code, 200 if enabled else 404)
+                        if enabled:
+                            self.assertEqual(jump.headers["location"], page)
+                            self.assertIn(policy, view.headers["content-security-policy"])
+                    self.assertEqual(client.get("/holograma.html").status_code, 200)
+
     def test_manifest_lists_local_export_and_planned_without_activating_them(self):
         client = self.client(True)
         response = client.get("/api/v1/study-hub/capabilities")

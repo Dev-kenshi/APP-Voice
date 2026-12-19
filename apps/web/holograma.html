@@ -1,0 +1,121 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vozilha · Sinal 01</title>
+<style>
+:root{color-scheme:dark;--ink:#f4f7ff;--soft:#c2cce8;--line:#4c5e93;--cyan:#75ffc9;--base:#090f24}*{box-sizing:border-box}body{margin:0;background:#080c19;color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{position:relative;isolation:isolate;min-height:100svh;display:grid;grid-template-columns:minmax(245px,410px) minmax(0,1fr);gap:1rem;max-width:1550px;margin:auto;padding:clamp(1rem,2.6vw,3rem);align-items:center}.intro{z-index:3}.wordmark{font-weight:900;letter-spacing:.2em}.signal{font:700 .8rem ui-monospace;color:var(--cyan);letter-spacing:.14em}h1{font-size:clamp(2.4rem,5.3vw,5.1rem);line-height:.92;letter-spacing:-.06em;margin:.28em 0}h2{margin:.2em 0}.sub{color:var(--soft)}.rack{display:flex;flex-wrap:wrap;gap:.45rem;margin:1rem 0}.rack span{border:1px solid var(--line);border-radius:20px;padding:.22rem .55rem;font-size:.79rem;color:#d4e0ff}.stage{position:relative;isolation:isolate;overflow:hidden;min-height:630px;align-self:stretch;border:1px solid var(--line);border-radius:30px;background:radial-gradient(ellipse at 50% 48%,#252c61,#0c142c 65%,#080f21);box-shadow:0 0 90px #5f63fa27}.stage::before{content:'';inset:0;position:absolute;background:repeating-linear-gradient(0deg,transparent 0 4px,#7ca3ff0b 5px 6px);pointer-events:none;z-index:2}#world{position:absolute;inset:0;touch-action:pan-y}#world canvas{display:block;width:100%;height:100%}#flat{position:absolute;inset:0;display:grid;place-items:center;opacity:.8}#flat svg{width:min(85%,520px);filter:drop-shadow(0 0 24px #59ffd588)}.label{position:absolute;z-index:2;top:1rem;left:1rem;padding:.3rem .65rem;border-radius:20px;background:#101b39;border:1px solid #6076ae;color:#dae8ff;font:700 .78rem ui-monospace;pointer-events:none}.coords{position:absolute;inset:auto 1rem 1rem;display:flex;flex-wrap:wrap;gap:.4rem;z-index:2;justify-content:center}.actions{display:flex;flex-wrap:wrap;gap:.5rem}button{font:700 .9rem system-ui;border:1px solid #8a9dcf;border-radius:12px;color:#f8faff;background:#172446;padding:.55rem .8rem;min-height:44px;cursor:pointer}button.primary{background:var(--cyan);color:#071d25;border-color:var(--cyan)}button[aria-pressed=true]{background:#344f81;box-shadow:inset 0 0 0 1px #fff}button:focus-visible{outline:3px solid #fff;outline-offset:3px}.small{font-size:.85rem;color:var(--soft)}.info{padding:1rem;background:#121d38;border:1px solid var(--line);border-radius:15px;margin-top:1rem}.info p{margin:.3rem 0 .6rem}.telemetry{min-height:1.35em;color:#bbffe2;font-size:.86rem}.marker{position:absolute;z-index:3;transform:translate(-50%,-50%);background:#0f213b;border-color:#83f7d6;box-shadow:0 0 24px #80ffbd48;white-space:nowrap}#portal-strip{display:flex;flex-wrap:wrap;gap:.42rem;margin-top:.6rem}kbd{font:700 .76rem ui-monospace;color:var(--cyan)}[hidden]{display:none!important}@media(max-width:820px){main{grid-template-columns:1fr;padding:.75rem;gap:.6rem}.stage{min-height:510px;order:-1}h1{font-size:clamp(2.5rem,10vw,4rem)}.intro{padding:.4rem}}@media(max-width:480px){.stage{min-height:min(58svh,530px);border-radius:20px}.coords button{min-height:44px;font-size:.8rem}.marker{font-size:.8rem;max-width:120px}.rack{margin:.5rem 0}}@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+</style>
+<main>
+<section class="intro"><div class="wordmark">✦ VOZILHA</div><p><a href="./" style="color:#b9ffe7">Voltar ao Vozilha</a></p><p class="signal">SINAL 01 / ARQUIPÉLAGO DO SABER</p><h1>Uma ilha.<br>Uma missão.</h1><p class="sub">Uma mensagem chegou ao farol. Ajude Lua a responder em inglês e abra seu primeiro caminho no mapa.</p>
+<div class="actions"><button class="primary" id="cta">Abrir missão</button><button id="view-mode" aria-pressed="false">Usar mapa simples</button></div>
+<div id="portal-strip" aria-label="Portais da ilha"><button data-panel="mission"><kbd>E</kbd> Farol</button><button data-panel="style"><kbd>C</kbd> Estúdio</button><button data-panel="journey"><kbd>J</kbd> Jornada</button></div>
+<section class="info" id="panel" aria-labelledby="ptitle"><h2 id="ptitle" tabindex="-1">Farol de Lua</h2><div id="pcontent"><p>O sinal está ativo. Abra a missão quando quiser.</p></div></section><p class="small">No mapa: setas para girar. No celular: arraste ou ative a inclinação. Não precisamos acessar sua câmera ou seu microfone.</p>
+</section>
+<section class="stage" aria-label="Mapa da ilha">
+<div id="flat"><svg viewBox="0 0 500 320" aria-hidden="true"><defs><linearGradient id="i" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#64ffd3"/><stop offset="1" stop-color="#253b99"/></linearGradient></defs><g fill="none" stroke="#7d91e1"><ellipse cx="250" cy="227" rx="204" ry="56"/><ellipse cx="250" cy="227" rx="148" ry="46"/></g><path d="m116 182 108-61 89 5 80 51-71 73-122-8z" fill="url(#i)" stroke="#cafff0" stroke-width="2"/><path d="m197 243 56 50 69-43z" fill="#27316b"/><path d="M240 157v-57h19v57" stroke="#fff" stroke-width="5"/><path d="m220 88 30-32 31 32z" fill="#f4ffb0"/></svg></div><div id="world" aria-hidden="true"></div><span class="label" id="map-label">MAPA HOLOGRÁFICO · 01</span>
+<button class="marker" id="beacon" hidden aria-hidden="true" tabindex="-1">◇ Lua</button>
+<div class="coords" aria-label="Controles do mapa"><button id="left" aria-label="Girar mapa para a esquerda">↶ Girar</button><button id="right" aria-label="Girar mapa para a direita">Girar ↷</button><button id="tilt" aria-pressed="false">Ativar inclinação</button></div>
+</section>
+<p class="telemetry" id="status" role="status">Prévia 3D. Use arraste, setas ou os botões do mapa.</p>
+</main><script>const $=id=>document.getElementById(id), status=s=>$('status').textContent=s;
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const host=$('world'), marker=$('beacon'), badge=$('map-label');
+let renderer,camera,isle,scene,bob,beaconTarget,last=0,raf=0,fromX=0,fromY=0,targetX=0,targetY=0,yaw=.25,pitch=.17,simple=false,sensor=false,deadline=0,lastSample,drag;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let xp=0,paint='#72ffcb',cloth='#7672ed';
+const KEY='vozilha-portal-preview-v1';
+function save(){try{localStorage.setItem(KEY,JSON.stringify({xp,paint,cloth}));}catch{}}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s?.xp===25)xp=25;if(/^#[a-f\d]{6}$/i.test(s?.paint))paint=s.paint;if(/^#[a-f\d]{6}$/i.test(s?.cloth))cloth=s.cloth;}catch{}
+let context;
+const fixed=(color)=>({value:color,color:{set(v){this.owner.value=v},owner:null}});
+const crystal=fixed(paint),suit=fixed(cloth);crystal.color.owner=crystal;suit.color.owner=suit;
+const TAU=2*Math.PI;
+function build(){
+ const canvas=document.createElement('canvas');
+ context=canvas.getContext('2d',{alpha:true});if(!context)throw Error('Canvas unavailable');
+ renderer={domElement:canvas};host.append(canvas);
+ new ResizeObserver(()=>resize()).observe(host);resize();
+}
+function resize(){if(!renderer||simple)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
+ const dpr=Math.min(devicePixelRatio||1,1.6);renderer.domElement.width=Math.round(w*dpr);renderer.domElement.height=Math.round(h*dpr);context.setTransform(dpr,0,0,dpr,0,0);request();}
+function request(){if(renderer&&!simple&&!raf&&!document.hidden)raf=requestAnimationFrame(render);}
+function render(t){
+ raf=0;if(!renderer||simple)return;const dt=Math.min(50,t-(last||t-16));last=t;
+ const alpha=motion.matches?1:1-Math.exp(-dt/115);fromX+=(targetX-fromX)*alpha;fromY+=(targetY-fromY)*alpha;
+ const w=host.clientWidth,h=host.clientHeight,d=context,s=Math.min(w/7.2,h/6.4),ry=yaw+fromY,rx=.49+pitch+fromX;
+ const cy=Math.cos(ry),sy=Math.sin(ry),cx=Math.cos(rx),sx=Math.sin(rx);
+ function p(x,y,z){const q=x*cy+z*sy,r=z*cy-x*sy,b=y*cx-r*sx,f=y*sx+r*cx,k=7/(7+f);return [w*.5+q*s*k,h*.47-b*s*k,f,k];}
+ function poly(points,fill,stroke,line=1){d.beginPath();points.forEach(([x,y],i)=>i?d.lineTo(x,y):d.moveTo(x,y));d.closePath();if(fill){d.fillStyle=fill;d.fill()}if(stroke){d.strokeStyle=stroke;d.lineWidth=line;d.stroke()}}
+ function circle(x,y,z,r,color){const v=p(x,y,z);d.beginPath();d.arc(v[0],v[1],r*s*v[3],0,TAU);d.fillStyle=color;d.fill();return v;}
+ function ring(rad,alt,ink,weight=1){poly(Array.from({length:72},(_,i)=>p(Math.cos(i*TAU/72)*rad,alt,Math.sin(i*TAU/72)*rad)),null,ink,weight);}
+ d.clearRect(0,0,w,h);
+ let seed=42;
+ for(let i=0;i<62;i++){seed=(seed*16807)%2147483647;const x=seed%w;seed=(seed*16807)%2147483647;const y=seed%h;d.fillStyle=i%4===0?'#85aaff99':'#85aaff42';d.fillRect(x,y,i%4===0?2:1,1);}
+ d.save();d.shadowBlur=16;d.shadowColor='#5effd5';ring(2.7,-1.2,'#5effdf',1.4);ring(3.04,-1.36,'#7b82fa');ring(3.28,-1.6,'#657de390');d.restore();
+ const top=Array.from({length:7},(_,i)=>[2.13*Math.cos(i*TAU/7),.07,2.13*Math.sin(i*TAU/7)]);
+ const layer=top.map(([x,y,z])=>[x*.65,-.65,z*.65]), tip=p(0,-1.74,0);
+ for(let i=0;i<7;i++){const j=(i+1)%7;const a=p(...layer[i]),b=p(...layer[j]); poly([a,b,tip],i%2===0?'#242a62':'#1c234e','#6562bb',1);}
+ for(let i=0;i<7;i++){const j=(i+1)%7;poly([p(...top[i]),p(...top[j]),p(...layer[j]),p(...layer[i])],i%2===0?'#30458e':'#273675','#80bafb',1)}
+ const topFace=top.map(a=>p(...a));const g=d.createLinearGradient(0,h*.22,w,h*.66);g.addColorStop(0,'#254386');g.addColorStop(.58,'#3869a8');g.addColorStop(1,'#59b7ca');poly(topFace,g,'#a0fff1',2);
+ for(let i=-2;i<=2;i++){const a=p(i*.43,.080,-1.12),b=p(i*.43,.080,1.12);d.beginPath();d.moveTo(a[0],a[1]);d.lineTo(b[0],b[1]);d.strokeStyle='#c2dde44c';d.stroke();}
+ for(let i=0;i<7;i++)circle(.4-i*.13,.10,1.1-i*.22,.037,'#defeef');
+ function prism(x,z,r,height,colors){
+ const b=Array.from({length:6},(_,i)=>[x+r*Math.cos(i*TAU/6),.10,z+r*Math.sin(i*TAU/6)]),
+ a=b.map(([q,_,s])=>[q,.1+height,s]);
+ const faces=b.map((_,i)=>{const j=(i+1)%6;const points=[p(...b[i]),p(...b[j]),p(...a[j]),p(...a[i])];return {points,ink:colors[i%colors.length],depth:points.reduce((n,v)=>n+v[2],0)/4};}).sort((x,y)=>y.depth-x.depth);
+ faces.forEach(f=>poly(f.points,f.ink,'#bbfff1',.7));poly(a.map(q=>p(...q)),colors[0],'#defdf7',.8);
+ }
+ for(const [x,z,r,l] of [[-1.22,-.22,.17,.63],[1.4,-.20,.12,.50],[.97,.59,.12,.35]])prism(x,z,r,l,[crystal.value,'#36798b','#3857a5']);
+ d.save();d.shadowBlur=18;d.shadowColor='#b0ffde';prism(-.30,-.55,.25,1.29,['#bdedf8','#689bc4','#517db3']);circle(-.3,1.52,-.55,.20,'#effed1');d.restore();
+ const cap=p(-.3,1.86,-.55);poly([p(-.62,1.42,-.55),cap,p(.02,1.42,-.55)],'#7a6ae9','#d5fffb',1.6);
+ const fox=p(.59,.56,.75), view=s*fox[3];circle(.59,.28,.75,.22,suit.value);circle(.59,.56,.75,.19,'#ffac6d');
+ poly([[fox[0]-view*.17,fox[1]-view*.05],[fox[0]-view*.18,fox[1]-view*.33],[fox[0]-view*.025,fox[1]-view*.15]],'#ff945f');
+ poly([[fox[0]+view*.17,fox[1]-view*.05],[fox[0]+view*.18,fox[1]-view*.33],[fox[0]+view*.025,fox[1]-view*.15]],'#ff945f');
+ circle(.545,.575,.87,.025,'#172c45');circle(.635,.575,.87,.025,'#172c45');circle(.59,.48,.88,.08,'#fff3db');
+ const hot=p(.59,.81,.75);marker.style.left=clamp(hot[0]+view*.9,55,w-55)+'px';marker.style.top=clamp(hot[1]-view*.33,52,h-80)+'px';
+ if(Math.abs(fromX-targetX)+Math.abs(fromY-targetY)>.001)request();
+}
+function switchSimple(value){simple=value||!renderer;
+ $('flat').hidden=!simple;host.hidden=simple;marker.hidden=simple;marker.tabIndex=simple?-1:0;marker.toggleAttribute('aria-hidden',simple);$('view-mode').setAttribute('aria-pressed',String(simple));$('view-mode').textContent=simple&&renderer?'Voltar ao mapa 3D':'Usar mapa simples';
+ $('left').disabled=$('right').disabled=simple;$('tilt').disabled=simple;badge.textContent=simple?'MAPA SIMPLES · 01':'MAPA HOLOGRÁFICO · 01';
+ if(simple){off();if(raf){cancelAnimationFrame(raf);raf=0;}}else resize();
+}
+function onSensor(e){if(!sensor||e.beta==null||e.gamma==null||!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return;const angle=(screen.orientation?.angle??window.orientation??0)*Math.PI/180;
+ if(!lastSample){lastSample={b:e.beta,g:e.gamma};clearTimeout(deadline);status('Inclinação ativa. Mova o celular suavemente.');}
+ const b=e.beta-lastSample.b,g=e.gamma-lastSample.g;
+ const a=b*Math.cos(angle)+g*Math.sin(angle), c=g*Math.cos(angle)-b*Math.sin(angle);
+ targetX=clamp(a/92,-.32,.32);targetY=clamp(c/72,-.5,.5);request();
+}
+function off(){sensor=false;clearTimeout(deadline);lastSample=null;window.removeEventListener('deviceorientation',onSensor);$('tilt').textContent='Ativar inclinação';$('tilt').setAttribute('aria-pressed','false');targetX=targetY=0;request();}
+$('tilt').onclick=async()=>{if(sensor){off();status('Inclinação desligada. Use arraste ou os botões.');return;}
+ if(motion.matches||!isSecureContext||!window.DeviceOrientationEvent){status('Sensores indisponíveis neste modo. Arraste ou use os botões.');return;}
+ try{if(typeof DeviceOrientationEvent.requestPermission==='function'&&(await DeviceOrientationEvent.requestPermission())!=='granted'){status('Permissão não concedida. O mapa funciona com arraste.');return;}
+ sensor=true;$('tilt').textContent='Desativar inclinação';$('tilt').setAttribute('aria-pressed','true');window.addEventListener('deviceorientation',onSensor);status('Aguardando o sensor do celular.');
+ deadline=setTimeout(()=>{off();status('Não recebi dados do sensor. Use arraste ou os botões.');},2600);
+ }catch{off();status('Não consegui ativar o sensor. Use arraste ou os botões.');}};
+motion.addEventListener('change',()=>{if(motion.matches){off();status('Movimento reduzido ativado. Use os botões para girar em passos.');}request();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)off();else request();});window.addEventListener('pagehide',off);
+const rotate=n=>{if(!simple){yaw+=n;request();}};
+$('left').onclick=()=>rotate(-.28);$('right').onclick=()=>rotate(.28);
+host.onpointerdown=e=>{if(simple||e.button>0)return;drag={x:e.clientX,yaw};host.setPointerCapture?.(e.pointerId);};
+host.onpointermove=e=>{if(drag){yaw=drag.yaw+(e.clientX-drag.x)/170;request()}};
+for(const k of ['pointerup','pointercancel','lostpointercapture'])host.addEventListener(k,()=>{drag=null;});
+$('view-mode').onclick=()=>switchSimple(!simple);
+function panel(k,focus=true){
+ const head=$('ptitle'), c=$('pcontent');document.querySelectorAll('[data-panel]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.panel===k)));
+ if(k==='style'){
+ head.textContent='Estúdio do uniforme';c.innerHTML='<p>Mude o brilho do mapa e a roupa da Lua. A cor é sua, não do time oficial.</p><label>Holograma <input id="paint" type="color"></label> <label>Roupa <input id="cloth" type="color"></label>';
+ for(const [id,material] of [['paint',crystal],['cloth',suit]]){$(id).value=id==='paint'?paint:cloth;$(id).oninput=()=>{const v=$(id).value;if(id==='paint')paint=v;else cloth=v;material.color.set(v);save();request();};}
+ }else if(k==='journey'){
+ head.textContent='Diário de bordo';c.innerHTML='<p>'+xp+' XP · '+(xp?'Farol aceso.':'Primeira missão ainda disponível.')+'</p><p>Próxima parada: tente usar a frase amanhã, sem olhar. A prévia não envia lembretes.</p>';
+ }else{
+ head.textContent='Farol de Lua';c.innerHTML='<p lang="en">When will you send the report?</p><p>Você vai enviar o relatório <strong>na sexta-feira</strong>.</p><div class="actions"><button id="by">By Friday</button><button id="on" class="primary">On Friday</button></div><p class="telemetry" id="answer" role="status"></p>';
+ $('by').onclick=()=>$('answer').textContent='By Friday significa até sexta. Pode tentar novamente.';
+ $('on').onclick=()=>{const first=xp===0;xp=25;save();$('answer').textContent=first?'On Friday significa na sexta. +25 XP.':'Resposta certa. Seus 25 XP já estão no diário.';};
+ }if(focus)head.focus();
+}
+for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>panel(b.dataset.panel);
+$('cta').onclick=marker.onclick=()=>panel('mission');
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||!['BODY','CANVAS'].includes(document.activeElement.tagName))return;
+ const key=e.key.toLowerCase(), p={e:'mission',c:'style',j:'journey'}[key];if(p)panel(p);
+ if(key==='arrowleft'||key==='arrowright'){e.preventDefault();rotate(key==='arrowleft'?-.20:.20);}
+});
+try{if(new URLSearchParams(location.search).has('simples'))throw Error();build();switchSimple(false);}catch{switchSimple(true);status('Mapa simples ativo. Mesma missão, sem depender de 3D.');}
+</script></html>

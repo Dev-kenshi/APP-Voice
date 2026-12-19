@@ -9,7 +9,7 @@ WEB = Path(__file__).resolve().parent / "apps" / "web"
 FILES = ("index.html", "style.css", "app.js", "arte.js", "engine.js",
          "campaign.js", "clip.jpg", "app.webmanifest", "logo.svg", "sw.js", "lab.js", "atlas.js", "trilhas.js", "farol.js", "comecar.js", "familia.js",
          "rotas.html", "arena.html", "ilhas.html", "arena-pratica.js",
-         "ilha-lab.html", "vozilha-deadline.mp4", "vozilha-deadline-poster.png", "vozilha-deadline.vtt")
+         "ilha-lab.html", "vozilha-deadline.mp4", "vozilha-deadline-poster.png", "vozilha-deadline.vtt", "holograma.html")
 
 
 def asset(name):
@@ -96,6 +96,30 @@ if app.state.study_hub_enabled:
             )
         return FileResponse(WEB / name, headers=headers)
 
+# Piloto de revisão. Não habilitar em produção nem na compilação estática.
+app.state.work_english_enabled = os.getenv("VOZ_WORK_ENGLISH") == "1"
+if app.state.work_english_enabled:
+    from competitive_api import router as work_english_router
+    app.include_router(work_english_router)
+
+    @app.get("/work-english.html", include_in_schema=False)
+    @app.get("/work-english.js", include_in_schema=False)
+    @app.get("/work-english.css", include_in_schema=False)
+    def work_english_asset(request: Request):
+        name = request.url.path.rsplit("/", 1)[-1]
+        headers = {
+            "Cache-Control": "no-store",
+            "X-Robots-Tag": "noindex, nofollow",
+            "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        }
+        if name.endswith(".html"):
+            headers["Content-Security-Policy"] = (
+                "default-src 'none'; script-src 'self'; style-src 'self'; "
+                "img-src 'self' data:; connect-src 'self'; "
+                "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+            )
+        return FileResponse(WEB / name, headers=headers)
+
 @app.get("/rotas.html", include_in_schema=False)
 @app.get("/arena.html", include_in_schema=False)
 @app.get("/ilhas.html", include_in_schema=False)
@@ -133,6 +157,21 @@ def lab_island():
             "default-src 'none'; style-src 'unsafe-inline'; media-src 'self'; img-src 'self'; "
             "connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; "
             "script-src " + hashes
+        )
+    })
+
+
+@app.get("/holograma.html", include_in_schema=False)
+def hologram():
+    html = asset("holograma.html").decode()
+    script = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
+    digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+    return Response(html, media_type="text/html", headers={
+        "Cache-Control": "no-cache", "Referrer-Policy": "no-referrer",
+        "Content-Security-Policy": (
+            "default-src 'none'; style-src 'unsafe-inline'; img-src data:; "
+            "connect-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; "
+            "script-src 'sha256-" + digest + "'"
         )
     })
 
@@ -221,6 +260,11 @@ def frontend(request: Request, name: str = "index.html"):
             and request.query_params.get("entrada") == "central-estudos"):
         return Response(status_code=307, headers={
             "Location": "/central-estudos.html", "Cache-Control": "no-store",
+        })
+    if (request.app.state.work_english_enabled and request.url.path == "/"
+            and request.query_params.get("entrada") == "trabalho"):
+        return Response(status_code=307, headers={
+            "Location": "/work-english.html", "Cache-Control": "no-store",
         })
     if name in SCREENS:
         return Response(status_code=307, headers={"Location": "/#" + name})

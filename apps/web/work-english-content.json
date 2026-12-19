@@ -1,0 +1,109 @@
+{
+  "missions": [
+    {
+      "id": "closing-baseline",
+      "title": "Baseline · Branch expenses",
+      "brief": "Practice file: Branch expense report, Feira de Santana (fictional). The budget was R$30,000. Recorded expenses were R$32,400. The travel team still needs to send two receipts. The report does not show whether travel caused the gap. Ana needs a short update by 4 p.m. on Monday. The finance team can compare the receipts with the expense list.\nApoio: budget = orçamento; receipt = comprovante; gap = diferença; by = até.",
+      "phase": "base",
+      "questions": [
+        {
+          "key": "number",
+          "label": "Which line gives the correct difference? / Identifique a diferença e se ficou acima ou abaixo.",
+          "options": [
+            {"id": "a", "label": "Expenses were R$2,400 below budget."},
+            {"id": "b", "label": "Expenses were R$2,400 above budget."},
+            {"id": "c", "label": "Expenses were R$3,200 above budget."}
+          ]
+        },
+        {
+          "key": "explanation",
+          "label": "What can you say about travel costs? / Separe o fato observado da possível causa.",
+          "options": [
+            {"id": "a", "label": "Two travel receipts are missing. We do not yet know if travel caused the gap."},
+            {"id": "b", "label": "Two travel receipts are missing. Travel costs explain the full gap."},
+            {"id": "c", "label": "The travel receipts are missing, so travel costs were not recorded."}
+          ]
+        },
+        {
+          "key": "next_step",
+          "label": "What should you do next? / Escolha a ação e o prazo adequados.",
+          "options": [
+            {"id": "a", "label": "Check the receipts and send Ana an update by 4 p.m. on Tuesday."},
+            {"id": "b", "label": "Wait for both receipts before sending Ana any update."},
+            {"id": "c", "label": "Compare the receipts with the list and update Ana by 4 p.m. on Monday, even if the cause is still open."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "closing-practice",
+      "title": "Practice · Monthly freight close",
+      "brief": "Practice file: Monthly freight close, Camaçari (fictional). The freight budget was R$50,000 and recorded costs were R$54,800. Two carrier invoices need review. A colleague thinks one invoice was entered twice, but no one has checked the invoice numbers yet. Paula needs a short update by 3 p.m. on Friday. The finance team can compare the invoice numbers with the cost list.\nApoio: freight = frete; carrier invoice = fatura da transportadora; entered twice = lançado duas vezes; by = até.",
+      "phase": "practice",
+      "questions": [
+        {
+          "key": "number",
+          "label": "How did recorded freight costs compare with the budget? / Indique valor e direção.",
+          "options": [
+            {"id": "a", "label": "Freight costs were R$4,800 below budget."},
+            {"id": "b", "label": "Freight costs were R$5,400 above budget."},
+            {"id": "c", "label": "Freight costs were R$4,800 above budget."}
+          ]
+        },
+        {
+          "key": "explanation",
+          "label": "Which explanation is supported by the current evidence? / Não trate hipótese como fato.",
+          "options": [
+            {"id": "a", "label": "A duplicate invoice caused the freight gap."},
+            {"id": "b", "label": "Two invoices need review. A duplicate is possible, but not confirmed."},
+            {"id": "c", "label": "There is no duplicate because the invoices come from a carrier."}
+          ]
+        },
+        {
+          "key": "next_step",
+          "label": "Which next step would you report to Paula? / Combine uma verificação com o prazo.",
+          "options": [
+            {"id": "a", "label": "Check the invoice numbers and update Paula by 3 p.m. on Friday, even if the review is still open."},
+            {"id": "b", "label": "Check the invoice numbers and send Paula the first update on Monday."},
+            {"id": "c", "label": "Remove one invoice from the report and tell Paula by 3 p.m. on Friday."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "closing-transfer",
+      "title": "Transfer · Customer payments",
+      "brief": "Practice file: Weekly customer payment report, Salvador (fictional). The target was R$80,000. The branch received R$73,200. The bank confirmed that one R$2,000 payment will arrive next week. The report gives no reason for the rest of the gap. Rui needs a short update by 11 a.m. on Thursday. Finance can check the open items in the payment list.\nApoio: target = meta; payment = pagamento; received = recebido; open items = itens pendentes.",
+      "phase": "transfer",
+      "questions": [
+        {
+          "key": "number",
+          "label": "How far is the amount received from the target? / Compare o realizado com a meta.",
+          "options": [
+            {"id": "a", "label": "Customer payments were R$6,800 below target."},
+            {"id": "b", "label": "Customer payments were R$6,800 above target."},
+            {"id": "c", "label": "Customer payments were R$2,000 below target."}
+          ]
+        },
+        {
+          "key": "explanation",
+          "label": "What does the bank update explain? / Diferencie o que foi confirmado do que ainda falta.",
+          "options": [
+            {"id": "a", "label": "The bank confirmed that the full gap will arrive next week."},
+            {"id": "b", "label": "The bank update does not explain any of the gap."},
+            {"id": "c", "label": "A R$2,000 payment is due next week. The rest of the gap still needs a check."}
+          ]
+        },
+        {
+          "key": "next_step",
+          "label": "Which next step and deadline should you include? / Escolha a melhor próxima ação.",
+          "options": [
+            {"id": "a", "label": "Count the R$2,000 in this week's receipts and update Rui by 11 a.m. on Thursday."},
+            {"id": "b", "label": "Check the remaining open payments and update Rui by 11 a.m. on Thursday."},
+            {"id": "c", "label": "Check the remaining open payments and update Rui by 11 a.m. on Friday."}
+          ]
+        }
+      ]
+    }
+  ]
+}

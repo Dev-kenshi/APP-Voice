@@ -615,6 +615,10 @@ home=function(){
  const createLink=el('pitch').querySelector?.('a[href="#study"]')
  if(playLink)playLink.href='#hoje'
  if(createLink)createLink.href='#areas'
+ if(location.protocol!=='file:'){
+  const controls=el('pitch').querySelector('.row')
+  if(controls)controls.insertAdjacentHTML('afterbegin','<a class="btn primary" href="./holograma.html">Entrar no holograma</a>')
+ }
 }
 const atlasOriginalTitle=document.title
 function atlasConnection(){
@@ -650,6 +654,7 @@ function atlasAccess(landing){
 function atlasRoute(){
  const h=location.hash.slice(1)||'home'
  const landing=h==='home'
+ if(landing&&new URLSearchParams(location.search).get('entrada')==='holograma'){location.replace('./holograma.html');return}
  document.body.classList.toggle('light',landing?landingLight:appLight)
  atlasCSS.media=labStyle.media=landing?'not all':'all'
  if(landing){
