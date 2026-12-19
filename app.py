@@ -9,7 +9,7 @@ WEB = Path(__file__).resolve().parent / "apps" / "web"
 FILES = ("index.html", "style.css", "app.js", "arte.js", "engine.js",
          "campaign.js", "clip.jpg", "app.webmanifest", "logo.svg", "sw.js", "lab.js", "atlas.js", "trilhas.js", "farol.js", "comecar.js", "familia.js",
          "rotas.html", "arena.html", "ilhas.html", "arena-pratica.js",
-         "ilha-lab.html", "vozilha-deadline.mp4", "vozilha-deadline-poster.png", "vozilha-deadline.vtt")
+         "ilha-lab.html", "vozilha-deadline.mp4", "vozilha-deadline-poster.png", "vozilha-deadline.vtt", "holograma.html")
 
 
 def asset(name):
@@ -107,6 +107,21 @@ def lab_island():
             "default-src 'none'; style-src 'unsafe-inline'; media-src 'self'; img-src 'self'; "
             "connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; "
             "script-src " + hashes
+        )
+    })
+
+
+@app.get("/holograma.html", include_in_schema=False)
+def hologram():
+    html = asset("holograma.html").decode()
+    script = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
+    digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+    return Response(html, media_type="text/html", headers={
+        "Cache-Control": "no-cache", "Referrer-Policy": "no-referrer",
+        "Content-Security-Policy": (
+            "default-src 'none'; style-src 'unsafe-inline'; img-src data:; "
+            "connect-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; "
+            "script-src 'sha256-" + digest + "'"
         )
     })
 
